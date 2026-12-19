@@ -20,5 +20,5 @@ done
 cp SDL2-LICENSE.txt "$resources/"
 codesign --force --sign - "$app"
 codesign --verify --strict "$app"
-lipo -verify_arch arm64 "$app/Contents/MacOS/HouseRunner"
+lipo "$app/Contents/MacOS/HouseRunner" -verify_arch arm64
 echo "Ready. Run open build-mac/HouseRunner.app"

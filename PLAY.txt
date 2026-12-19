@@ -18,6 +18,6 @@ middle button for a class trait. Rebind it if your mouse lacks a wheel.
 Press C for the roster, M for the map, Esc to pause.
 
 Guides and help
-https://github.com/LeEz1219/HouseRunner/wiki
+https://leez1219.github.io/HouseRunner/
 https://github.com/LeEz1219/HouseRunner/blob/main/docs/06-Build-TheGame-.md
 https://github.com/LeEz1219/HouseRunner/issues
