@@ -1,6 +1,6 @@
 # HouseRunnerV0.1.0 · Build the game at home
 
-You can play without installing a development environment. On the [release page](https://github.com/LeEz1219/HouseRunner/releases/tag/v0.1.0), pick the ZIP with your operating system in its name and **extract the entire folder**. The game needs its art, sounds and shaders on disk. If you want to compile it yourself or test a change, use the **Source** ZIP and follow one column of instructions below.
+You can play without installing a development environment. On the [release page](https://github.com/LeEz1219/HouseRunner/releases/tag/v0.1.0), pick the ZIP with your operating system in its name and **extract the entire folder**. The game needs its art, sounds and shaders on disk. If you want to compile it yourself or test a change, use the **Source** ZIP and follow the instructions for your computer below.
 
 [Ubuntu](#ubuntu) · [Windows](#windows) · [Apple silicon](#apple-silicon) · [Test your copy](#test-your-copy) · [Troubleshooting](#troubleshooting) · [Checks for maintainers](#checks-for-maintainers)
 
@@ -137,7 +137,13 @@ open build-mac/HouseRunner.app
 | Mac Terminal, source folder | `build-mac/HouseRunner.app/Contents/MacOS/HouseRunner --test --size 640x360` |
 | Mac Terminal, extracted player folder | `HouseRunner.app/Contents/MacOS/HouseRunner --test --size 640x360` |
 
-On Ubuntu and Mac, look for the line beginning **PASS: 9 spawns and jumps**. Immediately run `echo $?` to check for exit code 0. On Windows, the GUI program may not display a log in a terminal. Open PowerShell in the EXE folder to explicitly wait and check the exit code.
+If the Mac reports **Apple Software Renderer**, the full test can take a long time. For a shorter graphics check from the source folder, run the command below. Open the resulting file in Preview to check that the character, apartment and controls are visible.
+
+```sh
+build-mac/HouseRunner.app/Contents/MacOS/HouseRunner --play --quality performance --size 640x360 --capture "$PWD/room.ppm"
+```
+
+After the full test on Ubuntu or Mac, look for the line beginning **PASS: 9 spawns and jumps**. Immediately run `echo $?` to check for exit code 0. On Windows, the GUI program may not display a log in a terminal. Open PowerShell in the EXE folder to explicitly wait and check the exit code.
 
 ```powershell
 $process = Start-Process -FilePath .\HouseRunner.exe -ArgumentList '--test','--size','640x360' -Wait -PassThru -RedirectStandardOutput test.txt -RedirectStandardError errors.txt

@@ -492,7 +492,7 @@ The following checks ran against the supplied libraries while preparing this rel
 
 | Check | Outcome |
 |---|---|
-| Open and export the three supplied Blender projects | All three byte comparisons matched the shipped banks. Python 3.11 with Blender's `bpy` 4.3.0 API warned that the projects used a newer file subversion. The checks opened the source scenes without saving them and fresh output paths. |
+| Open and export the three supplied Blender projects | All three byte comparisons matched the shipped banks. Python 3.11 with Blender's `bpy` 4.3.0 API warned that the projects used a newer file subversion. The checks opened each scene without saving over it and wrote each export to a fresh path. |
 | Hero inventory and export | 33 scenes, 5,006 body and deployment objects, 763 ornaments, 526 trait correction tracks and 4,300 ultimate tracks. |
 | Native hero checks | 7,953 ornament samples passed loop, orientation, size and visibility checks. A further 7,986 samples passed ultimate and trait combination checks on the floor and airborne. |
 | Wildlife validator | 40 species, 240 distinct clips, 3,840 sampled poses, 990 rigid parts, 128,301 indexed vertices, 238,590 triangles. Tested sampled floor clearance and transform validity. |

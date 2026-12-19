@@ -348,8 +348,7 @@ A local benchmark on Ubuntu 26.04 x86-64, Intel Core i9-13900H, GCC 15.2, compar
 
 All remaining calls returned an approach outside tolerance. The shipping rank had the lowest observed median and p95 in both groups and reached every tested endpoint. Repeats quantify timing variation over **72 distinct air and 42 distinct ground pairs**. They provide no extra independent maps. The machine was shared, process order fixed, and no CPU affinity or thermal controls were applied. These measurements say nothing about final route cost, actual pursuit time, frame rate, other CPUs or every possible weight.
 
-<details>
-<summary>Reproduce the benchmark on Ubuntu</summary>
+#### Reproduce the benchmark on Ubuntu
 
 Build the game first to prepare the room. Save this code as `.build/nav-times.cpp`. It borrows the exact spawn coordinates from the regression fixture.
 
@@ -401,7 +400,6 @@ done
 
 Each line prints close / partial / failed counts followed by median, p95, p99 and maximum microseconds using nearest ranks. Use the regular navigation regression for waypoint legality. This timer only checks endpoint proximity.
 
-</details>
 
 ## 8. Validation and research directions
 
