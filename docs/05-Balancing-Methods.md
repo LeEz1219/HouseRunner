@@ -57,12 +57,12 @@ $$
 T_{\rm kill}=W+(n-1)(C+W)+\delta .
 $$
 
-Use actual tick counts for $W$ and $C$. A tap has zero windup and 12 ticks of primary recovery at 120 Hz. On Medium eight immediate taps take at least $7(12)/120=0.7$ s in the fixed, unboosted, single-skill test. The first input occurs at tick zero. For a full charge, $W=\lceil120\,\mathrm{wind}\rceil/120$ s. Secondary and ultimate cooldowns are 120 and 2,400 ticks. An early full charge before contact changes the time origin. Multiple timed projectiles can have different delays. The equation is a diagnostic model for the stated conditions.
+Use actual tick counts for $W$ and $C$. A tap has zero windup and 12 ticks of primary recovery at 120 Hz. On Medium eight immediate taps take at least $7(12)/120=0.7$ s in the fixed, unboosted, single-skill test. The first input occurs at tick zero. For a full charge, $W=\lceil120\cdot \mathrm{wind}\rceil/120$ s. Secondary and ultimate cooldowns are 120 and 2,400 ticks. An early full charge before contact changes the time origin. Multiple timed projectiles can have different delays. The equation is a diagnostic model for the stated conditions.
 
 The result at the edge of a blast is different. Let $r$ be the nonnegative distance to the target envelope, $R$ the splash radius and $A$ the nominal power. A non-direct valid contact inside the radius deals approximately
 
 $$
-a(r)=\left\lfloor A\left[1-0.6\operatorname{clip}_{[0,1]}
+a(r)=\left\lfloor A\left[1-0.6\mathrm{clip}_{[0,1]}
 \left(\frac{3r}{\max(R,0.0001)}-2\right)\right]+0.5\right\rfloor .
 $$
 
@@ -87,10 +87,10 @@ A full tank holds 9,600 integer units. Normal flight and hover cost 20 per power
 | Ghost · Phase walk | 4 / 16 | Guard plus obstacle traversal. Record valid escapes, fallback returns, and whether a protected pocket remains inaccessible after exit. |
 | House Pet · Zoomies | 8 / 18 | Enhanced sprint and jumps, immunity to slows while active. Measure distance from the nearest attacker, terrain impacts and escapes per use. |
 
-Recovery starts at activation. Without a reset, repeatedly activating Bulwark at the earliest interval gives a nominal duty fraction $5/20=25\%$. An active kill policy can exceed it. A rough model with independent Poisson kill rate $\lambda$ gives an expected time to a fresh cooldown of
+Recovery starts at activation. Without a reset, repeatedly activating Bulwark at the earliest interval gives a nominal duty fraction $5/20=0.25$ (25%). An active kill policy can exceed it. A rough model with independent Poisson kill rate $\lambda$ gives an expected time to a fresh cooldown of
 
 $$
-\mathbb E[\min(T_{\rm kill},C)]=\int_0^C e^{-\lambda t}\,dt
+\mathbb E[\min(T_{\rm kill},C)]=\int_0^C e^{-\lambda t}\ \mathrm{d}t
 =\frac{1-e^{-\lambda C}}{\lambda}.
 $$
 
@@ -115,7 +115,7 @@ $$
 B_n &= b\min(2.5,1+0.08n), & V_n &=v\min(1.15,1+0.01n),\\
 J_n &= \min(0.95,j(1+0.05n)), & \tau_n &= \max(0.48,1-0.05n),\\
 G_n &= \min(7,g+\lfloor n/2\rfloor), &
-H_n &= \operatorname{round}(H_0\,1.05^{\min(32,\lfloor n/3\rfloor)}).
+H_n &= \mathrm{round}(H_0\cdot 1.05^{\min(32,\lfloor n/3\rfloor)}).
 \end{aligned}
 $$
 
@@ -242,7 +242,7 @@ At distinct times $t_j$, with $n_j$ still at risk just before and $d_j$ confirme
 
 $$
 \widehat S(t)=\prod_{t_j\le t}\left(1-\frac{d_j}{n_j}\right),\qquad
-\widehat m=\inf\{t:\widehat S(t)\le0.5\}.
+\widehat m=\inf\lbrace t:\widehat S(t)\le0.5\rbrace.
 $$
 
 This is the product of fitted conditional survival probabilities. With administrative censoring independent of latent duration conditional on the design, each step estimates survival given arrival at that time. For a single cap with no earlier censoring the factors telescope to the ordinary empirical proportion alive. At exactly 50% the software uses the first crossing. If no crossing occurs, report “not reached.” A final positive level does not identify survival beyond observable follow-up.
@@ -252,14 +252,14 @@ This is the product of fitted conditional survival probabilities. With administr
 Restricted mean survival time at horizon $h$ is
 
 $$
-\mathrm{RMST}(h)=\int_0^h S(t)\,dt=\mathbb E[\min(T,h)] .
+\mathrm{RMST}(h)=\int_0^h S(t)\ \mathrm{d}t=\mathbb E[\min(T,h)] .
 $$
 
 The identity follows by integrating the indicator $I(T>t)$ from zero to $h$ and exchanging expectation and integration for a nonnegative function. Integrate the step curve exactly. With all limits at least 1,800 s the paired difference in 30-minute RMST is simply the mean of the per-pair truncated duration differences. The [validation tables](lab39/validation.md) also show means through each tier's own cap. Those longer horizons cannot be used to compare tiers directly.
 
 ### Intervals and dependence
 
-The report uses a nonparametric median interval. For $n$ independent samples from a continuous common distribution with median $m$, the number below $m$ is binomial with success probability $1/2$. Choose the largest $k$ with $\Pr\{\mathrm{Bin}(n,1/2)<k\}\le0.025$. Then order statistics $k$ and $n-k+1$ bracket $m$ except in the two tails. With 99 observations these are ranks 40 and 60. Substituting each censor time in the lower order statistic and infinity in the upper can only widen the interval because order statistics are coordinatewise nondecreasing. The script omits the interval when seeds repeat within a group or too few observations exist. A fixed hero mix, discrete tick times and reused development seeds qualify the interpretation. Read the numbers as uncertainty diagnostics under a sampling model.
+The report uses a nonparametric median interval. For $n$ independent samples from a continuous common distribution with median $m$, the number below $m$ is binomial with success probability $1/2$. Choose the largest $k$ with $\Pr\lbrace \mathrm{Bin}(n,1/2)<k\rbrace\le0.025$. Then order statistics $k$ and $n-k+1$ bracket $m$ except in the two tails. With 99 observations these are ranks 40 and 60. Substituting each censor time in the lower order statistic and infinity in the upper can only widen the interval because order statistics are coordinatewise nondecreasing. The script omits the interval when seeds repeat within a group or too few observations exist. A fixed hero mix, discrete tick times and reused development seeds qualify the interpretation. Read the numbers as uncertainty diagnostics under a sampling model.
 
 For observed first-dawn outcomes let $\hat p=x/n$, $z=1.95996$. Solving the score inequality $n(\hat p-p)^2\le z^2p(1-p)$ for $p$ gives the Wilson limits
 

@@ -49,12 +49,12 @@ $$
 At a sample (`sense`), let $M$ mean `seen > 0`, $q$ be charge fraction, and $I$ an indicator. Then
 
 $$
-R_v=(s_i+0.285q I_{i\in\{14,36\}})\,kL_v(1+0.32 I_M),\qquad R_h=h_i k L_h.
+R_v=(s_i+0.285q I_{i\in\lbrace 14,36\rbrace})\cdot kL_v(1+0.32 I_M),\qquad R_h=h_i k L_h.
 $$
 
 - Sample again after 40 ms within 19 cm, 87 ms out to 60 cm and 230 ms farther away. A coarse `think` can delay sampling. Active climbs, falls and Dread can defer it further.
 - The initial sight gate requires $r<R_v$ and at least one of a horizontal facing dot product above −0.35, memory, ambush status or range below $0.4R_v$. The default facing cone has half-angle $\arccos(-0.35)\approx110.5^\circ$.
-- A stationary unremembered target charging at most 10% must also be within $0.52R_v$. For IDs 9, 18 and 28 in that condition the initial gate is replaced with $r<0.6\,\mathrm{reach}_i$ before applying the 52% test. Grace and a blocking ray still veto sight. NVG color never enters these computations.
+- A stationary unremembered target charging at most 10% must also be within $0.52R_v$. For IDs 9, 18 and 28 in that condition the initial gate is replaced with $r<0.6\cdot \mathrm{reach}_i$ before applying the 52% test. Grace and a blocking ray still veto sight. NVG color never enters these computations.
 - Physical movement requires $0.011<\lVert x_t-x_{t-1}\rVert/\Delta t<2$. While moving, sound strength is 1.17 in flight or `clamp(pose.speed / .305, 0, 1.1)` otherwise. IDs 9, 10 and 27 multiply this by 1.55 on the ground and receive no footstep signal aloft. Normal hearing requires $r<R_h$ times that strength. A weapon alarm lasts 0.36 s and is audible within $2.05R_h$ of the alarm. Hearing crosses solid cover.
 - Sight writes the exact position at sample time, filtered velocity and full species memory. Hearing alone writes the noise source or player position plus a random **horizontal** offset of radius `clamp(0.17 × range, .004, .04)`, a short track along the Director heading and at least 67% memory. On local evidence a radio scout clears the assignment and report. A radio search also clears path history and resets its age on this handoff.
 - Off-screen blast damage records the **impact** as a disturbance and grants memory. Thus `seen` is a confidence timer shared by several cues. Only `visible` records the last visual sample. A hit does not itself supply a live lock.
@@ -66,13 +66,13 @@ $$
 Every eligible displacement exceeding 2.6 cm after the 0.14 s tread timer draws a mark displaced horizontally by 6–15 mm. For a horizontal step longer than 1 cm with unit direction $v$, old heading $h$ and habit $a$,
 
 $$
-a'=\operatorname{clip}_{[0,1]}(0.78a+0.22\,v^\top h),\qquad
-h'=\operatorname{unit}(0.39h+0.61v).
+a'=\mathrm{clip}_{[0,1]}(0.78a+0.22\cdot v^\top h),\qquad
+h'=\mathrm{unit}(0.39h+0.61v).
 $$
 
 Under a constant aligned heading, $1-a_n=0.78^n(1-a_0)$ in exact arithmetic. This is a short directional persistence filter. A reversal reduces confidence immediately. It has no map of learned player habits. Heading uses these perturbed movement samples, which convey information in addition to the quantized sector.
 
-Only grounded, nonflying movement inserts marks in the 28-slot ring. A ground searcher without a radio order with memory and no current sight or hearing can examine up to 28 marks newest first. A mark must be newer than its own `scentTime`, at most 2.6 s old, unoccluded and within 7.8 cm, or 13.3 cm for IDs 16, 17, 19, 20 and 38. Acceptance sets memory to at least $1.24-0.4\,\mathrm{age}$ and advances `scentTime`. **Termination argument.** Each acceptance increases the timestamp strictly. With no fresh marks, expiry and a finite ring preclude infinite memory renewal by revisiting one footprint.
+Only grounded, nonflying movement inserts marks in the 28-slot ring. A ground searcher without a radio order with memory and no current sight or hearing can examine up to 28 marks newest first. A mark must be newer than its own `scentTime`, at most 2.6 s old, unoccluded and within 7.8 cm, or 13.3 cm for IDs 16, 17, 19, 20 and 38. Acceptance sets memory to at least $1.24-0.4\cdot \mathrm{age}$ and advances `scentTime`. **Termination argument.** Each acceptance increases the timestamp strictly. With no fresh marks, expiry and a finite ring preclude infinite memory renewal by revisiting one footprint.
 
 [Veil](../src/traits.cpp) clears the trail, heading, habit, sector validity and actor evidence, returns searching or fighting actors and mutes fresh dispatch. During concealment `assess` still advances the continuous gap and pressure decays. The within-day quiet clock pauses because `pressureWave` does not run. Movement history used for velocity still advances in `step`. Firing ends Veil. Dawn clears pursuit, trail and sector validity, resets habit and pressure, and grants protection. Some state persists, including cumulative statistics and the heading vector. A new run performs the broader reset.
 
@@ -100,16 +100,16 @@ On day one the interpolation fraction is $p=\min(1,t/\min(240,0.8D))$ with dayli
 
 `pressureWave` accounts quiet time before most gates. Pressure above 0.63, two engagements, relief, grace or death block the request. After the lead deadline, a scheduled wave or sufficient quiet can send another packet. A retry can bypass that deadline when a sector exists, the replacement timer expires and quiet exceeds 4 s. The clue is the last stored sector or a quantized movement anchor when none exists. That anchor updates after displacement above 19 cm. There is no requirement for the player to keep making noise.
 
-For current group $G$, waves request $\lceil G/3\rceil,\lceil G/2\rceil,G$ by phase. A wave reschedules with the phase interval multiplied by daily tempo and a draw in $[0.94,1.06)$. Afternoon and Night changes move the wave deadline to 7 and 3 seconds after entry. A quiet-only check starts with one request. Next lead delay is $\max(3,0.45\,q\,\mathrm{tempo})$ for base quiet threshold $q$. A sweep enforces at least 0.68 s before a movement pulse.
+For current group $G$, waves request $\lceil G/3\rceil,\lceil G/2\rceil,G$ by phase. A wave reschedules with the phase interval multiplied by daily tempo and a draw in $[0.94,1.06)$. Afternoon and Night changes move the wave deadline to 7 and 3 seconds after entry. A quiet-only check starts with one request. Next lead delay is $\max(3,0.45\cdot q\cdot \mathrm{tempo})$ for base quiet threshold $q$. A sweep enforces at least 0.68 s before a movement pulse.
 
 Only scheduled waves attempt nest refills. From a random position in the roster scan at most once, respawning at most twice the requested count. Skip unselected species, survivors and incomplete death clips. Skip homes closer than 48 cm and unobstructed homes with view dot product above 0.57. This cone approximates the view and can differ from the full render frustum. Dawn separately repopulates defeated roster slots. Neither operation relocates a living investigator.
 
 ### Greedy assignment
 
-Let $Q$ mean quiet at least $q\,\mathrm{tempo}$ and $n$ the request. The nominal slots and order threshold are
+Let $Q$ mean quiet at least $q\cdot \mathrm{tempo}$ and $n$ the request. The nominal slots and order threshold are
 
 $$
-S=\min\!\left(8,\max\!\left(n,1+I_{t\ge R}+d+I_{\rm night}+I_Q(1+I_{\rm quiet>45})\right)\right),
+S=\min\left(8,\max\left(n,1+I_{t\ge R}+d+I_{\rm night}+I_Q(1+I_{\rm quiet>45})\right)\right),
 \qquad C=\min(S,n+2I_Q).
 $$
 
@@ -127,7 +127,7 @@ Write $h$ for the unit heading, $s=\hat z\times h$, $a$ for habit and $r=0.042$ 
 
 | Role | Offset from common sector |
 |---|---|
-| 0 · check | $0.43r\,e(2.4\,\mathrm{revision})$ |
+| 0 · check | $0.43r\cdot e(2.4\cdot \mathrm{revision})$ |
 | 1 · intercept | $(r+0.14a)h+0.043s$ |
 | 2 · flank | $-1.42rs$ |
 | 3 · behind | $-(r+0.05)h$ |
@@ -143,8 +143,11 @@ Flyers add 1.2 cm in height and clamp to 2.8–211 cm. Each order expires after 
 
 $$
 D=\min(1,0.44E+0.56H),\qquad
-P'=P+\operatorname{clip}_{[0,1]}(\Delta t\,k)(D-P),\quad
-k=\begin{cases}2.3&D>P\\0.31&D\le P.\end{cases}
+P'=P+\mathrm{clip}_{[0,1]}(\Delta t\cdot k)(D-P),\quad
+k=\begin{cases}
+2.3&D>P\\
+0.31&D\le P.
+\end{cases}
 $$
 
 An old radio search can abandon its clue at pressure above 0.89 once older than 0.75 s. This gate and the local call gates remain separate from the slower menace controller.
@@ -154,7 +157,10 @@ About every 0.2 s, let $B$ be the count of visible animals with feet closer than
 $$
 T=\min(100,17E+21B+18A+34H+13LH),\qquad
 M'=M+\alpha(T-M),\quad
-\alpha=\begin{cases}0.57&T>M\\0.15&T\le M.\end{cases}
+\alpha=\begin{cases}
+0.57&T>M\\
+0.15&T\le M.
+\end{cases}
 $$
 
 Grace forces $T=0$. Overlapping terms are intentional. A close visible attacker immediately after a hit contributes to all of $E,B,A,H$. Purely remote search adds nothing. At $M\ge76$ the Director enters `backstage`, holds for 4, 3 or 2 seconds, and releases radio searchers without local evidence or active climbs. This can include a local pack search. A withdrawn animal returns, waits 3.5–5.5 seconds in `withdraw` and remains excluded one extra second. Committed attackers keep their state. Reopening requires both hold expiry and $M\le26$, followed by 8, 6 or 4 seconds of reduced reinforcement and at least 1.4 s on the pulse clock.
@@ -184,9 +190,9 @@ A ground actor without floor accelerates downward at 5.8 m/s² up to 1.7 m/s. La
 
 ### Species policy ledger
 
-The table combines the values in `wildlife` with the 40 branches of `think`. **V/H** are baseline radii in cm before light, wake-related behavior and tier modifiers. **Speed** is base cm/s. **W/R/M** are windup, recovery and memory in seconds. **D** is raw damage before scaling. **+R** adds millimetres to the common attack entry radius $0.48\,\mathrm{length}+\mathrm{playerRadius}+0.002$ m. The strike types are direct (D), lunge (L) and fixed lane (F). `Amb` indicates the long-rest and facing exception. Movement codes are air, wall (80 cm), hop (10.5 or 6.5 cm) and step (4.5 cm). IDs 10 and 27 enter Alert from idle behavior only inside 18 cm. In Chase they return if they move beyond 10.5 cm of home while the player is more than 4.8 cm away.
+The table combines the values in `wildlife` with the 40 branches of `think`. **V/H** are baseline radii in cm before light, wake-related behavior and tier modifiers. **Speed** is base cm/s. **W/R/M** are windup, recovery and memory in seconds. **D** is raw damage before scaling. **+R** adds millimetres to the common attack entry radius $0.48\cdot \mathrm{length}+\mathrm{playerRadius}+0.002$ m. The strike types are direct (D), lunge (L) and fixed lane (F). `Amb` indicates the long-rest and facing exception. Movement codes are air, wall (80 cm), hop (10.5 or 6.5 cm) and step (4.5 cm). IDs 10 and 27 enter Alert from idle behavior only inside 18 cm. In Chase they return if they move beyond 10.5 cm of home while the player is more than 4.8 cm away.
 
-Most lateral and predictive terms shrink by $b=\operatorname{clip}_{[0,1]}((r-\mathrm{reach})/0.083)$, letting a flank close on its target. Lateral means the signed perpendicular to the last target bearing. Timed oscillations use either state age or simulation time plus $1.27i$. A lead in seconds multiplies the last sampled velocity.
+Most lateral and predictive terms shrink by $b=\mathrm{clip}_{[0,1]}((r-\mathrm{reach})/0.083)$, letting a flank close on its target. Lateral means the signed perpendicular to the last target bearing. Timed oscillations use either state age or simulation time plus $1.27i$. A lead in seconds multiplies the last sampled velocity.
 
 | ID and species | Motion | V/H | Speed | W/R/M | D | Type, +R | Chase and contact behavior |
 |---|---|---:|---:|---|---:|---|---|
@@ -233,9 +239,9 @@ Most lateral and predictive terms shrink by $b=\operatorname{clip}_{[0,1]}((r-\m
 
 ### Attack entry, commitment and contact
 
-When Chase accepts a target, `enter(Attack)` records an origin and aim. In Survival with a visual sample the aim is the current player center plus $0.92W\,v_{\rm track}$ limited to 7.5 cm in magnitude. Player velocity follows a first-order filter with gain $\min(1,19\Delta t)$. Ground actors use a horizontal forward vector. This is predictive aiming with a finite lead. A player can reverse course while the animation runs.
+When Chase accepts a target, `enter(Attack)` records an origin and aim. In Survival with a visual sample the aim is the current player center plus $0.92W\cdot v_{\rm track}$ limited to 7.5 cm in magnitude. Player velocity follows a first-order filter with gain $\min(1,19\Delta t)$. Ground actors use a horizontal forward vector. This is predictive aiming with a finite lead. A player can reverse course while the animation runs.
 
-Let $f$ be elapsed time divided by windup. Direct Survival attacks can close at $1.6v_i$ for $0.36<f\le1$. Lunges move at $3\,\mathrm{reach}/W$ over $0.48<f\le1.1$, with an optional 2.1 cm sinusoidal hop. Both stop short of the fixed aim and use committed steering, which tries only the direct bearing. At $f\ge1$ the first contact test runs exactly once. The shrew can try again after $W+0.155$ s. A normal attack's contact pose is at 56% animation phase. The shrew uses 43% and 85%.
+Let $f$ be elapsed time divided by windup. Direct Survival attacks can close at $1.6v_i$ for $0.36<f\le1$. Lunges move at $3\cdot \mathrm{reach}/W$ over $0.48<f\le1.1$, with an optional 2.1 cm sinusoidal hop. Both stop short of the fixed aim and use committed steering, which tries only the direct bearing. At $f\ge1$ the first contact test runs exactly once. The shrew can try again after $W+0.155$ s. A normal attack's contact pose is at 56% animation phase. The shrew uses 43% and 85%.
 
 `strike` rejects cloak, grace, defeat and a blocked ray from current body center to current player center. Ordinary range is entry reach plus 1.5 mm. A lunge must have closed to player radius plus $0.53$ body lengths plus 4 mm. For a fixed lane, with unit vector $\ell$ along the stored cast from its original center and current displacement $d$,
 
@@ -286,8 +292,8 @@ The predecrement loop permits at most **4,607 air or 2,399 ground heap removals 
 **A conditional 1.3 bound.** Consider one static solve between snapped endpoints, with the avoided node policy fixed and no integer overflow. Measure only graph costs, subtracting the common initial 1. For a legal edge of Manhattan displacement $d$, cost is at least $10d$. The triangle inequality then gives $h(u)=10d_1(u,\mathrm{goal})\le c(u,v)+h(v)$, so $h$ is consistent and admissible. The priority is $g+1.3h$. Whenever the optimal path has not been fully processed, some frontier vertex $u$ of that path has its optimal prefix label. This follows from initializing the start optimally and relaxing its successors on each valid expansion, with reopening allowed on improvement. If the goal is removed as a current heap minimum, then
 
 $$
-g(\mathrm{goal})\le g^*(u)+1.3h(u)
-\le g^*(u)+1.3(C^*-g^*(u))\le1.3C^*.
+g(\mathrm{goal})\le g^{\ast}(u)+1.3h(u)
+\le g^{\ast}(u)+1.3(C^{\ast}-g^{\ast}(u))\le1.3C^{\ast}.
 $$
 
 This covers a goal actually popped by an individual solve. A budget-limited partial result lacks that hypothesis. Forced routing through a doorway can be arbitrarily worse than a direct optimal path in a different map. Neither snap, compression, modelled edge cost, physical collision nor a moving target gives a bound on continuous travel time. The weight also breaks consistency of the *weighted* heuristic on a 10-cost step that decreases $d_1$ by one. Reopening and stale entries matter.
@@ -313,7 +319,7 @@ p(u)=(1-u)a+ub+4Lu(1-u)\hat z,\qquad
 u=t/T,\qquad T=\sqrt{8L/5.8}.
 $$
 
-Differentiating twice gives vertical acceleration $-8L/T^2=-5.8$ m/s². This holds for the reference parabola. The game follows 12 sampled chords. Their maximum vertical deviation from the parabola is $L/144$, from the midpoint error of a quadratic on an interval of width $1/12$. Start with $L=\max(0.009,0.58\,\mathrm{rise})$ and increase by 35% on a blocked attempt until the limit. A changed room revision rechecks the trajectory and landing, plus grip for a wall. Loss of support releases the actor to gravity. These finite ray tests leave possible gaps between probes.
+Differentiating twice gives vertical acceleration $-8L/T^2=-5.8$ m/s². This holds for the reference parabola. The game follows 12 sampled chords. Their maximum vertical deviation from the parabola is $L/144$, from the midpoint error of a quadratic on an interval of width $1/12$. Start with $L=\max(0.009,0.58\cdot \mathrm{rise})$ and increase by 35% on a blocked attempt until the limit. A changed room revision rechecks the trajectory and landing, plus grip for a wall. Loss of support releases the actor to gravity. These finite ray tests leave possible gaps between probes.
 
 ## 7. Cost model and measured latency
 
