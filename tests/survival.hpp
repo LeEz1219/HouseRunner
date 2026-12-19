@@ -74,6 +74,27 @@ static void exerciseSurvival(Game& g,Key key,Draw draw){
  press(40);require(g.page==Play&&s.ticks==0&&g.fauna.health==100&&g.fauna.kills==0&&!g.traitLeft&&!g.traitCooldown,"Retry");
  press(41);press(42);
  require(g.page==Title&&!g.run.survival,"Leave run");
+ // A record needs real-time speed and the default body and hitbox on every
+ // step. Each run outlasts the current best, then dies after one more step.
+ // The final control changes speed while paused and restores it first.
+ for(int variant=0;variant<4;++variant){
+  const int record=g.prefs.records[1],hero=g.prefs.model;
+  g.beginRun(true,1);
+  require(g.run.ranked,"Standard run started unranked");
+  if(variant==0)g.command("timescale 0.5");
+  if(variant==1||variant==2)
+   require(g.equip(hero,variant==1?90:100,variant==2?95:100,true),"Smaller hero for record test");
+  if(variant==3){g.command("timescale 0.5");g.command("timescale 1");}
+  ticks(1);
+  require(g.run.ranked==(variant==3),"Unranked step not detected");
+  s.ticks=std::int64_t(record+2)*tickRate+7;g.fauna.health=0;g.fauna.slayer=0;ticks(1);
+  require(g.page==GameOver,"Record test run did not end");
+  if(variant<3)draw();
+  if(variant==3)require(g.newRecord&&g.prefs.records[1]==record+2,"Standard run lost its record");
+  else require(!g.newRecord&&g.prefs.records[1]==record,"Timescale or custom size set a record");
+  require(g.equip(hero,100,100,true),"Restore default size");
+  press(41);require(g.page==Title&&!g.run.survival,"Leave record test");
+ }
  for(int level:{0,2}){
   g.click(nullptr,-400,menuTop+menuPitch+10);g.click(nullptr,-400,-52+level*62);
   draw();

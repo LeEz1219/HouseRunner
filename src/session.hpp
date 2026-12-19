@@ -62,6 +62,9 @@ struct ScareTrack {
 
 struct Session {
  bool survival=false;
+ // Eligible for a personal best. Requires the standard clock at start;
+ // Game::tick clears it for good on any step at another speed or body size.
+ bool ranked=false;
  int difficulty=1;
  std::int64_t ticks=0;
  Abilities skills;
@@ -85,6 +88,6 @@ struct Session {
  float remainingFraction()const{return float(phaseTicksLeft())/(clock.seconds[phase()]*tickRate);}
  void start(bool live,int tier,uint32_t seed,CycleSettings schedule={}){
   clock=schedule.valid()?schedule:CycleSettings{};
-  survival=live;difficulty=tier;ticks=0;skills.refresh();scares.reset(seed);
+  survival=live;ranked=live&&clock.standard();difficulty=tier;ticks=0;skills.refresh();scares.reset(seed);
  }
 };

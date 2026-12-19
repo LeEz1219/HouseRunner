@@ -138,13 +138,14 @@ void UI::title(Game& g,float x,float y){
   text(g.prefs.greenNVG?"Green":"White",left+353,y+175,20,g.row==3?base:accent,1,1);
   for(int j:{-1,1})arrow(left+353+j*65,y+168,j,g.row==3?base:accent);
   text("Esc    Back",left,y+237,17,white);
-  if(g.prefs.cycle.standard()){
+  if(g.prefs.cycle.standard()&&g.standardBody()){
    const int best=g.prefs.records[g.pendingTier()],period=g.prefs.cycle.total();
    char score[80];
    snprintf(score,sizeof score,"%s best    %d d    %02d:%02d",difficultyNames[g.pendingTier()],
             best/period,(best%period)/60,best%60);
    text(score,left+446,y+237,16,soft,1,2);
-  }else text("Custom cycle    /    Records off",left+446,y+237,16,soft,1,2);
+  }else text(g.prefs.cycle.standard()?"Custom size    /    Records off":"Custom cycle    /    Records off",
+             left+446,y+237,16,soft,1,2);
  }else{
  word("HOUSE",y-180,white);
  word("RUNNER",y-76,accent);

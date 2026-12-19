@@ -113,6 +113,9 @@ void Game::attack(bool secondary){
 void Game::tick(float dt,float walk,float strafe,bool sprint){
  auto& p=m.pose;
  if(page!=Play)return;
+ // A single simulated step at another speed or body size disqualifies the
+ // run. Settings changed and restored while paused leave it eligible.
+ if(rate!=1||!standardBody())run.ranked=false;
  if(ultimatePose>0)--ultimatePose;
  age+=dt;noticeTime-=dt;++run.ticks;run.skills.tick();
  if(run.scares.tick())audio.scare(run.scares.id);
@@ -154,7 +157,7 @@ void Game::tick(float dt,float walk,float strafe,bool sprint){
  }
  if(fauna.health<=0&&run.survival){
   int& best=prefs.records[run.difficulty];
-  newRecord=run.clock.standard()&&run.ticks/tickRate>best;
+  newRecord=run.ranked&&run.ticks/tickRate>best;
   if(newRecord){best=int(run.ticks/tickRate);saveSettings();}
   audio.scare(-1);change(GameOver);
  }else if(fauna.health<=0){
@@ -367,7 +370,10 @@ void Game::command(string s){
   if(arg!="0"&&arg!="1"&&arg!="on"&&arg!="off"&&arg!="fps"){output("Specify on or off.");return;}
   (cmd=="hud"||cmd=="hudmode"?hud:stats)=arg!="0"&&arg!="off";
  }else if(cmd=="exposure"&&number(f))r.exposure=clamp(f,-6,6);
- else if(cmd=="timescale"&&number(f))rate=clamp(f,.1f,2);
+ else if(cmd=="timescale"&&number(f)){
+  rate=clamp(f,.1f,2);
+  if(run.survival&&rate!=1)output("Survival records are off for this run if play resumes at this speed.");
+ }
  else if(cmd=="sensitivity"&&number(f)){prefs.sensitivity=int(std::lround(100*clamp(f,.1f,4)));saveSettings();}
  else if((cmd=="music"||cmd=="sfx"||cmd=="scares")&&number(f)){
   prefs.slider(cmd=="music"?1:cmd=="sfx"?2:3)=int(std::lround(clamp(f,0,100)));

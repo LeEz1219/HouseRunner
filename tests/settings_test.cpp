@@ -146,9 +146,50 @@ int main(){
  check(s.save()&&t.load(),"Recover malformed config");
  std::ofstream(file)<<replaceLine(old,"Wall grip=228");
  check(t.load()&&t.keys[Jump]==224&&t.keys[Grip]==228&&t.keys[Hover]!=224&&t.keys[Hover]!=228,"Both Ctrl keys already bound");
+
+ // A profile that cannot be used keeps its personal bests, and the next save
+ // moves it to demo3.conf.bak instead of destroying it. This includes a
+ // profile written by a newer version after a downgrade.
+ const std::string backup=file+".bak";
+ auto contents=[](const std::string& name){
+  std::ifstream in(name,std::ios::binary);
+  return std::string((std::istreambuf_iterator<char>(in)),{});
+ };
+ check(s.save()&&t.load()&&!t.preserve&&!std::filesystem::exists(backup),"Valid profile flagged for backup");
+ std::string newer=std::string(valid).replace(valid.find("v6"),2,"v7");
+ newer=replaceLine(replaceLine(newer,"easyBest=31"),"hardBest=2")+"futureField=1\n";
+ std::ofstream(file)<<newer;
+ Settings u;u.model=4;u.records[2]=45;
+ check(!u.load()&&u.preserve&&u.model==4&&u.keys[Jump]==44,"Newer profile was applied");
+ check(u.records[0]==31&&u.records[1]==674&&u.records[2]==45,"Records not recovered from a newer profile");
+ check(contents(file)==newer&&!std::filesystem::exists(backup),"Loading changed the rejected profile");
+ check(u.save()&&!u.preserve&&contents(backup)==newer,"Rejected profile was not kept");
+ Settings w;
+ check(w.load()&&w.model==4&&w.records[0]==31&&w.records[1]==674&&w.records[2]==45,"Recovered records were not saved");
+ w.model=5;
+ check(w.save()&&contents(backup)==newer,"A later save replaced the backup");
+ // Complete but invalid, then cut off mid-line: only whole lines count.
+ const std::string damaged=replaceLine(replaceLine(valid,"Jump=41"),"mediumBest=900");
+ std::ofstream(file)<<damaged;
+ Settings v;
+ check(!v.load()&&v.preserve&&v.records[1]==900&&v.keys[Jump]==44&&v.model==0,"Damaged profile salvage");
+ v.keys[Jump]=v.keys[Grip];
+ check(!v.save()&&v.preserve&&contents(file)==damaged&&contents(backup)==newer,"Rejected save moved the profile");
+ v.defaults();
+ check(v.save()&&!v.preserve&&contents(backup)==damaged,"Second rejected profile was not kept");
+ const std::string cut=valid.substr(0,valid.find("hardBest="))+"hardBest=9999";
+ std::ofstream(file)<<cut;
+ Settings c;
+ check(!c.load()&&c.preserve&&c.records[1]==674&&c.records[2]==0,"Truncated record line was trusted");
+ std::ofstream(file).close();
+ check(!c.load()&&c.preserve,"Empty profile was not kept");
+ std::filesystem::remove(file);
+ Settings x;
+ check(!x.load()&&!x.preserve&&x.save()&&contents(backup)==damaged,"Missing profile replaced the backup");
+ check(t.load(),"Profile after backup tests");
  check(setenv("HOME",temp,1)==0&&setenv("XDG_CONFIG_HOME","relative",1)==0,"Set test home");
  check(!t.load()&&t.save()&&t.load(),"XDG fallback");
  check(std::filesystem::exists(std::string(temp)+"/.config/houserunner/demo3.conf"),"Bad fallback path");
  std::filesystem::remove_all(temp);
- puts("PASS v1-v6 profile migration, retired slot, entire roster, MMB and key swaps, four control sliders, three independent Survival timings, corrupt files and XDG fallback");
+ puts("PASS v1-v6 profile migration, retired slot, entire roster, MMB and key swaps, four control sliders, three independent Survival timings, corrupt files, rejected-profile backup with record recovery and XDG fallback");
 }
