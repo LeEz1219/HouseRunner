@@ -70,14 +70,26 @@ jobs:
           from pathlib import Path
           exe = 'HouseRunner.app/Contents/MacOS/HouseRunner'
           out = Path.cwd() / 'room.ppm'
-          subprocess.run([exe, '--play', '--quality', 'performance', '--size', '640x360',
-                          '--capture', str(out)], check=True, timeout=210)
+          proc = subprocess.Popen([exe, '--play', '--quality', 'performance', '--size', '640x360',
+                                   '--capture', str(out)])
+          try:
+              status = proc.wait(timeout=30)
+          except subprocess.TimeoutExpired:
+              # A virtual Mac may have only the Apple software renderer.
+              # Keep one stack sample for diagnosing a long frame on that VM.
+              subprocess.run(['sample', str(proc.pid), '2', '20', '-file', '../renderer.txt'])
+              status = proc.wait(timeout=360)
+          if status:
+              raise SystemExit(status)
           data = out.read_bytes()
           assert data.startswith(b'P6\n640 360\n255\n')
           assert len(set(data[-640*360*3:])) > 32
+          out.rename('../room.ppm')
           PY
-          sips -s format png room.ppm --out ../room.png
       - uses: actions/upload-artifact@v7
+        if: always()
         with:
           name: macOS-frame
-          path: room.png
+          path: |
+            room.ppm
+            renderer.txt
