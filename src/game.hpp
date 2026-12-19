@@ -129,6 +129,8 @@ struct Game {
  void jumpKey(bool down,U now);
  void titleScene(float dt,int width,int height);
  std::string key(int a)const{return keyName(prefs.keys[a]);}
+ // Personal bests compare the default 100% body and hitbox only.
+ bool standardBody()const{return prefs.size==100&&prefs.hitbox==100;}
  bool saveSettings();
  bool equip(int who,int scale,int box,bool start=false);
  bool held(int action,const B* keys,U mouse)const;

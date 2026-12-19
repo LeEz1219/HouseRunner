@@ -112,6 +112,87 @@ bool visit(State& s,Field field,int version=configVersion){
  return field("daySeconds",s.cycle.seconds[0])&&field("afternoonSeconds",s.cycle.seconds[1])&&
         field("nightSeconds",s.cycle.seconds[2]);
 }
+
+// Parse a complete profile into a default-initialized Settings. Any defect
+// rejects the whole file, so a partial profile is never applied.
+bool parse(std::string_view data,Settings& next){
+ if(data.substr(0,configPrefix.size())!=configPrefix)return false;
+ data.remove_prefix(configPrefix.size());
+ int version=0;
+ auto header=std::from_chars(data.data(),data.data()+data.size(),version);
+ if(header.ec!=std::errc{}||version<1||version>configVersion||data.front()=='0'||
+    header.ptr==data.data()+data.size()||*header.ptr!='\n')return false;
+ data.remove_prefix(header.ptr+1-data.data());
+ bool parsed=visit(next,[&](std::string_view key,auto& value){
+  if(data.size()<=key.size()||data.substr(0,key.size())!=key||data[key.size()]!='=')return false;
+  data.remove_prefix(key.size()+1);
+  int x=0;
+  auto end=data.data()+data.size();
+  auto r=std::from_chars(data.data(),end,x);
+  if(r.ec!=std::errc{}||r.ptr==end||*r.ptr!='\n')return false;
+  if constexpr(std::is_same_v<decltype(value),bool&>)if(x!=0&&x!=1)return false;
+  value=x;
+  data.remove_prefix(r.ptr+1-data.data());
+  return true;
+ },version);
+ if(version<3 && parsed){
+  // Upgrade the former X secondary binding. A custom assignment on X wins.
+  next.keys[Ultimate]=0;
+  if(next.keys[Secondary]==27){
+   for(int k:{29,24,28})if(next.action(k)<0){next.keys[Secondary]=k;break;}
+   if(next.keys[Secondary]==27)for(int k=4;k<512;++k)
+    if(bindable(k)&&next.action(k)<0){next.keys[Secondary]=k;break;}
+  }
+  for(int k:{27,29,24})if(next.action(k)<0){next.keys[Ultimate]=k;break;}
+  for(int k=4;!next.keys[Ultimate]&&k<512;++k)
+   if(bindable(k)&&next.action(k)<0)next.keys[Ultimate]=k;
+ }
+ if(version==1&&parsed){
+  // Preserve Ctrl if the player already bound it in 3.1.
+  next.keys[Hover]=0;
+  for(int k:{224,228})if(next.action(k)<0){next.keys[Hover]=k;break;}
+  for(int k=4;!next.keys[Hover]&&k<512;++k)
+   if(bindable(k)&&next.action(k)<0)next.keys[Hover]=k;
+ }
+ // Former slot eight was retired. Never silently turn its owner into a robot.
+ if(version<5&&next.model==7)next.model=0;
+ if(version<5&&next.model>=10)return false;
+ return parsed&&data.empty()&&valid(next);
+}
+
+// Personal bests cannot be recreated, unlike bindings or display options.
+// Recover them from complete "key=value" lines of a rejected HouseRunner
+// profile, whatever its version or other defects, and never lower a best.
+void salvage(std::string_view data,int (&records)[3]){
+ if(data.substr(0,configPrefix.size())!=configPrefix)return;
+ constexpr std::string_view keys[]={"easyBest=","mediumBest=","hardBest="};
+ for(size_t end;(end=data.find('\n'))!=std::string_view::npos;data.remove_prefix(end+1)){
+  const auto line=data.substr(0,end);
+  for(int i=0;i<3;++i){
+   if(line.substr(0,keys[i].size())!=keys[i])continue;
+   const auto value=line.substr(keys[i].size());
+   int x=0;
+   auto r=std::from_chars(value.data(),value.data()+value.size(),x);
+   if(r.ec==std::errc{}&&r.ptr==value.data()+value.size()&&x>records[i])records[i]=x;
+  }
+ }
+}
+
+#ifdef _WIN32
+// Antivirus scanners and the search indexer briefly open new files without
+// delete sharing, which makes a replace fail. Retry for up to ~0.5 s.
+// Returns 0 on success, otherwise the last Win32 error.
+DWORD move(const std::wstring& from,const std::wstring& to){
+ DWORD e=0;
+ for(int attempt=0;attempt<25;++attempt){
+  if(MoveFileExW(from.c_str(),to.c_str(),MOVEFILE_REPLACE_EXISTING|MOVEFILE_WRITE_THROUGH))return 0;
+  e=GetLastError();
+  if(e!=ERROR_SHARING_VIOLATION&&e!=ERROR_ACCESS_DENIED&&e!=ERROR_LOCK_VIOLATION)break;
+  Sleep(20);
+ }
+ return e?e:ERROR_GEN_FAILURE;
+}
+#endif
 }
 
 const char* actionName(int id){
@@ -160,70 +241,33 @@ bool Settings::load(){
  const std::string file=path();
  if(file.empty())return false;
  // Bound the amount read even on a damaged config, then commit only if complete.
+ // Only a missing file means "no profile". Anything else that exists but
+ // cannot be used is kept aside before the next save replaces it.
+ char buffer[4096];
 #ifdef _WIN32
  FILE* f=_wfopen(wide(file).c_str(),L"rb");
- if(!f)return false;
- char buffer[4096];
+ if(!f){preserve=errno!=ENOENT;return false;}
  long long n=(long long)std::fread(buffer,1,sizeof buffer,f);
+ if(std::ferror(f))n=-1;
  std::fclose(f);
- if(n<=0||n>=(long long)sizeof buffer)return false;
 #else
  int fd=open(file.c_str(),O_RDONLY|O_CLOEXEC|O_NONBLOCK);
- if(fd<0)return false;
- char buffer[4096];
+ if(fd<0){preserve=errno!=ENOENT&&errno!=ENOTDIR;return false;}
  ssize_t n=read(fd,buffer,sizeof buffer);
  close(fd);
- if(n<=0||n>=ssize_t(sizeof buffer))return false;
 #endif
- std::string_view data(buffer,n);
- if(data.substr(0,configPrefix.size())!=configPrefix)return false;
- data.remove_prefix(configPrefix.size());
- int version=0;
- auto header=std::from_chars(data.data(),data.data()+data.size(),version);
- if(header.ec!=std::errc{}||version<1||version>configVersion||data.front()=='0'||
-    header.ptr==data.data()+data.size()||*header.ptr!='\n')return false;
- data.remove_prefix(header.ptr+1-data.data());
+ const std::string_view data(buffer,n>0?size_t(n):0);
  Settings next;
- bool parsed=visit(next,[&](std::string_view key,auto& value){
-  if(data.size()<=key.size()||data.substr(0,key.size())!=key||data[key.size()]!='=')return false;
-  data.remove_prefix(key.size()+1);
-  int x=0;
-  auto end=data.data()+data.size();
-  auto r=std::from_chars(data.data(),end,x);
-  if(r.ec!=std::errc{}||r.ptr==end||*r.ptr!='\n')return false;
-  if constexpr(std::is_same_v<decltype(value),bool&>)if(x!=0&&x!=1)return false;
-  value=x;
-  data.remove_prefix(r.ptr+1-data.data());
+ if(n>0&&n<(long long)sizeof buffer&&parse(data,next)){
+  *this=next;
   return true;
- },version);
- if(version<3 && parsed){
-  // Upgrade the former X secondary binding. A custom assignment on X wins.
-  next.keys[Ultimate]=0;
-  if(next.keys[Secondary]==27){
-   for(int k:{29,24,28})if(next.action(k)<0){next.keys[Secondary]=k;break;}
-   if(next.keys[Secondary]==27)for(int k=4;k<512;++k)
-    if(bindable(k)&&next.action(k)<0){next.keys[Secondary]=k;break;}
-  }
-  for(int k:{27,29,24})if(next.action(k)<0){next.keys[Ultimate]=k;break;}
-  for(int k=4;!next.keys[Ultimate]&&k<512;++k)
-   if(bindable(k)&&next.action(k)<0)next.keys[Ultimate]=k;
  }
- if(version==1&&parsed){
-  // Preserve Ctrl if the player already bound it in 3.1.
-  next.keys[Hover]=0;
-  for(int k:{224,228})if(next.action(k)<0){next.keys[Hover]=k;break;}
-  for(int k=4;!next.keys[Hover]&&k<512;++k)
-   if(bindable(k)&&next.action(k)<0)next.keys[Hover]=k;
- }
- // Former slot eight was retired. Never silently turn its owner into a robot.
- if(version<5&&next.model==7)next.model=0;
- if(version<5&&next.model>=10)return false;
- if(!parsed||!data.empty()||!valid(next))return false;
- *this=next;
- return true;
+ salvage(data,records);
+ preserve=true;
+ return false;
 }
 
-bool Settings::save() const{
+bool Settings::save(){
  const std::string file=path();
  if(file.empty()||!valid(*this))return false;
  std::error_code error;
@@ -242,6 +286,8 @@ bool Settings::save() const{
   return true;
  });
  // A failed write or power loss during a write must not truncate a valid config.
+ // A rejected profile moves to demo3.conf.bak only once the replacement is
+ // complete on disk. If that move fails, the original stays in place.
 #ifdef _WIN32
  const std::wstring target=wide(file),temp=target+L".tmp";
  HANDLE h=CreateFileW(temp.c_str(),GENERIC_WRITE,0,nullptr,CREATE_ALWAYS,FILE_ATTRIBUTE_NORMAL,nullptr);
@@ -250,13 +296,9 @@ bool Settings::save() const{
  bool complete=WriteFile(h,data.data(),DWORD(data.size()),&written,nullptr)&&
                written==data.size()&&FlushFileBuffers(h);
  bool closed=CloseHandle(h)!=0;
- // Antivirus scanners and the search indexer briefly open new files without
- // delete sharing, which makes the replace fail. Retry for up to ~0.5 s.
- for(int attempt=0;complete&&closed&&attempt<25;++attempt){
-  if(MoveFileExW(temp.c_str(),target.c_str(),MOVEFILE_REPLACE_EXISTING|MOVEFILE_WRITE_THROUGH))return true;
-  const DWORD e=GetLastError();
-  if(e!=ERROR_SHARING_VIOLATION&&e!=ERROR_ACCESS_DENIED&&e!=ERROR_LOCK_VIOLATION)break;
-  Sleep(20);
+ if(complete&&closed){
+  const DWORD kept=preserve?move(target,target+L".bak"):0;
+  if((kept==0||kept==ERROR_FILE_NOT_FOUND)&&move(temp,target)==0){preserve=false;return true;}
  }
  DeleteFileW(temp.c_str());
  return false;
@@ -273,7 +315,12 @@ bool Settings::save() const{
  }
  bool complete=used==data.size()&&fsync(fd)==0;
  bool closed=close(fd)==0;
- if(complete&&closed&&std::rename(temp.c_str(),file.c_str())==0)return true;
+ if(complete&&closed&&
+    (!preserve||std::rename(file.c_str(),(file+".bak").c_str())==0||errno==ENOENT)&&
+    std::rename(temp.c_str(),file.c_str())==0){
+  preserve=false;
+  return true;
+ }
  unlink(temp.c_str());
  return false;
 #endif

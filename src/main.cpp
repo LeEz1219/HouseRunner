@@ -266,6 +266,12 @@ static bool run(const Options& o,const GpuChoice& deviceChoice){
   g.change(o.page);
   if(o.previewFlight){g.previewFlight=true;g.preview.flight=1;}
  }
+ if(g.prefs.preserve){
+  // Settings::load rejected an existing profile but recovered its records.
+  fputs("The settings file could not be used. Running with defaults and the saved records.\n"
+        "The previous file is kept as demo3.conf.bak when settings are next saved.\n",stderr);
+  g.popup("Settings file unreadable. Defaults in use, records kept.");g.noticeTime=6;
+ }
  constexpr float tick=1.f/tickRate;
  double then=now(),benchStart=0;
  bool suspended=false;

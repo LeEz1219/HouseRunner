@@ -189,7 +189,7 @@ $process.ExitCode
 | Settings won't stick | Test a normal interactive launch. Check that the profile folder below is writable. Back up the file before resetting anything. |
 | New version behaves like an old one | Extract into a new folder and build again. Check the title version. A shortcut or Applications copy can point to an older executable. |
 
-The settings folder is `~/.config/houserunner` on Ubuntu and macOS unless an absolute `XDG_CONFIG_HOME` overrides the base. On Windows paste `%APPDATA%\houserunner` into Explorer. Close the game and copy this folder somewhere safe before testing defaults. Rename its `.conf` file to keep a backup. Restore it with the game closed to recover your records. No in-progress apartment is saved.
+The settings folder is `~/.config/houserunner` on Ubuntu and macOS unless an absolute `XDG_CONFIG_HOME` overrides the base. On Windows paste `%APPDATA%\houserunner` into Explorer. Close the game and copy this folder somewhere safe before testing defaults. Rename its `.conf` file to keep a backup. Restore it with the game closed to recover your records. The game also renames a profile it cannot use to `demo3.conf.bak` at the next save, after copying its records forward. No in-progress apartment is saved.
 
 ## Checks for maintainers
 

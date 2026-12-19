@@ -133,6 +133,10 @@ void UI::results(Game& g,float x,float y){
  if(g.newRecord){
   d.plate(x-16,y-214,x+91,y-186,7,0xff29423c,0xff172c29);
   text("NEW BEST",x+37,y-195,14,mint,1,1);
+ }else if(!g.run.ranked){
+  // Custom clock, timescale or body size at some point in this run.
+  d.plate(x-16,y-214,x+91,y-186,7,0xff413328,0xff2e241a);
+  text("UNRANKED",x+37,y-195,14,pale,1,1);
  }
  for(int i=0;i<2;i++){
   float a=x-280+i*288;

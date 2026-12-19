@@ -91,7 +91,7 @@ Open **Survival** from the main menu. You can also open **Controls & audio** at 
 - Each slider ranges from **00:30 to 20:00** in 30-second steps. Drag it, click minus or plus, or scroll over it. The shortest complete cycle takes 90 seconds, the longest an hour.
 - **Tab** moves between difficulty and time controls. Use Up and Down for a row, Left and Right to change its value and Enter on a slider to return to difficulty. With a difficulty highlighted, Left and Right change the night-vision tint.
 - Clicking a difficulty, pressing Enter on it, or pressing **1**, **2** or **3** on this screen starts a fresh Easy, Medium or Hard game immediately. Settings carry forward to subsequent attempts. The clock stays fixed during a run.
-- **Personal bests** count whole seconds survived, separately for each difficulty, when a run ends in defeat. Only the original 5 / 3 / 2 split qualifies. Even a 4 / 4 / 2 game shows **Records off**. A custom game leaves your earlier records intact.
+- **Personal bests** count whole seconds survived, separately for each difficulty, when a run ends in defeat. Only the original 5 / 3 / 2 split qualifies. Even a 4 / 4 / 2 game shows **Records off**. The hero must also keep 100% body size and 100% hitbox and play at normal speed for the whole run. A different size shows **Custom size** on this screen. Any play at another size or console `timescale` marks the run **UNRANKED** on the results card. Changing a setting while paused and restoring it before you resume does not count. A custom game leaves your earlier records intact.
 
 ### Surviving a full day
 
@@ -380,7 +380,7 @@ Restarting can end a run and clear room damage. On Ubuntu a saved GPU request th
 
 ### What persists
 
-The hero, scale, hitbox, input, sound and display preferences, night-vision tint, clock setup and standard records are saved locally. Map position, current phase, camera zoom and room damage belong to the current session. To back up preferences and records, close the game before copying the entire **houserunner** settings folder.
+The hero, scale, hitbox, input, sound and display preferences, night-vision tint, clock setup and standard records are saved locally. Map position, current phase, camera zoom and room damage belong to the current session. To back up preferences and records, close the game before copying the entire **houserunner** settings folder. If the game finds a settings file it cannot use (damaged, edited by hand or written by a newer HouseRunner), it starts with default settings, keeps the personal bests it can read from that file and shows a notice. The next time settings are saved, the old file is renamed `demo3.conf.bak` instead of being overwritten.
 
 | Platform | Usual location |
 |---|---|
@@ -402,7 +402,7 @@ Press F2 in play, type a command, then press Enter. Up and Down recall commands.
 | `blast 0.18`, `HRBlast 180` | Identical 18 cm debug blasts in Exploration. They bypass normal integrity. The first uses metres and the second millimetres. |
 | `light theater`, `light nvg`, `phosphor` | Choose an Exploration light or switch the night filter. |
 | `quality performance`, `fps on`, `hud off` | Change detail, display performance or hide interface elements. Use `hud on` to bring them back. |
-| `exposure -0.5`, `timescale 0.5` | Adjust exposure from −6 to 6 or the simulation rate from 0.1 to 2. Use `timescale 1` for normal speed. |
+| `exposure -0.5`, `timescale 0.5` | Adjust exposure from −6 to 6 or the simulation rate from 0.1 to 2. Use `timescale 1` for normal speed. Survival play at any other rate cannot set a personal best. |
 | `sensitivity 0.5`, `music 40`, `sfx 80`, `scares 25` | Set and save mouse speed or an individual volume. |
 | `clear`, `resume`, `quit` | Clear console text, return to play or close the game. |
 
@@ -416,7 +416,8 @@ Press F2 in play, type a command, then press Enter. Up and Down recall commands.
 | I killed everything here and something came back. | A sweep or dawn can refill defeated slots. Use the lull to reach new cover. |
 | My heal fired but I got no HP. | Check your health cap and **AT DAWN**. Dread call also needs an unobstructed living target close enough. |
 | I cannot warp, repair or choose Bright. | Those controls belong to Exploration. The Survival map is still useful to plan a route. |
-| My best time did not change. | Check the exact three phase durations, difficulty and whether the run ended in defeat. F1 on Survival setup restores the qualifying schedule. |
+| My best time did not change. | Check the exact three phase durations, difficulty and whether the run ended in defeat. F1 on Survival setup restores the qualifying schedule. An **UNRANKED** results card means the run used a custom clock, body size, hitbox or timescale. |
+| My settings reset and a notice said the file was unreadable. | Your records were kept. The previous file becomes `demo3.conf.bak` in the settings folder at the next save. Close the game and rename it back to `demo3.conf` only if it came from this version. |
 | Sound is missing. | Check master mute first, then each slider. Compare a character sound, a wildlife clip and a quiet music passage. |
 
 [Character art and sound](03-Character-Art-Gallery.md) · [Difficulty and playtesting](05-Balancing-Methods.md) · [Build and run](06-Build-TheGame-.md)
