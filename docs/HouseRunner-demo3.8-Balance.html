@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HouseRunner · Survival study · demo3.8</title>
+<style>
+:root{color-scheme:dark;--ink:#edf5f8;--muted:#a5bcca;--edge:#2c414f;--bg:#09131c;--a:#4ce6d1}
+*{box-sizing:border-box}body{margin:auto;max-width:1120px;padding:38px 36px 72px;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid var(--edge);padding-bottom:18px}
+mark{background:transparent;color:var(--a)}
+header b{letter-spacing:.16em;font-weight:850}header span,small{color:var(--muted);font:600 12px/1.4 ui-monospace,monospace;letter-spacing:.08em}
+h1{font-size:clamp(34px,5vw,64px);line-height:1.05;letter-spacing:-.052em;margin:36px 0 10px}
+h2{font-size:25px;line-height:1.3;letter-spacing:-.025em;margin:35px 0 8px}
+p{color:var(--muted);margin:8px 0 18px;max-width:86ch}
+b,strong{color:var(--ink)}.lede{font-size:18px}
+.panel{background:#101f2b;border:1px solid var(--edge);border-radius:14px;padding:20px 24px}
+.controls,.marks{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
+button{border:1px solid #48606e;color:var(--ink);font:inherit;font-size:14px;padding:6px 15px;background:transparent;border-radius:50px;cursor:pointer}
+button[aria-pressed=true]{background:var(--a);color:var(--bg);border-color:transparent;font-weight:650}
+svg{width:100%;display:block;overflow:visible;touch-action:pan-y;cursor:crosshair}
+input{accent-color:var(--a);display:block;width:100%;margin:10px 0 18px;cursor:pointer}
+.marks{border-top:1px solid var(--edge);padding-top:13px}
+.marks span{font-size:14px;font-weight:650}
+.marks b{font-size:23px;padding-left:8px}
+.wrap{overflow:auto;margin-bottom:20px}
+table{width:100%;border-collapse:collapse;font-size:15px;text-align:right;white-space:nowrap}
+th,td{padding:11px 14px;border-bottom:1px solid var(--edge)}
+th{font-size:13px;color:var(--muted);font-weight:500}
+td:first-child,th:first-child{text-align:left;padding-left:4px}td:first-child{font-weight:650}
+td strong{color:var(--a)}tr:hover{background:#122330}
+footer{border-top:1px solid var(--edge);margin-top:32px;padding-top:18px;font-size:14px}
+@media(max-width:620px){body{padding:20px 16px}header{font-size:13px}header span{font-size:10px;text-align:right}.panel{padding:14px}.marks{display:grid;grid-template-columns:auto auto}.marks span{font-size:13px}.marks b{font-size:18px}td,th{padding:9px}h2{font-size:21px}}
+@media print{body{background:white;color:#122031;font-size:10pt;padding:0;--edge:#c2ccd0;--ink:#142137;--muted:#3b5661;--a:#087764}.panel{background:#101f2b;print-color-adjust:exact;--ink:white;--a:#4ce6d1}input,button{display:none}table{font-size:9pt}th,td{padding:6px;font-size:9pt}.panel,.wrap{break-inside:avoid}h2{break-after:avoid}}
+</style>
+<noscript><style>button,#chart,#when,#readout,.interactive{display:none}.panel svg{cursor:default}</style></noscript>
+</head>
+<body>
+<header><b>HOUSE<mark>RUNNER</mark></b><span>APARTMENT 01 &nbsp; / &nbsp; DEMO 3.8</span></header>
+<main>
+<h1>Who survives the night?</h1>
+<p class="lede">Each difficulty faced the same 33 heroes on three fresh seeds per hero. The chart follows 297 automated runs from the coffee table, with traits enabled and the standard 10-minute cycle.</p>
+<div class="panel">
+ <div class="controls"><b>Players still alive</b><div>
+ <button type="button" data-days="1">First day</button>
+ <button type="button" data-days="3" aria-pressed="true">3 days</button>
+ <button type="button" data-days="10">10 days</button>
+ </div></div>
+ <noscript><svg viewBox="0 0 998 288" role="img" aria-label="Survival over the first 30 minutes"><rect x="300.73" y="21" width="61.93" height="234" fill="#21354b"/><rect x="610.4" y="21" width="61.93" height="234" fill="#21354b"/><rect x="920.07" y="21" width="61.93" height="234" fill="#21354b"/><path d="M53 255.0h929" stroke="#3f5667"/><text x="44" y="259.0" text-anchor="end" fill="#bfd0dc" font-size="13">0%</text><path d="M53 196.5h929" stroke="#3f5667"/><text x="44" y="200.5" text-anchor="end" fill="#bfd0dc" font-size="13">25%</text><path d="M53 138.0h929" stroke="#3f5667"/><text x="44" y="142.0" text-anchor="end" fill="#bfd0dc" font-size="13">50%</text><path d="M53 79.5h929" stroke="#3f5667"/><text x="44" y="83.5" text-anchor="end" fill="#bfd0dc" font-size="13">75%</text><path d="M53 21.0h929" stroke="#3f5667"/><text x="44" y="25.0" text-anchor="end" fill="#bfd0dc" font-size="13">100%</text><text x="53.0" y="281" text-anchor="middle" fill="#bfd0dc" font-size="12">0m</text><text x="207.83" y="281" text-anchor="middle" fill="#bfd0dc" font-size="12">5m</text><text x="362.67" y="281" text-anchor="middle" fill="#bfd0dc" font-size="12">10m</text><text x="517.5" y="281" text-anchor="middle" fill="#bfd0dc" font-size="12">15m</text><text x="672.33" y="281" text-anchor="middle" fill="#bfd0dc" font-size="12">20m</text><text x="827.17" y="281" text-anchor="middle" fill="#bfd0dc" font-size="12">25m</text><text x="982.0" y="281" text-anchor="middle" fill="#bfd0dc" font-size="12">30m</text><path d="M53 21H53.0V21.0H402.61V23.36H508.84V25.73H519.77V28.09H573.05V30.45H598.25V32.82H614.83V35.18H628.2V37.55H635.57V39.91H639.39V42.27H649.53V44.64H655.18V47.0H663.0V49.36H826.87V51.73H837.71V54.09H862.4V56.45H884.23V58.82H925.57V61.18H929.24V63.55H931.69V65.91H942.9V68.27H952.83V70.64H964.09V73.0H977.79V75.36H982" fill="none" stroke="#4ce6d1" stroke-width="2.4"/><path d="M53 21H53.0V21.0H128.83V23.36H159.08V25.73H174.56V28.09H225.24V30.45H258.47V32.82H262.78V35.18H271.96V37.55H303.94V39.91H306.78V42.27H307.3V44.64H314.88V47.0H321.84V49.36H329.47V51.73H335.95V54.09H344.16V56.45H347.03V58.82H351.58V61.18H356.62V63.55H359.24V65.91H389.5V68.27H454.33V70.64H470.3V73.0H474.37V75.36H478.43V77.73H491.17V80.09H496.83V82.45H529.87V84.82H531.85V87.18H543.31V89.55H552.84V91.91H555.07V94.27H560.9V96.64H563.56V99.0H576.79V101.36H581.88V103.73H587.36V106.09H588.94V108.45H607.58V110.82H614.8V113.18H615.05V115.55H616.47V117.91H618.55V120.27H619.84V122.64H628.75V125.0H628.79V127.36H629.1V129.73H640.37V132.09H648.37V134.45H652.9V136.82H657.19V139.18H659.74V141.55H660.64V143.91H663.13V146.27H665.51V148.64H670.4V151.0H704.01V153.36H769.0V155.73H786.97V158.09H832.72V160.45H851.67V162.82H854.31V165.18H856.69V167.55H889.72V169.91H899.62V172.27H916.59V174.64H936.23V177.0H938.43V179.36H968.22V181.73H982" fill="none" stroke="#ffc766" stroke-width="2.4"/><path d="M53 21H53.0V21.0H119.04V23.36H163.43V25.73H175.15V28.09H178.9V30.45H179.25V32.82H179.37V35.18H180.29V37.55H180.8V39.91H181.35V42.27H183.44V44.64H183.79V47.0H185.15V49.36H185.93V51.73H186.64V54.09H189.65V56.45H194.07V58.82H198.19V61.18H199.34V63.55H206.12V65.91H207.64V68.27H208.44V70.64H209.42V73.0H211.05V75.36H212.65V77.73H214.4V80.09H221.8V82.45H222.4V84.82H229.81V87.18H232.08V89.55H233.51V91.91H235.28V94.27H239.15V96.64H245.26V99.0H248.41V101.36H249.36V103.73H252.29V106.09H252.55V108.45H257.28V110.82H260.11V113.18H261.84V115.55H261.96V117.91H268.42V120.27H282.95V122.64H283.96V125.0H287.38V127.36H306.69V129.73H308.49V132.09H309.24V134.45H310.86V136.82H313.34V139.18H314.39V141.55H315.41V143.91H317.14V146.27H317.17V148.64H321.43V151.0H326.35V153.36H328.24V155.73H329.73V158.09H334.59V160.45H335.22V162.82H337.63V165.18H338.38V167.55H342.01V169.91H343.08V172.27H343.92V174.64H353.31V177.0H353.88V179.36H355.66V181.73H358.8V184.09H359.15V186.45H362.06V188.82H394.39V191.18H396.43V193.55H401.62V195.91H418.02V198.27H423.42V200.64H423.99V203.0H438.39V205.36H444.48V207.73H468.74V210.09H473.18V212.45H482.1V214.82H515.27V217.18H525.92V219.55H532.81V221.91H585.05V224.27H587.84V226.64H589.27V229.0H607.77V231.36H608.44V233.73H644.94V236.09H661.66V238.45H729.42V240.82H862.37V243.18H871.43V245.55H932.76V247.91H982.0V247.91H982" fill="none" stroke="#ff857b" stroke-width="2.4"/></svg><div class="marks"><b>First dawn</b><span style="color:#4ce6d1">Easy 100.0%</span><span style="color:#ffc766">Medium 80.8%</span><span style="color:#ff857b">Hard 28.3%</span></div></noscript>
+ <svg id="chart" role="img" aria-label="Step curves of surviving players on Easy, Medium and Hard. Use the time slider for exact values."></svg>
+ <input id="when" type="range" min="0" max="1800" step="1" value="600" aria-label="Inspect survival at elapsed seconds">
+ <div class="marks" id="readout" aria-live="polite"></div>
+</div>
+<p><span class="interactive">Move the slider or point at the chart to inspect a moment.</span> The shaded bands mark nighttime. Lines stop at the testing limits of 30, 40 and 100 minutes for Hard, Medium and Easy. A surviving run at its limit counts as right-censored. A dash in a median column means the group did not reach 50% mortality before the cutoff.</p>
+<h2>Difficulty targets</h2>
+<p>A day includes five minutes of fading daylight, three minutes in Theater and two minutes of night vision. The targets refer to this preset. The median is the first point where estimated survival reaches 50% or less.</p>
+<div class="wrap"><table><thead><tr><th>Difficulty</th><th>Target days</th><th>Median days</th><th>95% bounds</th><th>First dawn</th><th>95% bounds</th><th>Dead by 3 min</th><th>Capped</th></tr></thead><tbody><tr><td>Easy</td><td>3–8</td><td><strong>7.40</strong></td><td>5.54 to unbounded</td><td>100.0%</td><td>96.3%–100.0%</td><td>0.0%</td><td>40 / 99</td></tr><tr><td>Medium</td><td>1–2.5</td><td><strong>1.95</strong></td><td>1.82–2.58</td><td>80.8%</td><td>72.0%–87.4%</td><td>1.0%</td><td>23 / 99</td></tr><tr><td>Hard</td><td>0.4–1.2</td><td><strong>0.84</strong></td><td>0.67–0.91</td><td>28.3%</td><td>20.4%–37.8%</td><td>1.0%</td><td>3 / 99</td></tr></tbody></table></div>
+<p>All three median estimates are within target. The opening was more forgiving than planned on Easy and Medium. On Easy, 40 runs were still alive at the 100-minute cutoff, leaving the upper bound of the median uncertain.</p>
+<h2>What changed on Medium</h2>
+<p>In a separate comparison using the same hero and world seed for each pair, <b>33 of 33</b> runs lasted 30 minutes in demo3.7. In demo3.8, <b>15 of 33</b> reached that cutoff. Median survival in the new build was <b>19.4 minutes</b>. The older build’s median remained beyond observation.</p>
+<p>Monster groups investigate long quiet spells, search more often at night and refill empty roster slots from distant nests. The opening gives players time to move. Healing comes from kills on Easy and Medium, class traits and dawn. One shared pool limits trait healing to 35 HP per day.</p>
+<h2>Damage by lighting phase</h2>
+<p>Each value in the first three columns is HP lost per minute spent in that phase, before healing. This includes partial cycles. Later phases contain only players who reached them, which can affect comparisons.</p>
+<div class="wrap"><table><thead><tr><th>Difficulty</th><th>Day</th><th>Afternoon</th><th>Night</th><th>Night / day</th><th>Healing / min</th><th>Kills / min</th></tr></thead><tbody><tr><td>Easy</td><td>3.20</td><td>4.81</td><td>7.29</td><td>2.28×</td><td>3.53</td><td>3.59</td></tr><tr><td>Medium</td><td>6.75</td><td>9.57</td><td>17.92</td><td>2.65×</td><td>6.02</td><td>6.20</td></tr><tr><td>Hard</td><td>11.89</td><td>10.45</td><td>12.40</td><td>1.04×</td><td>1.63</td><td>6.55</td></tr></tbody></table></div>
+<p>Hard showed the smallest separation between daytime and nighttime damage. Compare first-night encounters with the same hero before increasing overall bite damage.</p>
+<h2>How the classes compare</h2>
+<p>The table shows mean days alive through the first three days. A common cutoff keeps comparisons fair across difficulty levels. Each class has only four or five heroes, so use this as a guide for human playtesting.</p>
+<div class="wrap"><table><thead><tr><th>Class</th><th>Runs per tier</th><th>Easy</th><th>Medium</th><th>Hard</th></tr></thead><tbody><tr><td>Aliens</td><td>12</td><td>2.62</td><td>1.82</td><td>0.72</td></tr><tr><td>Cthulhu Creature</td><td>12</td><td>2.90</td><td>2.30</td><td>1.20</td></tr><tr><td>Fantasy Creature</td><td>12</td><td>2.99</td><td>1.75</td><td>0.60</td></tr><tr><td>Ghost</td><td>12</td><td>3.00</td><td>2.86</td><td>1.53</td></tr><tr><td>House Pet</td><td>12</td><td>2.77</td><td>1.66</td><td>0.81</td></tr><tr><td>Kaiju</td><td>15</td><td>2.56</td><td>2.12</td><td>1.09</td></tr><tr><td>Robot</td><td>12</td><td>2.99</td><td>1.24</td><td>0.55</td></tr><tr><td>War Marine</td><td>12</td><td>2.82</td><td>2.61</td><td>1.33</td></tr></tbody></table></div>
+<p>On Medium, eight of twelve Ghost runs and nine of twelve War Marine runs lasted 40 minutes. All twelve Robot runs ended earlier. Several Ghost runs avoided close threats for an entire cycle. Test enclosed hiding places and repeated shield use with people before making class-wide damage changes.</p>
+<h2>Does player behavior matter?</h2>
+<p>Each Medium policy used the same 33 hero and seed pairs. The ordinary row uses the matching third of the main sample. Expert and exploit test faster response and more aggressive escapes. These labels describe input scripts.</p>
+<div class="wrap"><table><thead><tr><th>Bot policy</th><th>Median days</th><th>Mean through day 4</th><th>First dawn</th><th>Capped / 33</th></tr></thead><tbody><tr><td>Beginner</td><td>0.42</td><td>0.53</td><td>3.0%</td><td>1</td></tr><tr><td>Ordinary</td><td>1.86</td><td>2.26</td><td>81.8%</td><td>6</td></tr><tr><td>Experienced</td><td>—</td><td>3.28</td><td>97.0%</td><td>19</td></tr><tr><td>Expert</td><td>—</td><td>3.71</td><td>100.0%</td><td>28</td></tr><tr><td>Exploit</td><td>—</td><td>3.93</td><td>100.0%</td><td>32</td></tr><tr><td>Ordinary · traits off</td><td>0.94</td><td>1.25</td><td>39.4%</td><td>0</td></tr></tbody></table></div>
+<p>The largest practical difference is in the first few fights. In the matched ordinary sample, disabling class input reduced first-dawn survival from 27 of 33 to 13 of 33. Show new players how to use the middle mouse button and spend a kill refresh before testing Medium.</p>
+<p>A separate Medium check used 90 seconds of Day, 30 seconds of Afternoon and 60 seconds of Night. <b>97.0%</b> of its 33 runs survived to the first dawn. Custom clocks change the number of attacks and recovery opportunities within each day.</p>
+</main>
+<footer><small>METHOD &nbsp; / &nbsp; 120 HZ SIMULATION</small>
+<p>The simulation uses the real room, movement, abilities, destructible cover, scares and enemy AI. Kaplan–Meier estimates account for trial limits. Approximate 95% bounds use binomial order statistics for medians and Wilson intervals for dawn rates, assuming independent trials within each tier. The same heroes and seeds recur across tiers. Results describe this bot and starting location. Human playtesting is still needed. Raw CSVs and reproduction commands ship in the game under docs/lab and docs/Survival.md.</p></footer>
+<script>
+'use strict';
+const curves=[{"label":"Easy","cap":6000,"x":[0.0,677.38333,883.21667,904.4,1007.625,1056.45833,1088.58333,1114.49167,1128.76667,1136.175,1155.81667,1166.75833,1181.91667,1499.41667,1520.425,1568.26667,1610.56667,1690.65833,1697.76667,1702.51667,1724.25,1743.48333,1765.3,1791.84167,1910.50833,1966.11667,2020.08333,2086.78333,2205.10833,2219.125,2267.26667,2293.79167,2338.80833,2339.80833,2360.41667,2769.70833,3142.525,3156.18333,3299.45,3310.64167,3323.41667,3412.925,3424.13333,3504.83333,3516.28333,3554.7,3822.13333,4055.74167,4258.01667,4305.01667,4441.56667,4708.79167,4760.9,4850.55833,5210.825,5357.96667,5363.44167,5398.40833,5616.1,5627.275,6000.0],"y":[1.0,0.98989898989899,0.9797979797979798,0.9696969696969697,0.9595959595959597,0.9494949494949495,0.9393939393939394,0.9292929292929294,0.9191919191919192,0.9090909090909092,0.8989898989898991,0.888888888888889,0.8787878787878789,0.8686868686868688,0.8585858585858587,0.8484848484848486,0.8383838383838386,0.8282828282828284,0.8181818181818182,0.8080808080808081,0.797979797979798,0.787878787878788,0.7777777777777779,0.7676767676767678,0.7575757575757577,0.7474747474747476,0.7373737373737376,0.7272727272727274,0.7171717171717173,0.7070707070707073,0.6969696969696972,0.6868686868686872,0.6767676767676771,0.666666666666667,0.6565656565656569,0.6464646464646469,0.6363636363636368,0.6262626262626266,0.6161616161616166,0.6060606060606064,0.5959595959595962,0.5858585858585862,0.575757575757576,0.5656565656565659,0.5555555555555557,0.5454545454545456,0.5353535353535356,0.5252525252525255,0.5151515151515154,0.5050505050505052,0.4949494949494951,0.484848484848485,0.47474747474747486,0.46464646464646475,0.45454545454545464,0.44444444444444453,0.4343434343434344,0.4242424242424243,0.4141414141414142,0.4040404040404041,0.4040404040404041]},{"label":"Medium","cap":2400,"x":[0.0,146.925,205.53333,235.53333,333.73333,398.10833,406.45833,424.25,486.21667,491.725,492.725,507.41667,520.9,535.675,548.24167,564.13333,569.70833,578.51667,588.29167,593.35833,651.98333,777.6,808.54167,816.43333,824.3,848.975,859.95,923.95833,927.80833,950.0,968.46667,972.79167,984.1,989.25,1014.875,1024.74167,1035.35833,1038.41667,1074.54167,1088.525,1089.01667,1091.76667,1095.79167,1098.28333,1115.55833,1115.625,1116.23333,1138.075,1153.56667,1162.35,1170.66667,1175.60833,1177.35,1182.15833,1186.775,1196.25,1261.375,1387.29167,1422.125,1510.75833,1547.475,1552.6,1557.2,1621.20833,1640.38333,1673.25833,1711.325,1715.575,1773.29167,1922.18333,2081.83333,2110.875,2217.125,2255.73333,2289.25833,2302.39167,2371.075,2400.0],"y":[1.0,0.98989898989899,0.9797979797979798,0.9696969696969697,0.9595959595959597,0.9494949494949495,0.9393939393939394,0.9292929292929294,0.9191919191919192,0.9090909090909092,0.8989898989898991,0.888888888888889,0.8787878787878789,0.8686868686868688,0.8585858585858587,0.8484848484848486,0.8383838383838386,0.8282828282828284,0.8181818181818182,0.8080808080808081,0.797979797979798,0.787878787878788,0.7777777777777779,0.7676767676767678,0.7575757575757577,0.7474747474747476,0.7373737373737376,0.7272727272727274,0.7171717171717173,0.7070707070707073,0.6969696969696972,0.6868686868686872,0.6767676767676771,0.666666666666667,0.6565656565656569,0.6464646464646469,0.6363636363636368,0.6262626262626266,0.6161616161616166,0.6060606060606064,0.5959595959595962,0.5858585858585862,0.575757575757576,0.5656565656565659,0.5555555555555557,0.5454545454545456,0.5353535353535356,0.5252525252525255,0.5151515151515154,0.5050505050505052,0.4949494949494951,0.484848484848485,0.47474747474747486,0.46464646464646475,0.45454545454545464,0.44444444444444453,0.4343434343434344,0.4242424242424243,0.4141414141414142,0.4040404040404041,0.393939393939394,0.38383838383838387,0.37373737373737376,0.3636363636363637,0.3535353535353536,0.3434343434343435,0.33333333333333337,0.32323232323232326,0.31313131313131315,0.30303030303030304,0.29292929292929293,0.2828282828282828,0.2727272727272727,0.2626262626262626,0.2525252525252525,0.24242424242424238,0.2323232323232323,0.2323232323232323]},{"label":"Hard","cap":1800,"x":[0.0,127.95,213.96667,236.66667,243.94167,244.60833,244.85,246.64167,247.61667,248.69167,252.74167,253.41667,256.05,257.56667,258.94167,264.76667,273.34167,281.325,283.54167,296.675,299.61667,301.18333,303.075,306.225,309.325,312.725,327.05833,328.225,342.575,346.98333,349.75,353.175,360.68333,372.525,378.625,380.45833,386.14167,386.65,395.8,401.29167,404.63333,404.86667,417.39167,445.54167,447.5,454.13333,491.54167,495.025,496.48333,499.625,504.425,506.45833,508.43333,511.79167,511.85,520.1,529.625,533.29167,536.175,545.59167,546.825,551.48333,552.93333,559.96667,562.04167,563.68333,581.86667,582.96667,586.425,592.51667,593.18333,598.81667,661.46667,665.41667,675.48333,707.24167,717.71667,718.81667,746.725,758.525,805.525,814.125,831.40833,895.675,916.31667,929.66667,1030.875,1036.28333,1039.06667,1074.9,1076.2,1146.91667,1179.31667,1310.60833,1568.21667,1585.76667,1704.59167,1800.0],"y":[1.0,0.98989898989899,0.9797979797979798,0.9696969696969697,0.9595959595959597,0.9494949494949495,0.9393939393939394,0.9292929292929294,0.9191919191919192,0.9090909090909092,0.8989898989898991,0.888888888888889,0.8787878787878789,0.8686868686868688,0.8585858585858587,0.8484848484848486,0.8383838383838386,0.8282828282828284,0.8181818181818182,0.8080808080808081,0.797979797979798,0.787878787878788,0.7777777777777779,0.7676767676767678,0.7575757575757577,0.7474747474747476,0.7373737373737376,0.7272727272727274,0.7171717171717173,0.7070707070707073,0.6969696969696972,0.6868686868686872,0.6767676767676771,0.666666666666667,0.6565656565656569,0.6464646464646469,0.6363636363636368,0.6262626262626266,0.6161616161616166,0.6060606060606064,0.5959595959595962,0.5858585858585862,0.575757575757576,0.5656565656565659,0.5555555555555557,0.5454545454545456,0.5353535353535356,0.5252525252525255,0.5151515151515154,0.5050505050505052,0.4949494949494951,0.484848484848485,0.47474747474747486,0.46464646464646475,0.45454545454545464,0.44444444444444453,0.4343434343434344,0.4242424242424243,0.4141414141414142,0.4040404040404041,0.393939393939394,0.38383838383838387,0.37373737373737376,0.3636363636363637,0.3535353535353536,0.3434343434343435,0.33333333333333337,0.32323232323232326,0.31313131313131315,0.30303030303030304,0.29292929292929293,0.2828282828282828,0.2727272727272727,0.2626262626262626,0.2525252525252525,0.24242424242424238,0.2323232323232323,0.2222222222222222,0.21212121212121213,0.20202020202020202,0.1919191919191919,0.1818181818181818,0.17171717171717168,0.16161616161616157,0.15151515151515146,0.14141414141414138,0.1313131313131313,0.1212121212121212,0.11111111111111109,0.101010101010101,0.0909090909090909,0.08080808080808079,0.07070707070707069,0.06060606060606059,0.05050505050505049,0.040404040404040394,0.030303030303030297,0.030303030303030297]}];
+const colors=['#4ce6d1','#ffc766','#ff857b'];
+const chart=document.querySelector('#chart'),slider=document.querySelector('#when');
+const fmt=t=>Math.floor(t/60)+':'+String(t%60).padStart(2,'0');
+let left,range;
+function inspect(){
+ const t=Number(slider.value),x=left+range*t/slider.max;
+ const guide=document.querySelector('#guide');
+ guide.setAttribute('x1',x);
+ guide.setAttribute('x2',x);
+ const values=curves.map((c,i)=>{
+  let j=0;
+  while(j+1<c.x.length && c.x[j+1]<=t)j++;
+  const val=t>c.cap?'—':(100*c.y[j]).toFixed(1)+'%';
+  return '<span style="color:'+colors[i]+'">'+c.label+'<b>'+val+'</b></span>';
+ });
+ document.querySelector('#readout').innerHTML='<span style="color:#c6d6e0">Elapsed<b>'+fmt(t)+'</b></span>'+values.join('');
+ slider.setAttribute('aria-valuetext',Math.floor(t/60)+' minutes '+(t%60)+' seconds');
+}
+function plot(){
+ const w=chart.clientWidth, h=w<520?210:288, top=21,base=h-33,days=slider.max/600;
+ left=w<520?39:53;
+ range=w-left-16;
+ chart.setAttribute('viewBox','0 0 '+w+' '+h);
+ const X=t=>left+range*t/Number(slider.max),Y=p=>base-(base-top)*p;
+ let s='';
+ for(let i=0;i<days;i++){
+  s+='<rect x="'+X(i*600+480)+'" y="'+top+'" width="'+range/(days*5)+'" height="'+(base-top)+'" fill="#21354b"/>';
+ }
+ for(let p=0;p<=1;p+=.25){
+  s+='<path d="M'+left+' '+Y(p)+'h'+range+'" stroke="#3f5667" '+(p===.5?'stroke-dasharray="6 4"':'')+'/>';
+  s+='<text x="'+(left-7)+'" y="'+(Y(p)+4)+'" font-size="'+(w<520?10:12)+'" text-anchor="end" fill="#bfd0dc">'+p*100+'%</text>';
+ }
+ const n=days===1?5:days===3?(w<520?3:6):(w<650?5:10);
+ for(let i=0;i<=n;i++){
+  const t=i*slider.max/n;
+  s+='<text x="'+X(t)+'" y="'+(h-10)+'" font-size="11" text-anchor="middle" fill="#bfd0dc">'+(t/60)+'m</text>';
+ }
+ curves.forEach((c,i)=>{
+  let d='M'+left+' '+Y(1);
+  for(let j=1;j<c.x.length&&c.x[j]<=slider.max;j++)d+='H'+X(c.x[j])+'V'+Y(c.y[j]);
+  d+='H'+X(Math.min(slider.max,c.cap));
+  s+='<path d="'+d+'" stroke="'+colors[i]+'" stroke-width="2.4" stroke-linejoin="round" fill="none"/>';
+ });
+ chart.innerHTML=s+'<line id="guide" y1="'+top+'" y2="'+base+'" stroke="#edf5f8" stroke-dasharray="3 3"/>';
+ inspect();
+}
+const buttons=document.querySelectorAll('[data-days]');
+buttons.forEach(b=>b.onclick=()=>{
+ buttons.forEach(a=>a.setAttribute('aria-pressed',String(a===b)));
+ slider.max=Number(b.dataset.days)*600;
+ plot();
+});
+function hover(e){
+ const p=(e.clientX-chart.getBoundingClientRect().left-left)/range;
+ slider.value=Math.round(slider.max*Math.min(1,Math.max(p,0)));
+ inspect();
+}
+chart.addEventListener('pointermove',hover);
+chart.addEventListener('pointerdown',hover);
+slider.addEventListener('input',inspect);
+window.addEventListener('resize',plot);
+plot();
+</script>
+</body></html>

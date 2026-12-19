@@ -1,0 +1,172 @@
+"""Mirror repository Markdown into a flat GitHub wiki checkout.
+
+Run `python3 tools/wiki_export.py ../HouseRunner.wiki` from the project.
+This writes local pages only. Review the wiki diff before committing it.
+Keep other hand-written pages in separate files. No pages are deleted.
+"""
+
+import argparse
+import os
+from pathlib import Path, PurePosixPath
+import posixpath
+import re
+import subprocess
+from urllib.parse import quote, unquote, urlsplit, urlunsplit
+
+ROOT = Path(__file__).resolve().parents[1]
+REPO = "https://github.com/LeEz1219/HouseRunner"
+RAW = "https://raw.githubusercontent.com/LeEz1219/HouseRunner/main"
+WIKI = REPO + "/wiki"
+IMAGES = {".png", ".jpg", ".jpeg", ".svg", ".gif", ".webp", ".avif"}
+GUIDES = {
+    "01": ("Source code deep dive", "Follow the game loop, physics, rendering and audio into the symbol reference."),
+    "02": ("Player guide", "Learn flight, choose a class and survive the first night."),
+    "03": ("Character art gallery", "Inspect the Blender projects, animation timing and sound banks."),
+    "04": ("Game AI deep dive", "Study perception, the Director, navigation and the limits of the search algorithm."),
+    "05": ("Balancing methods", "Reproduce the trials and compare difficulty across play styles."),
+    "06": ("Build the game", "Build and test on Ubuntu, Windows or an Apple silicon Mac."),
+}
+
+
+def sources():
+    """Include staged, unstaged and new docs, ignoring local build products."""
+    if (ROOT / ".git").exists():
+        files = subprocess.check_output(
+            ["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"],
+            cwd=ROOT,
+        )
+        paths = [ROOT / os.fsdecode(f) for f in files.split(b"\0") if f]
+    else:  # Source ZIP without Git metadata
+        paths = [p for p in ROOT.rglob("*")
+                 if not any(part.startswith((".", "build-")) or part in {"dist", "build"}
+                            for part in p.relative_to(ROOT).parts)]
+    return sorted({p.relative_to(ROOT).as_posix() for p in paths
+                   if p.suffix.lower() == ".md" and p.is_file() and not p.is_symlink()})
+
+
+def slug(path):
+    """Keep the six numbered pages recognizable and disambiguate READMEs."""
+    if path == "README.md":
+        return "Release-overview"
+    parts = list(PurePosixPath(path).with_suffix("").parts)
+    if parts[0] == "docs":
+        parts.pop(0)
+    if parts[-1].lower() == "readme":
+        parts[-1] = "index"
+    return re.sub(r"[^A-Za-z0-9]+", "-", "-".join(parts)).strip("-")
+
+
+def link(source, target, pages):
+    url = urlsplit(target)
+    if url.scheme or url.netloc or not url.path or url.path.startswith("/"):
+        return target
+    path = posixpath.normpath(posixpath.join(posixpath.dirname(source), unquote(url.path)))
+    if path == ".." or path.startswith("../"):
+        raise ValueError(f"{source} links outside HouseRunner at {target}")
+    file = ROOT / path
+    if file.is_dir() and path + "/README.md" in pages:
+        path += "/README.md"
+    if path in pages or path.lower().endswith(".md"):
+        dest = f"{WIKI}/{pages.get(path) or slug(path)}"
+    elif file.suffix.lower() in IMAGES:
+        dest = f"{RAW}/{quote(path)}"
+    else:
+        kind = "tree" if file.is_dir() else "blob"
+        dest = f"{REPO}/{kind}/main/{quote(path)}"
+    return urlunsplit(("", "", dest, url.query, url.fragment))
+
+
+# Match destinations independently of labels. This also catches both halves of
+# [![caption](image)](image). Preserve code spans such as C++ operator[](int i).
+INLINE = re.compile(r"(?P<ticks>`+).*?(?P=ticks)|(?<=\]\()(?P<url>[^\s()<>]+)(?=\)|\s+[\"'])")
+FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})")
+DEFINITION = re.compile(r"^( {0,3}\[[^\]]+\]:\s+)(\S+)")
+
+
+def mirror(source, original, pages):
+    lines = []
+    marker = ""
+    for line in original.splitlines(keepends=True):
+        fence = FENCE.match(line)
+        if marker:
+            if fence and fence[1].startswith(marker) and not line[fence.end():].strip():
+                marker = ""
+        elif fence:
+            marker = fence[1]
+        elif not line.startswith(("    ", "\t")):
+            line = INLINE.sub(lambda m: link(source, m["url"], pages)
+                              if m["url"] else m[0], line)
+            line = DEFINITION.sub(lambda m: m[1] + link(source, m[2], pages), line)
+        lines.append(line)
+    origin = f"{REPO}/blob/main/{quote(source)}"
+    return "".join(lines).rstrip() + f"\n\n---\n\n[Wiki home]({WIKI}/Home) · [Source page]({origin})\n"
+
+
+def index(pages, documents):
+    groups = {"Release": [], "Code reference": [], "Authoring tools": [],
+              "Research and history": []}
+    guides = []
+    for path, name in pages.items():
+        title = re.search(r"^# (.+)$", documents[path], re.MULTILINE)
+        label = title[1].strip() if title else name.replace("-", " ")
+        number = name[:2]
+        if path.startswith("docs/") and name[2:3] == "-" and number in GUIDES:
+            title, description = GUIDES[number]
+            guides.append((f"[{number} · {title}]({WIKI}/{name})", description))
+            continue
+        if path.startswith("docs/reference/"):
+            group = "Code reference"
+        elif path.startswith("tools/"):
+            group = "Authoring tools"
+        elif path.startswith("docs/") or path in {"DEVELOPMENT.md", "DEMO-HISTORY.md"}:
+            group = "Research and history"
+            if path.startswith(("docs/lab/", "docs/lab39/")):
+                version = "3.9" if path.startswith("docs/lab39/") else "3.8"
+                label = f"Demo {version} trials · {PurePosixPath(path).stem.capitalize()}"
+        else:
+            group = "Release"
+        groups[group].append(f"- [{label}]({WIKI}/{name})")
+
+    home = ["# HouseRunner", "",
+            "For a first run, start with the player guide. For a local build, use guide 06.",
+            "", f"[Repository]({REPO}) · [Downloads]({REPO}/releases) · [Builds]({REPO}/actions)",
+            "", "## Guides", "", "| Guide | What you can do |", "|---|---|"]
+    home.extend(f"| {a} | {b} |" for a, b in guides)
+    sidebar = [f"**[HouseRunner]({WIKI}/Home)**", ""]
+    sidebar.extend(f"- {label}" for label, _ in guides)
+    for group, entries in groups.items():
+        if entries:
+            home.extend(["", f"## {group}", "", *entries])
+    sidebar.extend(["", *groups["Release"], "", f"- [Code reference]({WIKI}/Home#code-reference)",
+                    f"- [Authoring tools]({WIKI}/Home#authoring-tools)",
+                    f"- [Research and history]({WIKI}/Home#research-and-history)",
+                    f"- [Repository]({REPO})"])
+    return {"Home": "\n".join(home) + "\n", "_Sidebar": "\n".join(sidebar) + "\n"}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("destination", type=Path, help="External folder or GitHub wiki checkout")
+    destination = parser.parse_args().destination.resolve()
+    if destination == ROOT or ROOT in destination.parents:
+        parser.error("Choose a destination outside the game source tree.")
+    pages = {path: slug(path) for path in sources()}
+    names = [name.casefold() for name in pages.values()] + ["home", "_sidebar"]
+    if not all(names) or len(names) != len(set(names)):
+        parser.error("Two Markdown files share a wiki name. Disambiguate them in slug().")
+    docs = {path: (ROOT / path).read_text(encoding="utf-8") for path in pages}
+    output = {name: mirror(path, docs[path], pages) for path, name in pages.items()}
+    output.update(index(pages, docs))
+    destination.mkdir(exist_ok=True, parents=True)
+    for name, data in output.items():
+        target = destination / f"{name}.md"
+        if target.is_symlink():
+            parser.error(f"Refusing to follow the destination symlink {target}")
+        content = data.encode("utf-8")
+        if not target.exists() or target.read_bytes() != content:
+            target.write_bytes(content)
+    print(f"Mirrored {len(pages)} Markdown documents plus Home and _Sidebar to {destination}")
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,30 @@
+Medium: 25 spawned, 160 HP. Full-hit casts and input-to-kill range over all 33 heroes
+  tap          8 casts, 0.700 to 1.067 s
+  charge       3 casts, 2.150 to 4.100 s
+  secondary    6 casts, 5.000 to 5.225 s
+  ultimate     2 casts, 20.000 to 20.000 s
+  Live tracking, 10 s limit per duel. Percentiles among kills only
+  DAY          825/ 825 kills, median 2.192 s, p90 2.942 s, 8.92 casts/trial, 12.93 HP lost/trial, 748 ended below 100 HP
+  AFTERNOON    825/ 825 kills, median 2.192 s, p90 2.967 s, 8.92 casts/trial, 13.04 HP lost/trial, 748 ended below 100 HP
+  NIGHT        825/ 825 kills, median 2.192 s, p90 2.958 s, 8.90 casts/trial, 13.00 HP lost/trial, 746 ended below 100 HP
+  All phases  2475/2475 kills, median 2.192 s, p90 2.958 s, 8.92 casts/trial, 12.99 HP lost/trial, 2242 ended below 100 HP
+Easy: 10 spawned, 120 HP. Full-hit casts and input-to-kill range over all 33 heroes
+  tap          6 casts, 0.500 to 0.867 s
+  charge       2 casts, 1.400 to 2.775 s
+  secondary    4 casts, 3.000 to 3.225 s
+  ultimate     1 casts, 0.000 to 0.000 s
+  Live tracking, 10 s limit per duel. Percentiles among kills only
+  DAY          330/ 330 kills, median 1.692 s, p90 2.325 s, 6.65 casts/trial, 12.06 HP lost/trial, 261 ended below 100 HP
+  AFTERNOON    330/ 330 kills, median 1.692 s, p90 2.442 s, 6.86 casts/trial, 11.01 HP lost/trial, 240 ended below 100 HP
+  NIGHT        330/ 330 kills, median 1.692 s, p90 2.442 s, 6.86 casts/trial, 10.98 HP lost/trial, 244 ended below 100 HP
+  All phases   990/ 990 kills, median 1.692 s, p90 2.442 s, 6.79 casts/trial, 11.35 HP lost/trial, 745 ended below 100 HP
+Hard: 40 spawned, 200 HP. Full-hit casts and input-to-kill range over all 33 heroes
+  tap         10 casts, 0.900 to 1.267 s
+  charge       4 casts, 2.900 to 5.425 s
+  secondary    7 casts, 6.000 to 6.225 s
+  ultimate     2 casts, 20.000 to 20.000 s
+  Live tracking, 10 s limit per duel. Percentiles among kills only
+  DAY         1320/1320 kills, median 2.692 s, p90 3.717 s, 11.13 casts/trial, 16.31 HP lost/trial, 1315 ended below 100 HP
+  AFTERNOON   1320/1320 kills, median 2.692 s, p90 3.692 s, 11.13 casts/trial, 15.61 HP lost/trial, 1293 ended below 100 HP
+  NIGHT       1320/1320 kills, median 2.692 s, p90 3.850 s, 11.14 casts/trial, 15.57 HP lost/trial, 1298 ended below 100 HP
+  All phases  3960/3960 kills, median 2.692 s, p90 3.717 s, 11.13 casts/trial, 15.83 HP lost/trial, 3906 ended below 100 HP
