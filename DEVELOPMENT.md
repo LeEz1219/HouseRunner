@@ -1,8 +1,8 @@
-# HouseRunner demo3.9 development notes
+# HouseRunner v0.1.0 development notes
 
-The native Linux game builds with C++17, SDL2 and desktop OpenGL 3.3 core. The archive contains the playable build, sources, room data, three Blender projects, the runtime banks, sound generators and tests. This revision adds movement reports, encounter recovery, route planning and traversal to the demo3.8 Survival simulation. Exploration keeps the shared skills and scares with free attacks and unlimited thrust.
+The native Linux game builds with C++17, SDL2 and desktop OpenGL 3.3 core. The repository contains sources, room data, three Blender projects, the runtime banks, sound generators and tests. Survival combines movement reports, encounter recovery, route planning and traversal. Exploration keeps the shared skills and scares with free attacks and unlimited thrust.
 
-From the extracted directory, run `./run.sh` to open the title or `./run.sh --setup --cycle 90,60,30` to inspect a short cycle. The [player guide](DEMO-HISTORY.md#set-the-survival-clock) covers the pre-run controls. The [Director notes](docs/Director.md) explain the new search logic, measurements and replay tools. The [Survival notes](docs/Survival.md) cover damage, difficulty and schedule rules.
+After [setting up the Ubuntu test build](06-Build-TheGame-.md#checks-for-maintainers), run `sh Build/run.sh` to open the title or `sh Build/run.sh --setup --cycle 90,60,30` to inspect a short cycle. The [player guide](02-Game-Guide.md#choose-the-clock-before-the-difficulty) covers the pre-run controls. The [Director notes](docs/Director.md) explain the new search logic, measurements and replay tools. The [Survival notes](docs/Survival.md) cover damage, difficulty and schedule rules.
 
 ## Code map
 
@@ -17,7 +17,7 @@ From the extracted directory, run `./run.sh` to open the title or `./run.sh --se
 | Damage | `src/damage.cpp`, `src/fauna.cpp` | Contact rays, delayed casts, damage budgets per target and volley, destructible assemblies, ultimates and stagger. |
 | Wildlife | `src/pacing.hpp`, `src/fauna.hpp`, `src/fauna.cpp`, `src/fauna_render.cpp`, `shaders/fauna*` | Difficulty profiles, daily progression, species data, local decisions, search reports, patrols, senses, attack timing, articulated rendering and webs. |
 | Director | `src/director.cpp`, `src/pacing.hpp`, `src/vitals.cpp` | Movement packets, response slots, evidence priority, pressure, reassignment, withdrawal and optional diagnostics. |
-| Navigation | `src/navigation.cpp`, `src/navgrid.hpp`, `src/climb.cpp`, `tools/navigation/` | Rebuild the grid with `make bake-navigation` when room geometry changes. Use `make check-navigation` to compare the bake and run the route, movement, Director and report tests. |
+| Navigation | `src/navigation.cpp`, `src/navgrid.hpp`, `src/climb.cpp`, `tools/navigation/` | Rebuild the grid with `Build/Ubuntu/nav_bake` when room geometry changes. Use `ctest --test-dir Build/Ubuntu --output-on-failure -R 'nav|director|climb'` to compare the bake and run the route, movement, Director and report tests. |
 | Balance lab | `src/lab.cpp`, `tests/player_bot.hpp`, `tools/survival_report.py` | Run seeded Survival sessions through the game simulation, export per-run data and summarize time-limited trials. |
 | Rendering | `src/render.cpp`, `src/showcase.cpp`, `shaders/` | Lighting weights, per-piece visibility, studio portraits, temporal history and phosphor. |
 | Jump scares | `src/horror_render.cpp`, `shaders/horror*`, `src/guide.cpp` | Load the animated bank, draw the close-up and composite each effect. Guide auditions have their own playback cursor. |
@@ -25,7 +25,7 @@ From the extracted directory, run `./run.sh` to open the title or `./run.sh --se
 
 ## Settings and the Survival clock
 
-Version 6 of `demo3.conf` appends `daySeconds`, `afternoonSeconds` and `nightSeconds` to the version 5 fields. The loader accepts versions 1–5 and fills in the standard schedule while preserving valid bindings, settings and records. Profiles before version 5 map retired model index 7 to Cindercrest. Versions 5 and 6 keep Axle at index 7. The next settings save writes version 6. Validation runs before replacing the in-memory profile or writing a new file. The save path uses a temporary file and an atomic rename.
+Version 6 of the profile format appends `daySeconds`, `afternoonSeconds` and `nightSeconds` to the version 5 fields. The loader accepts versions 1–5 and fills in the standard schedule while preserving valid bindings, settings and records. Profiles before version 5 map retired model index 7 to Cindercrest. Versions 5 and 6 keep Axle at index 7. The next settings save writes version 6. Validation runs before replacing the in-memory profile or writing a new file. The save path uses a temporary file and an atomic rename.
 
 `CycleSettings` defines the standard schedule, bounds and increment in whole seconds. The three sliders and `--cycle` accept 30 through 1200 seconds per phase in steps of 30. The title’s Survival page and the F6 shortcut in the main Controls & audio menu share the same controls. `cycleUI` in `src/game.hpp` supplies the track positions for drawing and pointer input. The controls edit `prefs.cycle` before play. `Session::start` copies that schedule into `run.clock`. Changing the phosphor during a run affects the camera only.
 
@@ -56,7 +56,7 @@ The ordered `roster` is the stable model ID registry. Append new heroes and choo
 | Combat | Add the three attack patterns and effects in `src/damage.cpp`, descriptions in `src/attack_hints.hpp` and shapes in `src/skill_icons.hpp`. Keep per-cast target limits even for delayed effects. |
 | Art | Follow the [hero workshop](tools/heroes/README.md) to capture the nine sections, key individual ornaments and gestures, and export the bank. Preserve custom artist changes before regenerating a workshop. |
 | Sound | Add movement, action, trait and preview voices in `src/hero_audio.hpp`. Extend the score table and theme count in `src/score.hpp`. Check the [audition guide](tools/audio/README.md). |
-| Verification | Update count-dependent test fixtures and help text. Run `make check` and `make check-lighting`. The same branch of `Game::useTrait` should handle all members of a class. |
+| Verification | Update count-dependent test fixtures and help text. Run `ctest --test-dir Build/Ubuntu --output-on-failure`. The same branch of `Game::useTrait` should handle all members of a class. |
 
 In Survival, `traitCooldown` counts down from the moment the player activates the ability. `traitLeft` tracks the effect separately. Swapping characters clears active player effects and retains the cooldown. An existing Dread stun belongs to its target. Exploration sets the cooldown to zero. All effects use the fixed simulation step, so opening the character browser suspends the live timers. The browser has separate audio and animation state.
 
@@ -70,24 +70,24 @@ At runtime the procedural rig builds its pose first. The Blender bank then appli
 
 The game samples danger at 20 Hz without advancing the AI random stream. Only an unobstructed pursuer that sees the player, a committed attacker or a recovering attacker within 0.42 metres counts. At least two threats separated by more than about 105 degrees in the local walking plane trigger the surrounded arrangement. This also works while gripping walls. The score and HUD use the same level. Escalation is immediate on the next sample. A drop from surrounded waits 1.5 seconds and a drop from plain pursuit waits 2.75 seconds. A pause freezes those timers. The opening cue ends after eight seconds, on danger or on leaving play. The title arrangements alternate every 16 bars.
 
-The callback runs at 48 kHz. It reads a packed music level and scene, plus an atomic event mask. A run transition has priority over coincident menu taps and warnings. Each event has a four-take shuffle bag, a sample-based debounce interval and its own synthesized layers. Release ramps suppress old sounds on entering menus. The event synthesizer and score have independent state. Changing the volume and navigating menus do not change monster behavior. Run `make check-soundtrack` for the gameplay routes, the real Medium encounter and the event mixer. Run `make check-audio` for the score and character banks.
+The callback runs at 48 kHz. It reads a packed music level and scene, plus an atomic event mask. A run transition has priority over coincident menu taps and warnings. Each event has a four-take shuffle bag, a sample-based debounce interval and its own synthesized layers. Release ramps suppress old sounds on entering menus. The event synthesizer and score have independent state. Changing the volume and navigating menus do not change monster behavior. Run `ctest --test-dir Build/Ubuntu --output-on-failure -R 'soundtrack|event_audio'` for the gameplay routes, the real Medium encounter and the event mixer. Run `ctest --test-dir Build/Ubuntu --output-on-failure -R 'hero_audio|score'` for the score and character banks.
 
 ### HUD
 
-The 99 individual attack icons and eight shared trait icons live in `src/skill_icons.hpp`. The common 40-unit drawing grid supports filled shapes, strokes, mirrored paths and tapered sweeps. The HUD uses logical pixels and submits its geometry together with the existing UI. In `ui.frag`, horizontal texture coordinates from 6 to 8 select a shaded disc, 9 to 11 select a radial halo, and 12 to 13 sample the circular defeat portrait. The portrait is rendered once per defeat from the killer's Attack clip. The clock, fuel, cooldown rings and attack sweeps read the simulation timers. Only the decorative glow uses a free-running pulse. Run `make check-map` for the HUD, icon uniqueness, low health, refill, night vision, hidden HUD and map checks.
+The 99 individual attack icons and eight shared trait icons live in `src/skill_icons.hpp`. The common 40-unit drawing grid supports filled shapes, strokes, mirrored paths and tapered sweeps. The HUD uses logical pixels and submits its geometry together with the existing UI. In `ui.frag`, horizontal texture coordinates from 6 to 8 select a shaded disc, 9 to 11 select a radial halo, and 12 to 13 sample the circular defeat portrait. The portrait is rendered once per defeat from the killer's Attack clip. The clock, fuel, cooldown rings and attack sweeps read the simulation timers. Only the decorative glow uses a free-running pulse. Run `ctest --test-dir Build/Ubuntu --output-on-failure -R 'minimap'` for the HUD, icon uniqueness, low health, refill, night vision, hidden HUD and map checks.
 
 ### Stable wall art
 
 The print faces above the sofa sit 0.45 mm above their backing. With a 0.72 mm near plane and 13 m far plane, one 24-bit fixed-depth step near 3 m is roughly 0.75 mm. Both surfaces could land in the same depth bin. The world pass now uses a 32-bit floating-point depth texture, reversed projection, a zero clear and a greater-than test. A zero-to-one clip range is selected when the driver exposes OpenGL 4.5 or ARB_clip_control. On older drivers three fragment shaders reconstruct depth from reciprocal clip W. Temporal reprojection and postprocessing use the same depth convention. The studio and scare passes retain their conventional depth settings. The meshes, UVs, colliders and normal destruction path are unchanged.
 
-The regression test renders the actual sofa prints with stationary and moving cameras. It checks both frame-to-frame color error and depth at the paper surface, then destroys and repairs the picture. Run `make check-prints` from the game root. On Mesa, exercise both paths with the same executable.
+The regression test renders the actual sofa prints with stationary and moving cameras. It checks both frame-to-frame color error and depth at the paper surface, then destroys and repairs the picture. Run `ctest --test-dir Build/Ubuntu --output-on-failure -R 'prints'` from the game root. On Mesa, exercise both paths with the same executable.
 
 ```sh
-MESA_GL_VERSION_OVERRIDE=3.3 MESA_EXTENSION_OVERRIDE=-GL_ARB_clip_control .build/prints_test
-MESA_GL_VERSION_OVERRIDE=4.5 .build/prints_test
+MESA_GL_VERSION_OVERRIDE=3.3 MESA_EXTENSION_OVERRIDE=-GL_ARB_clip_control Build/Ubuntu/prints_test
+MESA_GL_VERSION_OVERRIDE=4.5 Build/Ubuntu/prints_test
 ```
 
-| Preset | Moving mean absolute RGB change in demo3.5 | Moving mean absolute RGB change in demo3.6 |
+| Preset | Moving mean absolute RGB change with conventional depth | Moving mean absolute RGB change with reversed depth |
 |---|---:|---:|
 | Performance | 21.82 | 0.10 |
 | Balanced | 22.17 | 2.14 |
@@ -109,11 +109,11 @@ These measurements compare successive images on a 0–255 channel scale during a
 
 ## Survival reproducibility
 
-Open [the paired comparison](docs/HouseRunner-demo3.9-Director.html) locally. Rebuild it without editing the saved runs using `python3 -B tools/encounter_study.py --current docs/lab39 --html .build/study.html`. To rerun the two Medium cases after compiling, use `./tools/director_trace.sh`. It also accepts zero-based indices in the range 0–98. For a fresh 297-run study use `python3 -B tools/encounter_study.py --current .build/repeat --simulate 99 --jobs 4 --html .build/repeat.html`.
+Open [the paired comparison](docs/Director-study.html) locally. Rebuild it without editing the saved runs using `python3 -B tools/encounter_study.py --current docs/encounters --html Build/Ubuntu/study.html`. To rerun the two Medium cases after compiling, use `./tools/director_trace.sh`. It also accepts zero-based indices in the range 0–98. For a fresh 297-run study use `python3 -B tools/encounter_study.py --current Build/Ubuntu/repeat --simulate 99 --jobs 4 --html Build/Ubuntu/repeat.html`.
 
 ### Additional diagnostics
 
-Run `JOBS=4 ./tools/survival_trials.sh .build/trials` after compiling. The [study notes](docs/Survival.md) explain the cohorts and trial caps. The historical comparison uses the frozen bot and a [small harness](tools/control/control.cpp) in a separate demo3.7 tree. All new trial rows come from `--balance` in the shipped game.
+Run `JOBS=4 ./tools/survival_trials.sh Build/Ubuntu/trials` after compiling. The [study notes](docs/Survival.md) explain the cohorts and trial caps. The historical comparison uses the frozen bot and a [small harness](tools/control/control.cpp) for the control cohort. All new trial rows come from `--balance` in the shipped game.
 
 In a contact replay a low slanted prop could push a hovering player through the floor. Motion now checks each resolved position against the two permanent floor slabs. When a substep would end below the slab, motion rejects it and restores ground contact for an ordinary landing. The regression exercises the original wedge and a second low lip, testing hover release, retreat and Ghost phasing.
 
@@ -152,14 +152,15 @@ The [audio workflow](tools/audio/README.md) describes the 160 mono wildlife cues
 
 ## Reproducing the checks
 
-From the extracted game folder, install build-essential, the SDL2 and GL runtime libraries, Python 3 and NumPy. SDL needs offscreen support. On a headless Mesa system the following commands run the main checks.
+From the extracted game folder, install CMake, build-essential, the SDL2 and GL runtime libraries, Python 3 and NumPy. SDL needs offscreen support. On a headless Mesa system the following commands run the main checks.
 
 ```sh
-make -j4
-SDL_AUDIODRIVER=dummy MESA_GL_VERSION_OVERRIDE=3.3 make -j3 check check-lighting
-make abi
+cmake -S . -B Build/Ubuntu -DCMAKE_BUILD_TYPE=Release -DHR_FULL_TESTS=ON
+cmake --build Build/Ubuntu --parallel 4
+SDL_AUDIODRIVER=dummy LIBGL_ALWAYS_SOFTWARE=1 ctest --test-dir Build/Ubuntu --output-on-failure -j2
+readelf -d Build/Ubuntu/HouseRunner | grep NEEDED
 ```
 
-`make check` includes settings migration, phase boundary tests, standard and custom record handling and a startup test that drags all seven sliders at 800 × 600 and verifies their values after restart. `make check-pacing` isolates the encounter and reporting checks and compares CSV output from single-worker and multi-worker trials. For longer runs see [Survival testing](docs/Survival.md).
+The full CTest suite includes settings migration, phase boundary tests, standard and custom record handling and a startup test that drags all seven sliders at 800 × 600 and verifies their values after restart. `ctest --test-dir Build/Ubuntu --output-on-failure -R 'pacing|deterministic|survival_stats'` isolates the encounter and reporting checks and compares CSV output from single-worker and multi-worker trials. For longer runs see [Survival testing](docs/Survival.md).
 
 The [validation summary](docs/validation.txt) lists release checks. The graphics tests ran on Mesa llvmpipe at OpenGL 3.3. Driver selection and restart recovery use simulated adapters in a separate test binary. Physical NVIDIA performance, desktop behavior and speaker output remain unverified.

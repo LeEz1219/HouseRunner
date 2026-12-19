@@ -1,6 +1,6 @@
-# HouseRunner demo3.9 • Director and navigation
+# HouseRunner v0.1.0 • Director and navigation
 
-[Compare the builds](HouseRunner-demo3.9-Director.html) · [Trial data](lab39) · [Survival rules](Survival.md) · [Source guide](../DEVELOPMENT.md)
+[Compare the builds](Director-study.html) · [Trial data](encounters) · [Survival rules](Survival.md) · [Source guide](../DEVELOPMENT.md)
 
 ## Try it in play
 
@@ -20,7 +20,7 @@ Press **F2** and run `director on`, then press Esc. Use `director` for current a
 
 ## What changed
 
-The demo3.8 Director did send reports to monsters outside their senses. Long investigations could expire against a barrier because the local movement solver looked only a short distance ahead. There were also places inside hollow furniture and between wall panels that a player could enter accidentally. Fixing the information flow alone would have left those cases unresolved.
+The baseline Director did send reports to monsters outside their senses. Long investigations could expire against a barrier because the local movement solver looked only a short distance ahead. There were also places inside hollow furniture and between wall panels that a player could enter accidentally. Fixing the information flow alone would have left those cases unresolved.
 
 ### A movement report gives the pack an area
 
@@ -54,40 +54,41 @@ Ghosts check for a swept exit to their point of entry or a travel pad when Phase
 
 ## Evidence
 
-The [interactive study](HouseRunner-demo3.9-Director.html) compares 297 matched pairs. Each row has 99 runs per build. The second column counts runs with at least one within-day gap of three minutes or longer. The third column gives median survival in complete 10-minute cycle units. The last column counts successful global calls in demo3.9 that went out while no active monster saw or heard the player, as a share of all successful global calls.
+The [interactive study](Director-study.html) compares 297 matched pairs. Each row has 99 runs per build. The second column counts runs with at least one within-day gap of three minutes or longer. The third column gives median survival in complete 10-minute cycle units. The last column counts successful global calls in v0.1.0 that went out while no active monster saw or heard the player, as a share of all successful global calls.
 
-| Tier | Runs with a 3-minute lull, 3.8 → 3.9 | Median days, 3.8 → 3.9 | First dawn, 3.8 → 3.9 | Calls without detection |
+| Tier | Runs with a 3-minute lull, baseline → release | Median days, baseline → release | First dawn, baseline → release | Calls without detection |
 |---|---:|---:|---:|---:|
 | Easy | 47 → 14 | 7.40 → 3.93 | 99 → 89 | 92.2% |
 | Medium | 17 → 5 | 1.95 → 1.25 | 80 → 57 | 85.8% |
 | Hard | 7 → 1 | 0.84 → 0.68 | 28 → 20 | 80.2% |
 
-Across all three tiers, 71 of 297 earlier runs and 20 of 297 new runs included a within-day lull of at least three minutes. The longest continuous demo3.9 gap was 619 seconds for Domino on Easy, spanning dawn. The longest within-day gap for that run was 554 seconds. On Medium the longest continuous gap was 405 seconds, and on Hard it was 250 seconds. These outliers are useful manual playtest cases.
+Across all three tiers, 71 of 297 earlier runs and 20 of 297 new runs included a within-day lull of at least three minutes. The longest continuous v0.1.0 gap was 619 seconds for Domino on Easy, spanning dawn. The longest within-day gap for that run was 554 seconds. On Medium the longest continuous gap was 405 seconds, and on Hard it was 250 seconds. These outliers are useful manual playtest cases.
 
-**Time at risk matters.** More players were caught before dawn, which limits the opportunity for a long lull. For a separate check, we reran all 99 Medium cases in both versions with a ten-minute cap. Among the 47 pairs that survived all 600 seconds in both versions, the median longest lull dropped from 83.5 to 64.7 seconds. Six of those 47 earlier runs and one new run had a three-minute lull. The mean number of committed attacks per day rose from 39.70 to 45.26. That comparison applies to first-day survivors. [First day in 3.8](lab39/first-day-3.8.csv) · [First day in 3.9](lab39/first-day-3.9.csv)
+**Time at risk matters.** More players were caught before dawn, which limits the opportunity for a long lull. For a separate check, we reran all 99 Medium cases in both versions with a ten-minute cap. Among the 47 pairs that survived all 600 seconds in both versions, the median longest lull dropped from 83.5 to 64.7 seconds. Six of those 47 earlier runs and one new run had a three-minute lull. The mean number of committed attacks per day rose from 39.70 to 45.26. That comparison applies to first-day survivors. [Baseline first day](encounters/first-day-baseline.csv) · [Release first day](encounters/first-day-release.csv)
 
-**Hollow and Taiga.** In matched Medium seed 296816, Hollow faced one chase, one attack and no hits on the original first day. The new first day produced 121 chases, 54 committed attacks and five hits. The old run spent 521 seconds in reported searches and less than one second in sight. The new one spent 529 seconds in reported searches and 70 seconds in sight. That difference is why we measured contact in addition to dispatch count. Taiga’s seed 328492 produced a longest quiet stretch of about 74 seconds in demo3.9. The old run had an entire third day with no visual contact. The new run ended on day two.
+**Hollow and Taiga.** In matched Medium seed 296816, Hollow faced one chase, one attack and no hits on the original first day. The new first day produced 121 chases, 54 committed attacks and five hits. The old run spent 521 seconds in reported searches and less than one second in sight. The new one spent 529 seconds in reported searches and 70 seconds in sight. That difference is why we measured contact in addition to dispatch count. Taiga’s seed 328492 produced a longest quiet stretch of about 74 seconds in v0.1.0. The old run had an entire third day with no visual contact. The new run ended on day two.
 
 **Testing in the apartment.** The navigation checks cover 72 directed flight paths among the nine travel points and 42 ground paths among the seven floor spawns. A second test starts one animal behind solid cover in the other room, moves the player once and then stands still. Follow-up sweeps may reuse the area. The housefly, fruit fly and house mouse acquired local sight and landed a physical hit in all 25 eligible cases. The longest took 29.63 seconds. These are controlled fixtures with a stationary target. A moving or concealed player can escape.
 
-**Difficulty.** With the previous 1.68× Easy bite multiplier an intermediate build produced a median of 2.98 days, just under the three-day lower target. Easy now uses 1.55×. Medium and Hard retain 1.90× and 2.15×. The comparison includes changes to movement, collision and pacing together. It cannot isolate a causal effect for each individual change. The populations, player weapons, HP budgets and cooldowns are unchanged. An extra [33 custom-clock runs](lab39/short-cycle.csv) exercise a 90/30/60-second schedule on Medium with a separate seed sequence. They are excluded from the matched sample.
+**Difficulty.** With the previous 1.68× Easy bite multiplier an intermediate build produced a median of 2.98 days, just under the three-day lower target. Easy now uses 1.55×. Medium and Hard retain 1.90× and 2.15×. The comparison includes changes to movement, collision and pacing together. It cannot isolate a causal effect for each individual change. The populations, player weapons, HP budgets and cooldowns are unchanged. An extra [33 custom-clock runs](encounters/short-cycle.csv) exercise a 90/30/60-second schedule on Medium with a separate seed sequence. They are excluded from the matched sample.
 
 ### How to reproduce it
 
 Run these commands from the extracted game directory. The study writes fresh files to a new directory. The interactive chart and tables are self-contained and work offline.
 
 ```sh
-make -j4
-make check-navigation
-./run.sh --survival medium --director --seed 296816 --character 28
+cmake -S . -B Build/Ubuntu -DCMAKE_BUILD_TYPE=Release -DHR_FULL_TESTS=ON
+cmake --build Build/Ubuntu --parallel 4
+ctest --test-dir Build/Ubuntu --output-on-failure -R 'nav|director|climb'
+sh Build/run.sh --survival medium --director --seed 296816 --character 28
 ./tools/director_trace.sh 27 31
-python3 -B tools/encounter_study.py --current .build/repeat --simulate 99 --jobs 4 --html .build/repeat.html
+python3 -B tools/encounter_study.py --current Build/Ubuntu/repeat --simulate 99 --jobs 4 --html Build/Ubuntu/repeat.html
 ```
 
-The optional first-day table is included when the input directory contains both `first-day-3.8.csv` and `first-day-3.9.csv`. Generate each from the corresponding game root with `./HouseRunner --balance medium --runs 99 --minutes 10 --seed 83003 --stride 7919 --jobs 4`, redirecting standard output to its file. Regenerate the short schedule check with `./HouseRunner --balance medium --runs 33 --minutes 12 --seed 1441301 --stride 7919 --jobs 4 --cycle 90,30,60`.
+The optional first-day table is included when the input directory contains both `first-day-baseline.csv` and `first-day-release.csv`. Keep the recorded baseline and generate the release CSV from the project root with `./Build/Ubuntu/HouseRunner --balance medium --runs 99 --minutes 10 --seed 83003 --stride 7919 --jobs 4`, redirecting standard output to its file. Regenerate the short schedule check with `./Build/Ubuntu/HouseRunner --balance medium --runs 33 --minutes 12 --seed 1441301 --stride 7919 --jobs 4 --cycle 90,30,60`.
 
-The run command launches interactive play. The trace tool runs the ordinary bot. It accepts zero-based Medium indices rather than one-based character numbers. Run the same script from a compiled demo3.8 directory to observe the baseline, using the path to the demo3.9 script. [Earlier observations](lab39/replays-3.8.csv) and [new observations](lab39/replays-3.9.csv) sample the actor states after each tick and include any partial final day. Search, sight and hearing can overlap. The main telemetry samples encounters at the Director update, so individual transition ticks can differ.
+The run command launches interactive play. The trace tool runs the ordinary bot. It accepts zero-based Medium indices rather than one-based character numbers. Use the supplied baseline CSV for comparison. [Earlier observations](encounters/replays-baseline.csv) and [new observations](encounters/replays-release.csv) sample the actor states after each tick and include any partial final day. Search, sight and hearing can overlap. The main telemetry samples encounters at the Director update, so individual transition ticks can differ.
 
 The simulation runs at 120 Hz. The ordinary bot starts on the coffee table, uses traits and cycles through all 33 heroes three times per difficulty. Seeds start at 83003 and increase by 7919. The same schedule and policies run in both versions. Different game decisions lead to different paths. The standard 300/180/120-second schedule was used for comparison. Custom schedules still work. Easy, Medium and Hard runs were capped at 100, 40 and 30 minutes. The median uses Kaplan–Meier estimates and treats survivors as censored. The study reuses development seeds, so it is a regression comparison. Human playtests are still needed to judge how suspense and escape feel.
 
-A close threat means an attack in progress, or an alert or chasing animal with sight within 38 cm. The within-day measure resets at dawn, counts grace, and pauses under Veil. The new continuous timer includes Veil and carries across dawn. Never compare that timer to a demo3.8 within-day maximum. Long quiet intervals can still occur behind intact cover, in narrow spaces below the grid resolution or when a search party lacks a suitable climber. No deadline forces a sighting or a hit.
+A close threat means an attack in progress, or an alert or chasing animal with sight within 38 cm. The within-day measure resets at dawn, counts grace, and pauses under Veil. The new continuous timer includes Veil and carries across dawn. Never compare that timer to a baseline within-day maximum. Long quiet intervals can still occur behind intact cover, in narrow spaces below the grid resolution or when a search party lacks a suitable climber. No deadline forces a sighting or a hit.

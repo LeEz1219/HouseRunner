@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>HouseRunner · Survival study · demo3.8</title>
+<title>HouseRunner · Survival study · Baseline</title>
 <style>
 :root{color-scheme:dark;--ink:#edf5f8;--muted:#a5bcca;--edge:#2c414f;--bg:#09131c;--a:#4ce6d1}
 *{box-sizing:border-box}body{margin:auto;max-width:1120px;padding:38px 36px 72px;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,sans-serif;font-variant-numeric:tabular-nums}
@@ -36,7 +36,7 @@ footer{border-top:1px solid var(--edge);margin-top:32px;padding-top:18px;font-si
 <noscript><style>button,#chart,#when,#readout,.interactive{display:none}.panel svg{cursor:default}</style></noscript>
 </head>
 <body>
-<header><b>HOUSE<mark>RUNNER</mark></b><span>APARTMENT 01 &nbsp; / &nbsp; DEMO 3.8</span></header>
+<header><b>HOUSE<mark>RUNNER</mark></b><span>APARTMENT 01 &nbsp; / &nbsp; BASELINE</span></header>
 <main>
 <h1>Who survives the night?</h1>
 <p class="lede">Each difficulty faced the same 33 heroes on three fresh seeds per hero. The chart follows 297 automated runs from the coffee table, with traits enabled and the standard 10-minute cycle.</p>
@@ -57,7 +57,7 @@ footer{border-top:1px solid var(--edge);margin-top:32px;padding-top:18px;font-si
 @@summary@@
 <p>All three median estimates are within target. The opening was more forgiving than planned on Easy and Medium. On Easy, 40 runs were still alive at the 100-minute cutoff, leaving the upper bound of the median uncertain.</p>
 <h2>What changed on Medium</h2>
-<p>In a separate comparison using the same hero and world seed for each pair, <b>33 of 33</b> runs lasted 30 minutes in demo3.7. In demo3.8, <b>@@newcount@@ of 33</b> reached that cutoff. Median survival in the new build was <b>@@newmedian@@ minutes</b>. The older build’s median remained beyond observation.</p>
+<p>In a separate comparison using the same hero and world seed for each pair, <b>33 of 33</b> runs lasted 30 minutes in the control. In the baseline, <b>@@newcount@@ of 33</b> reached that cutoff. Median survival in the new build was <b>@@newmedian@@ minutes</b>. The older build’s median remained beyond observation.</p>
 <p>Monster groups investigate long quiet spells, search more often at night and refill empty roster slots from distant nests. The opening gives players time to move. Healing comes from kills on Easy and Medium, class traits and dawn. One shared pool limits trait healing to 35 HP per day.</p>
 <h2>Damage by lighting phase</h2>
 <p>Each value in the first three columns is HP lost per minute spent in that phase, before healing. This includes partial cycles. Later phases contain only players who reached them, which can affect comparisons.</p>

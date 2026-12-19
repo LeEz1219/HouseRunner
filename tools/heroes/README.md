@@ -38,12 +38,12 @@ During overlap, the game adds both location offsets and multiplies both scale fa
 Run the following commands from the extracted game directory, changing the Blender path to the working copy.
 
 ```sh
-mkdir -p .build/workshop
+mkdir -p Build/work/workshop
 blender --background tools/heroes/Players.blend --python-exit-code 1 \
-    --python tools/heroes/export.py -- .build/workshop/insignia.bin
+    --python tools/heroes/export.py -- Build/work/workshop/insignia.bin
 g++ -std=c++17 -O2 -Isrc tools/heroes/validate.cpp src/insignia.cpp \
-    -o .build/workshop/validate
-.build/workshop/validate .build/workshop/insignia.bin
+    -o Build/work/workshop/validate
+Build/work/workshop/validate Build/work/workshop/insignia.bin
 ```
 
 The validation checks all 33 sets, 241 samples per hero, moving ornament positions, loop seams, orientation and scale. The following optional test uses the actual game bodies. It checks that each ultimate has a distinct windup and release, returns to neutral at one second, and composes with an active trait on the ground and in flight.
@@ -51,15 +51,15 @@ The validation checks all 33 sets, 241 samples per hero, moving ornament positio
 ```sh
 g++ -std=c++17 -O2 -Isrc tools/heroes/actions.cpp src/insignia.cpp \
     src/beast.cpp src/mechs.cpp src/wilds.cpp src/arcane.cpp src/flight.cpp \
-    src/forge.cpp src/visitors.cpp -o .build/workshop/actions
-.build/workshop/actions .build/workshop/insignia.bin
+    src/forge.cpp src/visitors.cpp -o Build/work/workshop/actions
+Build/work/workshop/actions Build/work/workshop/insignia.bin
 ```
 
 Once the checks pass, preserve the old bank, install the new file and restart HouseRunner.
 
 ```sh
-cp assets/insignia.bin .build/workshop/before-edit.bin
-cp .build/workshop/insignia.bin assets/insignia.bin
+cp assets/insignia.bin Build/work/workshop/before-edit.bin
+cp Build/work/workshop/insignia.bin assets/insignia.bin
 ```
 
 ## Rebuilding from the native rigs
@@ -67,14 +67,14 @@ cp .build/workshop/insignia.bin assets/insignia.bin
 The following commands create a fresh Blender scene and export. They keep existing designer edits safe in their original file. The source rig entry points are in `src/beast.cpp`. The individual bodies and their flight mechanisms live in `mechs.cpp`, `wilds.cpp`, `arcane.cpp`, `flight.cpp`, `forge.cpp` and `visitors.cpp`. New heroes need a roster entry, a matching C++ body implementation, and a class index supported by `tools/heroes/insignia.py` and a named ultimate movement in `tools/heroes/ultimate.py`.
 
 ```sh
-mkdir -p .build/workshop
+mkdir -p Build/work/workshop
 g++ -std=c++17 -O2 -Isrc tools/heroes/capture.cpp src/beast.cpp \
     src/mechs.cpp src/wilds.cpp src/arcane.cpp src/flight.cpp \
-    src/forge.cpp src/visitors.cpp -o .build/workshop/capture
-.build/workshop/capture .build/workshop/poses.bin
+    src/forge.cpp src/visitors.cpp -o Build/work/workshop/capture
+Build/work/workshop/capture Build/work/workshop/poses.bin
 blender --background --factory-startup --python-exit-code 1 \
-    --python tools/heroes/build.py -- .build/workshop/poses.bin \
-    .build/workshop/Players.blend .build/workshop/insignia.bin
+    --python tools/heroes/build.py -- Build/work/workshop/poses.bin \
+    Build/work/workshop/Players.blend Build/work/workshop/insignia.bin
 ```
 
 `workshop.py` builds the surface profiles, assigns materials and writes transform curves. `insignia.py` authors the eight families of orbiting ornaments and individual variations. `build.py` sets up the studio. `ultimate.py` writes each hero’s individual anticipation, release and recovery, along with the trait pulse on selected highlights. `export.py` writes the indexed binary consumed by `src/insignia.cpp`. The loader verifies the roster names before it accepts the bank.
@@ -82,8 +82,8 @@ blender --background --factory-startup --python-exit-code 1 \
 Use the saved capture to compare a freshly generated workshop with the game. The comparison checks each surface profile and fifteen samples per hero. Compare the untouched workshop before applying any artist adjustments.
 
 ```sh
-blender --background .build/workshop/Players.blend --python-exit-code 1 \
-    --python tools/heroes/compare.py -- .build/workshop/poses.bin
+blender --background Build/work/workshop/Players.blend --python-exit-code 1 \
+    --python tools/heroes/compare.py -- Build/work/workshop/poses.bin
 ```
 
 ## Rendering the roster
@@ -91,7 +91,7 @@ blender --background .build/workshop/Players.blend --python-exit-code 1 \
 `gallery.py` poses the character meshes from the saved scenes and reads each name, class, trait and move from the scene properties. It builds a temporary studio board and renders it with Cycles. The command leaves the original Blender file unchanged. Append `--preview` after the output filename for a fast proof at 45% scale.
 
 ```sh
-mkdir -p .build/workshop
+mkdir -p Build/work/workshop
 blender --background tools/heroes/Players.blend --python-exit-code 1 \
-    --python tools/heroes/gallery.py -- .build/workshop/HouseRunner-demo3.7-Roster.jpg
+    --python tools/heroes/gallery.py -- Build/work/workshop/HouseRunner-Roster.jpg
 ```

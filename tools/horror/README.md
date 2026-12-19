@@ -4,7 +4,7 @@
 
 ## Preview one performance
 
-Use the in-game console command `scare 10` to summon Whisper Choir, or run `./run.sh --play --scare 10` from the game root. Substitute 1 through 30, following the numbers in the plate. The console and launch arguments are one-based. Blender collection numbers, the root property `scare_id`, shaders and filenames are zero-based. Whisper Choir is collection 09 and plays `assets/horror/sounds/09.wav`.
+Use the in-game console command `scare 10` to summon Whisper Choir, or run `sh Build/run.sh --play --scare 10` from the game root. Substitute 1 through 30, following the numbers in the plate. The console and launch arguments are one-based. Blender collection numbers, the root property `scare_id`, shaders and filenames are zero-based. Whisper Choir is collection 09 and plays `assets/horror/sounds/09.wav`.
 
 ## Edit in Blender
 
@@ -23,7 +23,7 @@ Save a backup of the edited Blender project. Run these commands from the game ro
 ```sh
 blender -b tools/horror/JumpScares.blend --python-exit-code 1 \
   --python tools/horror/export.py -- assets/horror/scares.bin
-./run.sh --play --scare 10
+sh Build/run.sh --play --scare 10
 ```
 
 The renderer reads the exported bank on startup. Restart it to pick up changes. No C++ rebuild is needed for mesh or shader edits. A missing or incompatible bank triggers an error instead of silently dropping assets.
@@ -39,12 +39,12 @@ blender -b -t 4 --python-exit-code 1 --python tools/horror/build.py
 The command below builds a standalone offscreen renderer that checks the same model and shader paths as the game. It verifies 90 nonempty, distinct images at normalized times 0.12, 0.31 and 0.65 across all 30 creatures. It also saves one PPM per creature if given an output directory. SDL2 must support the offscreen driver. The optional final line uses Python and Pillow to arrange the frames as a reference plate.
 
 ```sh
-mkdir -p .build
+mkdir -p Build/work
 g++ -std=c++17 -O2 -ffunction-sections -fdata-sections -Isrc \
   tools/horror/proof.cpp src/horror_render.cpp src/render.cpp \
-  -Wl,--gc-sections -l:libGL.so.1 -l:libSDL2-2.0.so.0 -o .build/horror-proof
-.build/horror-proof .build/scares
-python3 tools/horror/plate.py .build/scares .build/JumpScares.jpg
+  -Wl,--gc-sections -l:libGL.so.1 -l:libSDL2-2.0.so.0 -o Build/work/horror-proof
+Build/work/horror-proof Build/work/scares
+python3 tools/horror/plate.py Build/work/scares Build/work/JumpScares.jpg
 ```
 
 The released Blender source was reopened and re-exported in Blender 4.3.2. That export matched the included runtime bank byte for byte. The 90-frame check ran with Mesa llvmpipe. The integrated game was also checked using `--play --scare 10 --capture` with a PPM output path.

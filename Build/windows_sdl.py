@@ -1,4 +1,5 @@
 """Extract just the verified x64 static library for the Windows build."""
+import sys
 import hashlib
 from pathlib import Path
 from urllib.request import urlopen
@@ -13,4 +14,4 @@ with urlopen(url, timeout=90) as stream:
 if hashlib.sha256(data).hexdigest() != digest:
     raise SystemExit("Incorrect SDL2 archive checksum. Check your download.")
 with ZipFile(BytesIO(data)) as z:
-    z.extract(member, Path(__file__).resolve().parents[1] / '.build-win')
+    z.extract(member, Path(sys.argv[1]))

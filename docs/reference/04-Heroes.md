@@ -1,6 +1,6 @@
 # Heroes, rigs and animation
 
-[Source guide](../01-Source-Code-Deep-Dive.md) · [All systems](README.md)
+[Source guide](../../01-Source-Code-Deep-Dive.md) · [All systems](README.md)
 
 [roster.hpp](#rosterhpp) · [rig.hpp](#righpp) · [beast.hpp](#beasthpp) · [beast.cpp](#beastcpp) · [mechs.cpp](#mechscpp) · [wilds.cpp](#wildscpp) · [arcane.cpp](#arcanecpp) · [forge.cpp](#forgecpp) · [visitors.cpp](#visitorscpp) · [flight.cpp](#flightcpp) · [insignia.hpp](#insigniahpp) · [insignia.cpp](#insigniacpp)
 

@@ -1,4 +1,4 @@
-// Run from the demo3 directory, no window or graphics device required.
+// Run from the repository root, no window or graphics device required.
 // g++ -std=c++17 tests/settings_test.cpp src/settings.cpp -l:libSDL2-2.0.so.0 -o /tmp/d3-settings && /tmp/d3-settings
 #include "../src/settings.hpp"
 #include "../src/roster.hpp"

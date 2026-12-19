@@ -24,7 +24,7 @@ GUIDES = {
     "03": ("Character art gallery", "Inspect the Blender projects, animation timing and sound banks."),
     "04": ("Game AI deep dive", "Study perception, the Director, navigation and the limits of the search algorithm."),
     "05": ("Balancing methods", "Reproduce the trials and compare difficulty across play styles."),
-    "06": ("Build the game", "Build and test on Ubuntu, Windows or an Apple silicon Mac."),
+    "06": ("CMake build guide", "Build and test on Ubuntu, Windows or an Apple silicon Mac."),
 }
 
 
@@ -38,7 +38,7 @@ def sources():
         paths = [ROOT / os.fsdecode(f) for f in files.split(b"\0") if f]
     else:  # Source ZIP without Git metadata
         paths = [p for p in ROOT.rglob("*")
-                 if not any(part.startswith((".", "build-")) or part in {"dist", "build"}
+                 if not any(part.startswith((".", "build-")) or part in {"dist", "build", "Ubuntu", "Windows", "Apple", "check", "work"}
                             for part in p.relative_to(ROOT).parts)]
     return sorted({p.relative_to(ROOT).as_posix() for p in paths
                    if p.suffix.lower() == ".md" and p.is_file() and not p.is_symlink()})
@@ -104,13 +104,13 @@ def mirror(source, original, pages):
 
 def index(pages, documents):
     groups = {"Release": [], "Code reference": [], "Authoring tools": [],
-              "Research and history": []}
+              "Simulation studies": []}
     guides = []
     for path, name in pages.items():
         title = re.search(r"^# (.+)$", documents[path], re.MULTILINE)
         label = title[1].strip() if title else name.replace("-", " ")
         number = name[:2]
-        if path.startswith("docs/") and name[2:3] == "-" and number in GUIDES:
+        if "/" not in path and name[2:3] == "-" and number in GUIDES:
             title, description = GUIDES[number]
             guides.append((f"[{number} · {title}]({WIKI}/{name})", description))
             continue
@@ -118,17 +118,17 @@ def index(pages, documents):
             group = "Code reference"
         elif path.startswith("tools/"):
             group = "Authoring tools"
-        elif path.startswith("docs/") or path in {"DEVELOPMENT.md", "DEMO-HISTORY.md"}:
-            group = "Research and history"
-            if path.startswith(("docs/lab/", "docs/lab39/")):
-                version = "3.9" if path.startswith("docs/lab39/") else "3.8"
-                label = f"Demo {version} trials · {PurePosixPath(path).stem.capitalize()}"
+        elif path.startswith("docs/") or path == "DEVELOPMENT.md":
+            group = "Simulation studies"
+            if path.startswith(("docs/lab/", "docs/encounters/")):
+                cohort = "Release" if path.startswith("docs/encounters/") else "Baseline"
+                label = f"{cohort} trials · {PurePosixPath(path).stem.capitalize()}"
         else:
             group = "Release"
         groups[group].append(f"- [{label}]({WIKI}/{name})")
 
-    home = ["# HouseRunner", "",
-            "For a first run, start with the player guide. For a local build, use guide 06.",
+    home = ["# HouseRunnerV0.1.0", "",
+            "Browse [all 103 models](" + WIKI + "/Release-overview#model-gallery), start with the player guide or follow the CMake instructions in guide 06.",
             "", f"[Repository]({REPO}) · [Downloads]({REPO}/releases) · [Builds]({REPO}/actions)",
             "", "## Guides", "", "| Guide | What you can do |", "|---|---|"]
     home.extend(f"| {a} | {b} |" for a, b in guides)
@@ -139,7 +139,7 @@ def index(pages, documents):
             home.extend(["", f"## {group}", "", *entries])
     sidebar.extend(["", *groups["Release"], "", f"- [Code reference]({WIKI}/Home#code-reference)",
                     f"- [Authoring tools]({WIKI}/Home#authoring-tools)",
-                    f"- [Research and history]({WIKI}/Home#research-and-history)",
+                    f"- [Simulation studies]({WIKI}/Home#simulation-studies)",
                     f"- [Repository]({REPO})"])
     return {"Home": "\n".join(home) + "\n", "_Sidebar": "\n".join(sidebar) + "\n"}
 

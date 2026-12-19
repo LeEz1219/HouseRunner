@@ -1,5 +1,5 @@
 // Run from the game root. No SDL audio hardware is needed.
-// g++ -O2 -std=c++17 -Isrc tests/fauna_audio_test.cpp -o .build/fauna_audio_test
+// g++ -O2 -std=c++17 -Isrc tests/fauna_audio_test.cpp -o Build/work/fauna_audio_test
 #include "FaunaAudio.hpp"
 #include <cstdio>
 #include <cstdlib>

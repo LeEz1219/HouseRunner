@@ -65,7 +65,7 @@ void Audio::previewHero(int model,int action) noexcept {
 
 void Audio::samplePreview(float& left,float& right){
     // The character screen winds up for 0.7 s before the primary pose fires.
-    // Looping actions demo briefly and then fade. No game controls are changed.
+    // Looping actions play briefly and then fade. No game controls are changed.
     const int action=previewAction,t=previewFrame++;
     const bool drive=action==HeroAudio::Flight||action==HeroAudio::Hover;
     const bool walk=action==HeroAudio::Walk;

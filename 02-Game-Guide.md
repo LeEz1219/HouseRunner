@@ -80,7 +80,7 @@ In Exploration, **R** returns you to your current travel destination. Travel pre
 
 Open **Survival** from the main menu. You can also open **Controls & audio** at the title and press **F6**. For a record attempt, use **F1** or **Reset**. To try a quick night, set all three sliders to 30 seconds first.
 
-![Survival setup with the three phase sliders and difficulty choices](Survival.jpg)
+![Survival setup with the three phase sliders and difficulty choices](docs/Survival.jpg)
 
 | Phase | Standard | What changes |
 |---|---|---|
@@ -156,7 +156,7 @@ A hole can open a new route for you and a hunter. Broken objects stay broken thr
 
 **All 33 heroes and all four skills are available from the start.** There is no XP, point spending, branching skill tree or permanent upgrade ladder. Choose a class for the fourth skill and a hero within it for three attack patterns. You can switch during a run.
 
-![Biscuit in Characters, with classes to the left and ability cards to the right](Biscuit.jpg)
+![Biscuit in Characters, with classes to the left and ability cards to the right](docs/Biscuit.jpg)
 
 1. Press **C**. Use **1–8** or Left and Right to choose a class. Move Up and Down, scroll or click a name to select a hero.
 2. Drag the model to turn it. Space toggles flight preview. Click a skill card to preview its motion and sound. Page Up and Page Down browse the 12 sound examples. Click the center of the sound strip to replay one.
@@ -275,7 +275,7 @@ To see this in Survival, press **F2**, type `director on`, press Enter and then 
 
 Use **G** from the title or while paused. Choose a name, scroll or use Up and Down. Page Up and Page Down switch between the two sets of 20. Drag a specimen or use Left and Right to rotate it. Keys **1–6** select Rest, Patrol, Alert, Chase, Attack and Hurt. Space cycles clips. Use **5** to study the preparation before a strike.
 
-![Field guide showing a monster, six animation choices and counterplay](Field-guide.jpg)
+![Field guide showing a monster, six animation choices and counterplay](docs/Field-guide.jpg)
 
 The ID matches the Field guide. **Pin** is a starting territory, never a guarantee that the animal is still there. **Windup** runs from commitment to the first strike. **Base** is the damage printed in the Field guide. Survival scales that number by difficulty, time and day, with a ceiling of 42 per strike. For example, an ant's 9 becomes about 17 on Medium late on Day 1.
 
@@ -351,7 +351,7 @@ In ordinary play, starts are 22 to 92 seconds apart. The scheduler shortens the 
 
 ### Controls and sound
 
-![Controls and audio with the speed, music, effects and jump-scare sliders](Controls.jpg)
+![Controls and audio with the speed, music, effects and jump-scare sliders](docs/Controls.jpg)
 
 **Mouse speed** ranges from 0.10× to 4.00×, initially 0.50×. **Music** starts at 40% and covers title, menus, themes and the room score. **Sound FX** starts at 100% and covers wildlife, movement, attacks, impact and interface cues. **Jump scares** starts at 100% and affects stingers in play and preview. The three volume sliders run from 0% to 100%. **J** is a separate master mute.
 
@@ -380,12 +380,12 @@ Restarting can end a run and clear room damage. On Ubuntu a saved GPU request th
 
 ### What persists
 
-The hero, scale, hitbox, input, sound and display preferences, night-vision tint, clock setup and standard records are saved locally. Map position, current phase, camera zoom and room damage belong to the current session. To back up preferences and records, close the game before copying **demo3.conf**. The older file name preserves existing profiles.
+The hero, scale, hitbox, input, sound and display preferences, night-vision tint, clock setup and standard records are saved locally. Map position, current phase, camera zoom and room damage belong to the current session. To back up preferences and records, close the game before copying the entire **houserunner** settings folder.
 
 | Platform | Usual location |
 |---|---|
-| Ubuntu and macOS | `~/.config/houserunner/demo3.conf`, or `$XDG_CONFIG_HOME/houserunner/demo3.conf` when that folder is set to an absolute path |
-| Windows | `%APPDATA%\houserunner\demo3.conf` |
+| Ubuntu and macOS | `~/.config/houserunner/`, or `$XDG_CONFIG_HOME/houserunner/` when that folder is set to an absolute path |
+| Windows | `%APPDATA%\houserunner` |
 
 ## Console
 

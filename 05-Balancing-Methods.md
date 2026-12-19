@@ -1,22 +1,22 @@
 # HouseRunnerV0.1.0 · Balancing methods
 
-[Game AI](04-GameAI-Deep-Dive.md) · [Run data](lab39/) · [Survival tables](lab39/validation.md) · [Build and test](06-Build-TheGame-.md)
+[Game AI](04-GameAI-Deep-Dive.md) · [Run data](docs/encounters/) · [Survival tables](docs/encounters/validation.md) · [Build and test](06-Build-TheGame-.md)
 
 [Damage](#damage-breakpoints-and-the-first-input) · [Progression](#incoming-damage-recovery-and-daily-progression) · [Calibration](#isolated-calibration) · [Player model](#simulated-player) · [Statistics](#5-statistical-methods) · [Reproduction](#6-reproduce-and-audit-the-results) · [Future studies](#7-proposed-next-study)
 
 ## What changed, and how much?
 
-A stationary defender won every recorded isolated tracking duel. In the apartment a later bot could spend a full cycle without a nearby threat. Those findings pointed to different problems. The first measures what happens **after** the opponent is in range. The second measures whether contact happens at all. Improving navigation while leaving full-hit damage alone shortened the ordinary Medium bot's median survival from 1.95 to 1.25 cycles in the matched demo 3.8 to 3.9 comparison. The comparison includes changes to collision and pacing as well. It cannot identify the separate effect of each change.
+A stationary defender won every recorded isolated tracking duel. In the apartment a later bot could spend a full cycle without a nearby threat. Those findings pointed to different problems. The first measures what happens **after** the opponent is in range. The second measures whether contact happens at all. Improving navigation while leaving full-hit damage alone shortened the ordinary Medium bot's median survival from 1.95 to 1.25 cycles in the matched baseline-to-release comparison. The comparison includes changes to collision and pacing as well. It cannot identify the separate effect of each change.
 
-The release carries forward the demo 3.9 rule set. This chapter separates the inherited experiments, the release verification, and proposed future studies. A “day” in the quantitative results is a complete cycle including Afternoon and Night. One standard cycle is 600 active seconds. All percentage and lifetime estimates here describe scripted play under specified conditions. No representative human survival rates are available.
+This chapter separates the inherited experiments, the release verification, and proposed future studies. A “day” in the quantitative results is a complete cycle including Afternoon and Night. One standard cycle is 600 active seconds. All percentage and lifetime estimates here describe scripted play under specified conditions. No representative human survival rates are available.
 
 | Ordinary bot, traits enabled | Target median cycles | Estimated median | Approximate 95% bounds | Reached first dawn | Alive at time limit |
 |---|---:|---:|---:|---:|---:|
-| [Easy](lab39/easy.csv) | 3–8 | 3.93 | 3.56–4.72 | 89 / 99 | 11 at 100 min |
-| [Medium](lab39/medium.csv) | 1–2.5 | 1.25 | 0.99–1.56 | 57 / 99 | 2 at 40 min |
-| [Hard](lab39/hard.csv) | 0.4–1.2 | 0.68 | 0.58–0.80 | 20 / 99 | 0 at 30 min |
+| [Easy](docs/encounters/easy.csv) | 3–8 | 3.93 | 3.56–4.72 | 89 / 99 | 11 at 100 min |
+| [Medium](docs/encounters/medium.csv) | 1–2.5 | 1.25 | 0.99–1.56 | 57 / 99 | 2 at 40 min |
+| [Hard](docs/encounters/hard.csv) | 0.4–1.2 | 0.68 | 0.58–0.80 | 20 / 99 | 0 at 30 min |
 
-The point estimates lie inside the historical design bands in [`TARGETS`](../tools/survival_report.py). The Medium interval extends below one cycle. Hard's estimated 20.2% first-dawn survival sits close to the lower edge of the proposed 20–50% range. Retain the tuning for the baseline release and prioritize the first Hard afternoon and the class comparisons below for human observation. Neither a median in range nor passing tests establishes an ideal subjective experience.
+The point estimates lie inside the historical design bands in [`TARGETS`](tools/survival_report.py). The Medium interval extends below one cycle. Hard's estimated 20.2% first-dawn survival sits close to the lower edge of the proposed 20–50% range. Retain the tuning for the baseline release and prioritize the first Hard afternoon and the class comparisons below for human observation. Neither a median in range nor passing tests establishes an ideal subjective experience.
 
 ## 1. Define the design constraints
 
@@ -36,7 +36,7 @@ Exploration enables free abilities and ordinarily disables wildlife. It is usefu
 
 ### Damage breakpoints and the first input
 
-See [`Damage::attack` and `ultimate`](../src/damage.cpp), [`Fauna::blast`](../src/fauna.cpp), [the roster](../src/roster.hpp) and [the skill clocks](../src/session.hpp).
+See [`Damage::attack` and `ultimate`](src/damage.cpp), [`Fauna::blast`](src/fauna.cpp), [the roster](src/roster.hpp) and [the skill clocks](src/session.hpp).
 
 | Consequence at the start of day one | Easy | Medium | Hard |
 |---|---:|---:|---:|
@@ -72,7 +72,7 @@ The inner two thirds receive full strength. A 60-point blast at the rim gives 24
 
 ### Kill resets, class incentives and flight
 
-[`Game::refreshOnKill`](../src/session.cpp) heals per credited kill, refreshes all weapon timers and the complete tank, and zeroes the trait cooldown. The active effect can continue. The player receives the cooldown reset even on Hard where the per-kill HP reward is zero. A simultaneous multi-kill pays for each kill with one refresh of the kit. Immediate and delayed weapon paths both check kill counts.
+[`Game::refreshOnKill`](src/session.cpp) heals per credited kill, refreshes all weapon timers and the complete tank, and zeroes the trait cooldown. The active effect can continue. The player receives the cooldown reset even on Hard where the per-kill HP reward is zero. A simultaneous multi-kill pays for each kill with one refresh of the kit. Immediate and delayed weapon paths both check kill counts.
 
 A full tank holds 9,600 integer units. Normal flight and hover cost 20 per powered tick. Sprint without hover costs 35. Emptying from full takes 480 or $\lceil9600/35\rceil=275$ ticks respectively. Passive refill adds 16 units each tick, 600 ticks or 5 s from empty. Depletion prevents powered reuse until full. A kill, active trait or an early stop can change observed uptime.
 
@@ -98,7 +98,7 @@ This model deliberately ignores clustering, aim, trait duration, resource choice
 
 ### Incoming damage, recovery and daily progression
 
-[`balance::levels`](../src/fauna.cpp) supplies base tier parameters. [`Pacing::morning`](../src/pacing.hpp) transforms them using completed cycle count $n=\mathrm{day}-1$.
+[`balance::levels`](src/fauna.cpp) supplies base tier parameters. [`Pacing::morning`](src/pacing.hpp) transforms them using completed cycle count $n=\mathrm{day}-1$.
 
 | Base parameter | Easy | Medium | Hard |
 |---|---:|---:|---:|
@@ -141,17 +141,17 @@ The first two bounds follow by summing finite per-cycle allowances and rewards. 
 
 ### Destruction, clock and jump scares
 
-A weapon can shorten future routes or remove a support under the player. [Durability checks](../tests/durability_test.cpp) use 240-point destructible units, shared compact props, localized partition damage, supported stacks, repair and unaffected permanent geometry. The real apartment test examines the coffee table and a partition after one and two unboosted Shockwaves. Logging only kills hides these changes to the arena. Record geometry revision, failed approaches and unintended falls when comparing a new area attack.
+A weapon can shorten future routes or remove a support under the player. [Durability checks](tests/durability_test.cpp) use 240-point destructible units, shared compact props, localized partition damage, supported stacks, repair and unaffected permanent geometry. The real apartment test examines the coffee table and a partition after one and two unboosted Shockwaves. Logging only kills hides these changes to the arena. Record geometry revision, failed approaches and unintended falls when comparing a new area attack.
 
-Each phase can take 40 values from 30 through 1,200 s by 30 s. [Session tests](../tests/session_test.cpp) check all $40^3=64,000$ schedules for exact phase boundaries, display rounding, snapshot behavior and long integer clocks. This exhaustive check covers timer arithmetic. Balance data cover a much smaller set of schedules. Shorter cycles increase the number of dawn heals, refill opportunities, protection periods and HP stair steps per real minute. Compare survival in seconds alongside cycles.
+Each phase can take 40 values from 30 through 1,200 s by 30 s. [Session tests](tests/session_test.cpp) check all $40^3=64,000$ schedules for exact phase boundaries, display rounding, snapshot behavior and long integer clocks. This exhaustive check covers timer arithmetic. Balance data cover a much smaller set of schedules. Shorter cycles increase the number of dawn heals, refill opportunities, protection periods and HP stair steps per real minute. Compare survival in seconds alongside cycles.
 
-The scare scheduler [`ScareTrack`](../src/session.hpp) draws integer ticks equivalent to a gap of 22 s through $\min(92,299-g_{i-1}-g_{i-2}-g_{i-3})$ s. Missing initial gaps are zero. Since $3\times92=276$, the upper bound is always at least 23 s. Every four successive intervals sum to at most 299 s. A five-minute active-play window beginning immediately after any start therefore contains the next four starts, and the initial window has the same bound. Each scare lasts 174 ticks (1.45 s), uses a separate random stream, and deals no direct damage. It disrupts the bot's decisions. One recorded scheduler test exercised 512 half-hour seeds, all 30 IDs and 16,219 starts, with a maximum four-gap span of 298.992 s. Distribution implementations can vary by toolchain. Treat the inequality as the invariant.
+The scare scheduler [`ScareTrack`](src/session.hpp) draws integer ticks equivalent to a gap of 22 s through $\min(92,299-g_{i-1}-g_{i-2}-g_{i-3})$ s. Missing initial gaps are zero. Since $3\times92=276$, the upper bound is always at least 23 s. Every four successive intervals sum to at most 299 s. A five-minute active-play window beginning immediately after any start therefore contains the next four starts, and the initial window has the same bound. Each scare lasts 174 ticks (1.45 s), uses a separate random stream, and deals no direct damage. It disrupts the bot's decisions. One recorded scheduler test exercised 512 half-hour seeds, all 30 IDs and 16,219 starts, with a maximum four-gap span of 298.992 s. Distribution implementations can vary by toolchain. Treat the inequality as the invariant.
 
 ## 3. The test ladder and its limits
 
 ### Isolated calibration
 
-[`combat_fixture.hpp`](../tests/combat_fixture.hpp) creates a protected floor with the normal damage and motion routines. [`balance_test.cpp`](../tests/balance_test.cpp) runs Medium first, then Easy and Hard. In the fixed test a carpenter ant is positioned in a full-strength patch of the selected attack. Freeze actor motion, advance delayed weapon impacts at 120 Hz, and check per-cast damage, exact kill count and the expected number of casts. There are $33\times4\times3=396$ conditions.
+[`combat_fixture.hpp`](tests/combat_fixture.hpp) creates a protected floor with the normal damage and motion routines. [`balance_test.cpp`](tests/balance_test.cpp) runs Medium first, then Easy and Hard. In the fixed test a carpenter ant is positioned in a full-strength patch of the selected attack. Freeze actor motion, advance delayed weapon impacts at 120 Hz, and check per-cast damage, exact kill count and the expected number of casts. There are $33\times4\times3=396$ conditions.
 
 | First input to kill, seconds across 33 heroes | Taps | Full charges | Secondary | Ultimate |
 |---|---:|---:|---:|---:|
@@ -167,7 +167,7 @@ The tracking fixture uses seed 17643 to select a roster for each tier. Place one
 | Easy | 990 / 990 | 1.692 s | 2.442 s | 6.79 | 11.35 | 745 |
 | Hard | 3,960 / 3,960 | 2.692 s | 3.717 s | 11.13 | 15.83 | 3,906 |
 
-[Raw calibration rows](balance.csv) · [Summary by phase](balance-summary.txt) · [Historical design discussion](HouseRunner-Balance.md)
+[Raw calibration rows](docs/balance.csv) · [Summary by phase](docs/balance-summary.txt) · [Historical design discussion](docs/HouseRunner-Balance.md)
 
 The fixed test intentionally optimizes aim and attack placement. The live duel gives the bot the opponent center from history even when a human might lose track. A 100% win rate establishes that an accurate isolated defender is strong under this protocol. Whole-run survival also depends on target acquisition, cover, density, player decisions, terrain loss, simultaneous attacks and fatigue.
 
@@ -175,29 +175,29 @@ The fixed test intentionally optimizes aim and attack placement. The live duel g
 
 | Check | What a failure would mean |
 |---|---|
-| [Combat](../tests/combat_test.cpp) | Each of 33 heroes must deal the correct damage on taps, 99.9% charge, full charge, secondary and ultimate. Check empowered casts, gestures with different geometry, overlap, stagger, multi-kill counting and cover before tuning effects. |
-| [Traits](../tests/trait_test.cpp) | Validate all eight class behaviors, pause, activation and expiry, character changes, rebinding, stealth, phase exits, protection and repeated actions across modes. |
-| [Pacing](../tests/pacing_test.cpp) | Exercise grace, warmup, attribution by phase, multi-kill rewards, daily trait caps, preservation of wounded animals, dawn and safe refill. Day 1,000 and day 100,000 should share capped growth parameters. |
-| [Fauna](../tests/fauna_test.cpp) and [Director](../tests/director_test.cpp) | Verify roster quotas, sensory contrast, interruption, stalled-job handoff, contact gating, withdrawals and cross-room physical hits. |
-| [Navigation](../tests/navigation_test.cpp) and [climbing](../tests/climb_test.cpp) | Detect shortcuts through solids, missing supports, broken doorways, stale blockers, blocked hops and invalid grip after destruction. |
-| [Statistics](../tests/survival_stats_test.py) and [encounter comparison](../tests/encounter_study_test.py) | Validate ties, censoring, landmark uncertainty, exposure, cohort identity and ordering, malformed files, duplicated trials, output safety and matched comparisons. |
+| [Combat](tests/combat_test.cpp) | Each of 33 heroes must deal the correct damage on taps, 99.9% charge, full charge, secondary and ultimate. Check empowered casts, gestures with different geometry, overlap, stagger, multi-kill counting and cover before tuning effects. |
+| [Traits](tests/trait_test.cpp) | Validate all eight class behaviors, pause, activation and expiry, character changes, rebinding, stealth, phase exits, protection and repeated actions across modes. |
+| [Pacing](tests/pacing_test.cpp) | Exercise grace, warmup, attribution by phase, multi-kill rewards, daily trait caps, preservation of wounded animals, dawn and safe refill. Day 1,000 and day 100,000 should share capped growth parameters. |
+| [Fauna](tests/fauna_test.cpp) and [Director](tests/director_test.cpp) | Verify roster quotas, sensory contrast, interruption, stalled-job handoff, contact gating, withdrawals and cross-room physical hits. |
+| [Navigation](tests/navigation_test.cpp) and [climbing](tests/climb_test.cpp) | Detect shortcuts through solids, missing supports, broken doorways, stale blockers, blocked hops and invalid grip after destruction. |
+| [Statistics](tests/survival_stats_test.py) and [encounter comparison](tests/encounter_study_test.py) | Validate ties, censoring, landmark uncertainty, exposure, cohort identity and ordering, malformed files, duplicated trials, output safety and matched comparisons. |
 
 ### Historical apartment measurements
 
 Earlier reports are useful controls when read with their own rules and output schemas.
 
-- [Idle and wandering trials](patrol-trials.csv) ran three seeds per behavior and tier. None of these 18 historical unarmed sessions reached dawn. The [patrol fixture](../tests/patrol_test.cpp) calls the lower-level fauna API, so it cannot substitute for the current Survival experiment.
-- [One-day defenders](survival-trials.csv) used stationary Cindercrest, seeds 311–319 paired with nine starts, a 10 Hz HUD check, 400 ms reaction, Shockwave inside 11 cm and at most 3.33 taps/s. All 27 historical runs reached dawn. [Three-day Medium extensions](medium-endurance.csv) recorded 177 kills and 720 incoming damage across 4.5 simulated hours under earlier healing rules. One seed per spawn confounds location with the draw.
-- [The old Medium control](lab/medium-3.7.csv) kept all 33 tuning runs alive to 30 minutes. The [demo 3.8 pairing](lab/medium-paired.csv) kept 15. These use adjacent seeds beginning at 31001. The bot's initial random state forces the low bit to one, so some adjacent seeds share a bot stream. The main comparison uses a larger stride.
-- [Six demo 3.8 diagnostics](lab/diagnostics.md) used 33 Medium runs apiece. Among the corresponding ordinary preset rows 27 reached dawn. Beginner reached it once, Experienced 32 times, Expert and Exploit 33 times each. Disabling ordinary class use reduced first-dawn survival to 13/33 and the estimated median from 1.86 to 0.94 days. The sixth cohort used a short clock. These are **historical** policy sensitivity checks. The 297 preset, 33 tuning and 198 diagnostic runs sum to 528 runs of that generation, with repeated seed identities.
-- [The Director report](Director.md) records an intermediate Easy median of 2.98 cycles with the earlier 1.68× bite multiplier. It was reduced to 1.55× as contact became more frequent. The intermediate run-level data are absent, so its median is a recorded observation and cannot establish the isolated treatment effect.
+- [Idle and wandering trials](docs/patrol-trials.csv) ran three seeds per behavior and tier. None of these 18 historical unarmed sessions reached dawn. The [patrol fixture](tests/patrol_test.cpp) calls the lower-level fauna API, so it cannot substitute for the current Survival experiment.
+- [One-day defenders](docs/survival-trials.csv) used stationary Cindercrest, seeds 311–319 paired with nine starts, a 10 Hz HUD check, 400 ms reaction, Shockwave inside 11 cm and at most 3.33 taps/s. All 27 historical runs reached dawn. [Three-day Medium extensions](docs/medium-endurance.csv) recorded 177 kills and 720 incoming damage across 4.5 simulated hours under earlier healing rules. One seed per spawn confounds location with the draw.
+- [The old Medium control](docs/lab/medium-control.csv) kept all 33 tuning runs alive to 30 minutes. The [baseline pairing](docs/lab/medium-paired.csv) kept 15. These use adjacent seeds beginning at 31001. The bot's initial random state forces the low bit to one, so some adjacent seeds share a bot stream. The main comparison uses a larger stride.
+- [Six baseline diagnostics](docs/lab/diagnostics.md) used 33 Medium runs apiece. Among the corresponding ordinary preset rows 27 reached dawn. Beginner reached it once, Experienced 32 times, Expert and Exploit 33 times each. Disabling ordinary class use reduced first-dawn survival to 13/33 and the estimated median from 1.86 to 0.94 days. The sixth cohort used a short clock. These are **historical** policy sensitivity checks. The 297 preset, 33 tuning and 198 diagnostic runs sum to 528 runs of that generation, with repeated seed identities.
+- [The Director report](docs/Director.md) records an intermediate Easy median of 2.98 cycles with the earlier 1.68× bite multiplier. It was reduced to 1.55× as contact became more frequent. The intermediate run-level data are absent, so its median is a recorded observation and cannot establish the isolated treatment effect.
 
 
 ## 4. Full-session experimental design
 
 ### Simulated player
 
-[`survivalLab`](../src/lab.cpp) constructs a fresh game per trial against apartment collision data. [`PlayerBot`](../tests/player_bot.hpp) owns its random stream, uses normal input handlers and advances `Game::tick` at 120 Hz without rendering. It observes every six ticks, or 20 Hz. A scare clears the target and blocks new observation, aiming, weapon choices and escape initiation. Already-started movement and flight sequences can continue.
+[`survivalLab`](src/lab.cpp) constructs a fresh game per trial against apartment collision data. [`PlayerBot`](tests/player_bot.hpp) owns its random stream, uses normal input handlers and advances `Game::tick` at 120 Hz without rendering. It observes every six ticks, or 20 Hz. A scare clears the target and blocks new observation, aiming, weapon choices and escape initiation. Already-started movement and flight sequences can continue.
 
 | Profile | Reaction, ticks | Aim lag, scans | Minimum cast interval, ticks | Error per axis | Maximum turn, rad/s | Flee below HP | Lift gap, ticks | Escape draw |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -215,7 +215,7 @@ The policy attempts an ultimate inside 19 cm when several enemies are close, the
 
 For zero-based index $i=0,\ldots,98$, world seed is $83003+7919i$ and the hero is entry $i\bmod33$. Both generations use three passes over the roster on each tier. The coffee table is `--travel 2`. Each tier has 99 unique seed IDs. The same IDs recur across tiers, so the 297 matched pairs are not 297 mutually independent seed draws. Limits are identical within tier and long enough to cover a common 30-minute analysis horizon. Use separate grouped reports for each revision.
 
-An additional [33 short-clock runs](lab39/short-cycle.csv) use Medium, 90/30/60 s, a 12-minute limit, seed 1441301 and stride 7919. All 33 reached the first three-minute dawn, 14 reached the cap, and the estimated median was 3.79 short cycles, about 11.4 minutes. A larger number of short cycles need not imply a longer real-time lifetime. This study uses a distinct seed sequence from the [older short-clock cohort](lab/short-cycle.csv), so direct pairing would be invalid.
+An additional [33 short-clock runs](docs/encounters/short-cycle.csv) use Medium, 90/30/60 s, a 12-minute limit, seed 1441301 and stride 7919. All 33 reached the first three-minute dawn, 14 reached the cap, and the estimated median was 3.79 short cycles, about 11.4 minutes. A larger number of short cycles need not imply a longer real-time lifetime. This study uses a distinct seed sequence from the [older short-clock cohort](docs/lab/short-cycle.csv), so direct pairing would be invalid.
 
 ### Reading the CSV correctly
 
@@ -236,7 +236,7 @@ An additional [33 short-clock runs](lab39/short-cycle.csv) use Medium, 90/30/60 
 
 ### Time to defeat under administrative censoring
 
-Let $T_i$ be time to defeat, $C_i$ the trial limit, $X_i=\min(T_i,C_i)$ and $\delta_i=I(T_i\le C_i)$ the observed death indicator. Throwing away survivors biases duration downward. Counting the cap as a death creates an artificial deadline. [`Curve`](../tools/survival_report.py) instead groups observation times, keeps all tied cases in the risk set for deaths and removes censored observations afterward.
+Let $T_i$ be time to defeat, $C_i$ the trial limit, $X_i=\min(T_i,C_i)$ and $\delta_i=I(T_i\le C_i)$ the observed death indicator. Throwing away survivors biases duration downward. Counting the cap as a death creates an artificial deadline. [`Curve`](tools/survival_report.py) instead groups observation times, keeps all tied cases in the risk set for deaths and removes censored observations afterward.
 
 At distinct times $t_j$, with $n_j$ still at risk just before and $d_j$ confirmed defeats, estimate
 
@@ -247,7 +247,7 @@ $$
 
 This is the product of fitted conditional survival probabilities. With administrative censoring independent of latent duration conditional on the design, each step estimates survival given arrival at that time. For a single cap with no earlier censoring the factors telescope to the ordinary empirical proportion alive. At exactly 50% the software uses the first crossing. If no crossing occurs, report “not reached.” A final positive level does not identify survival beyond observable follow-up.
 
-**Worked tie.** Four runs include a death and a censor at 30 s, then deaths at 50 and 70. At 30 s survival is $3/4$ and two remain at risk. At 50 s it falls to $3/8$. The median is 50 s. The restricted mean through 70 s is $30+20(3/4)+20(3/8)=52.5$ s. These cases are covered by [the statistics tests](../tests/survival_stats_test.py).
+**Worked tie.** Four runs include a death and a censor at 30 s, then deaths at 50 and 70. At 30 s survival is $3/4$ and two remain at risk. At 50 s it falls to $3/8$. The median is 50 s. The restricted mean through 70 s is $30+20(3/4)+20(3/8)=52.5$ s. These cases are covered by [the statistics tests](tests/survival_stats_test.py).
 
 Restricted mean survival time at horizon $h$ is
 
@@ -255,7 +255,7 @@ $$
 \mathrm{RMST}(h)=\int_0^h S(t)\ \mathrm{d}t=\mathbb E[\min(T,h)] .
 $$
 
-The identity follows by integrating the indicator $I(T>t)$ from zero to $h$ and exchanging expectation and integration for a nonnegative function. Integrate the step curve exactly. With all limits at least 1,800 s the paired difference in 30-minute RMST is simply the mean of the per-pair truncated duration differences. The [validation tables](lab39/validation.md) also show means through each tier's own cap. Those longer horizons cannot be used to compare tiers directly.
+The identity follows by integrating the indicator $I(T>t)$ from zero to $h$ and exchanging expectation and integration for a nonnegative function. Integrate the step curve exactly. With all limits at least 1,800 s the paired difference in 30-minute RMST is simply the mean of the per-pair truncated duration differences. The [validation tables](docs/encounters/validation.md) also show means through each tier's own cap. Those longer horizons cannot be used to compare tiers directly.
 
 ### Intervals and dependence
 
@@ -267,13 +267,13 @@ $$
 \frac{\hat p+z^2/(2n)\ \pm\ z\sqrt{\hat p(1-\hat p)/n+z^2/(4n^2)}}{1+z^2/n}.
 $$
 
-The first-dawn intervals are 82.4–94.4%, 47.7–66.8% and 13.5–29.2% for Easy through Hard. These overlap the [proposed first-dawn bands](Survival.md) of 85–98%, 50–75% and 20–50%. A repeated-seed or early-censored group cannot use this simple analysis without additional assumptions. To estimate mortality during the next 120 s conditional on reaching dawn, use $1-\widehat S(720)/\widehat S(600)$ on the preset. Estimates are 2.2%, 7.0% and 20.0%. Only 20 Hard trials reached that landmark.
+The first-dawn intervals are 82.4–94.4%, 47.7–66.8% and 13.5–29.2% for Easy through Hard. These overlap the [proposed first-dawn bands](docs/Survival.md) of 85–98%, 50–75% and 20–50%. A repeated-seed or early-censored group cannot use this simple analysis without additional assumptions. To estimate mortality during the next 120 s conditional on reaching dawn, use $1-\widehat S(720)/\widehat S(600)$ on the preset. Estimates are 2.2%, 7.0% and 20.0%. Only 20 Hard trials reached that landmark.
 
 ### Unequal exposure and paired lulls
 
 A close threat is an Attack in progress or a visible Alert or Chase within 38 cm. Detecting sound alone does not reset quiet time. Count an event when the **within-day** maximum reaches 180 s. The historical float accumulator can slightly exceed one complete cycle. The study validates the excess and clamps it to the shorter of elapsed time and 600 s. It rejects a telemetry overrun above the 0.25 s tolerance. The newer continuous measure is unsuitable for direct comparison against that historical field.
 
-| Matched tier | Runs with ≥180 s lull, 3.8 → 3.9 | Old only / new only | Median longest within-day gap, s | Mean survival through 30 min, min | Paired change, min |
+| Matched tier | Runs with ≥180 s lull, baseline → v0.1.0 | Old only / new only | Median longest within-day gap, s | Mean survival through 30 min, min | Paired change, min |
 |---|---:|---:|---:|---:|---:|
 | Easy | 47 → 14 | 38 / 5 | 176.8 → 136.8 | 28.22 → 25.58 | −2.64 |
 | Medium | 17 → 5 | 17 / 5 | 89.5 → 67.5 | 20.48 → 15.00 | −5.48 |
@@ -287,9 +287,9 @@ $$
 
 For Medium that gives about 0.0169. This is an illustrative calculation on reused tuning seeds, across several comparisons and under unequal time at risk. It does not establish a navigation-specific causal effect or independent confirmation. A single joint test pooling all tiers as independent observations would ignore common seed identities.
 
-Across all tiers, the count fell from 71 to 20 of 297. An earlier death leaves less time to exhibit a long gap. Even limiting the comparison to pairs where both lived 180 s only guarantees a minimum observation window. For Medium that restriction keeps 98 pairs and still yields 17 versus 5 lulls. A stronger diagnostic compares [first-day 3.8](lab39/first-day-3.8.csv) and [first-day 3.9](lab39/first-day-3.9.csv). Of 99 Medium pairs, 47 lived the entire 600 s in both. They had identical exposure.
+Across all tiers, the count fell from 71 to 20 of 297. An earlier death leaves less time to exhibit a long gap. Even limiting the comparison to pairs where both lived 180 s only guarantees a minimum observation window. For Medium that restriction keeps 98 pairs and still yields 17 versus 5 lulls. A stronger diagnostic compares [first-day baseline](docs/encounters/first-day-baseline.csv) and [first-day v0.1.0](docs/encounters/first-day-release.csv). Of 99 Medium pairs, 47 lived the entire 600 s in both. They had identical exposure.
 
-| Metric over the same 47 complete pairs | 3.8 | 3.9 |
+| Metric over the same 47 complete pairs | baseline | v0.1.0 |
 |---|---:|---:|
 | Median longest gap | 83.5 s | 64.7 s |
 | Runs with a gap ≥180 s | 6 | 1 |
@@ -301,7 +301,7 @@ For those pairs the median **within-pair change** in gap was −25.62 s and the 
 
 Divide pooled event counts by pooled observed minutes. For elapsed time $t=qC+r$ with cycle $C$, phase length $\ell$ and phase start $a$, exposure is $q\ell+\min(\ell,\max(0,r-a))$. Sum this exposure over players before dividing phase damage. A five-minute survivor has zero Night exposure on the preset. Treat a zero denominator as missing.
 
-| Per observed minute in 3.9 | Easy | Medium | Hard |
+| Per observed minute in v0.1.0 | Easy | Medium | Hard |
 |---|---:|---:|---:|
 | Chases | 6.69 | 11.64 | 16.09 |
 | Windups | 2.68 | 4.60 | 6.26 |
@@ -333,51 +333,52 @@ The Medium War Marine–Robot difference of 15.18 minutes merits targeted review
 
 ## 6. Reproduce and audit the results
 
-**Release preparation check.** On Ubuntu x86-64, the release-candidate simulation reproduced all 7,821 rows of the calibration CSV and the summary byte for byte. Fresh runs also reproduced all 297 ordinary preset session rows, 99 Medium first-day rows and 33 short-cycle rows byte for byte. Those 429 rows include repeated identities at different caps. The 3.8 baseline was read from the archive. A repeat on another standard library, compiler or processor may diverge after a rounding difference, random distribution draw or tie. Cross-platform testing should also check the invariants, distributions and failure cases independently.
+**Release preparation check.** On Ubuntu x86-64, the release-candidate simulation reproduced all 7,821 rows of the calibration CSV and the summary byte for byte. Fresh runs also reproduced all 297 ordinary preset session rows, 99 Medium first-day rows and 33 short-cycle rows byte for byte. Those 429 rows include repeated identities at different caps. The baseline was read from the archive. A repeat on another standard library, compiler or processor may diverge after a rounding difference, random distribution draw or tie. Cross-platform testing should also check the invariants, distributions and failure cases independently.
 
 ### Run the Ubuntu checks
 
-Start at the repository root. Use a new directory for every candidate. The script below works with a POSIX shell, Make, the native compiler and Python 3. `mktemp` keeps results out of the archived data. Run comparisons against the release values only when checking for unchanged behavior.
+Start at the repository root. Use a new directory for every candidate. The script below works with a POSIX shell and the [Ubuntu test dependencies](06-Build-TheGame-.md#checks-for-maintainers). `mktemp` keeps results out of the archived data. Run comparisons against the release values only when checking for unchanged behavior.
 
 ```sh
 set -eu
-make -j4
-make check-fauna check-session check-durability check-classes check-pacing check-navigation
-out=$(mktemp -d .build/balance.XXXXXX)
+cmake -S . -B Build/Ubuntu -DCMAKE_BUILD_TYPE=Release -DHR_FULL_TESTS=ON
+cmake --build Build/Ubuntu --parallel 4
+ctest --test-dir Build/Ubuntu --output-on-failure
+out=$(mktemp -d Build/Ubuntu/balance.XXXXXX)
 printf 'Results in %s\n' "$out"
 
-.build/balance_test --csv > "$out/calibration.csv" 2> "$out/calibration.txt"
+Build/Ubuntu/balance_test --csv > "$out/calibration.csv" 2> "$out/calibration.txt"
 cmp docs/balance.csv "$out/calibration.csv"
 cmp docs/balance-summary.txt "$out/calibration.txt"
 
-./HouseRunner --balance medium --runs 99 --minutes 40 --seed 83003 \
+./Build/Ubuntu/HouseRunner --balance medium --runs 99 --minutes 40 --seed 83003 \
   --stride 7919 --jobs 4 > "$out/medium.csv"
-./HouseRunner --balance easy --runs 99 --minutes 100 --seed 83003 \
+./Build/Ubuntu/HouseRunner --balance easy --runs 99 --minutes 100 --seed 83003 \
   --stride 7919 --jobs 4 > "$out/easy.csv"
-./HouseRunner --balance hard --runs 99 --minutes 30 --seed 83003 \
+./Build/Ubuntu/HouseRunner --balance hard --runs 99 --minutes 30 --seed 83003 \
   --stride 7919 --jobs 4 > "$out/hard.csv"
-./HouseRunner --balance medium --runs 99 --minutes 10 --seed 83003 \
-  --stride 7919 --jobs 4 > "$out/first-day-3.9.csv"
-./HouseRunner --balance medium --runs 33 --minutes 12 --seed 1441301 \
+./Build/Ubuntu/HouseRunner --balance medium --runs 99 --minutes 10 --seed 83003 \
+  --stride 7919 --jobs 4 > "$out/first-day-release.csv"
+./Build/Ubuntu/HouseRunner --balance medium --runs 33 --minutes 12 --seed 1441301 \
   --stride 7919 --jobs 4 --cycle 90,30,60 > "$out/short-cycle.csv"
 
-for file in medium easy hard first-day-3.9 short-cycle
+for file in medium easy hard first-day-release short-cycle
 do
-    cmp "docs/lab39/$file.csv" "$out/$file.csv"
+    cmp "docs/encounters/$file.csv" "$out/$file.csv"
 done
 
 python3 -B tools/survival_report.py --heroes \
   "$out/easy.csv" "$out/medium.csv" "$out/hard.csv" > "$out/by-hero.md"
-cp docs/lab39/first-day-3.8.csv "$out/"
+cp docs/encounters/first-day-baseline.csv "$out/"
 python3 -B tools/encounter_study.py --baseline docs/lab --current "$out" \
   --html "$out/comparison.html"
 ```
 
-The first-day comparison requires both first-day CSVs. Reusing the historical file is valid only with the matching baseline. The generated encounter page retains the historical 3.8 and 3.9 labels. Relabel experiments with changed rules before sharing results. To inspect the archived data without simulating any play, run
+The first-day comparison requires both first-day CSVs. Reusing the historical file is valid only with the matching baseline. The generated encounter page identifies the baseline and release cohorts. Relabel experiments with changed rules before sharing results. To inspect the archived data without simulating any play, run
 
 ```sh
-python3 -B tools/survival_report.py docs/lab39/easy.csv docs/lab39/medium.csv docs/lab39/hard.csv
-python3 -B tools/encounter_study.py --baseline docs/lab --current docs/lab39 --html comparison.html
+python3 -B tools/survival_report.py docs/encounters/easy.csv docs/encounters/medium.csv docs/encounters/hard.csv
+python3 -B tools/encounter_study.py --baseline docs/lab --current docs/encounters --html comparison.html
 ```
 
 ### Change one condition
@@ -385,11 +386,11 @@ python3 -B tools/encounter_study.py --baseline docs/lab --current docs/lab39 --h
 `--balance` must be first. Use `--profile beginner|ordinary|experienced|expert|exploit`, `--character 1..33`, `--travel 1..9`, `--no-traits` or `--cycle Day,Afternoon,Night` in seconds. `--minutes` controls the cap in minutes. `--first` advances both the hero index and seed sequence. `--jobs` sets worker count on Unix builds. Windows runs trials serially. Use one job there and compare ordered rows within that build. For example, isolate Hollow at index 27 with seed 296816, then change only the trait policy.
 
 ```sh
-./HouseRunner --balance medium --first 27 --runs 1 --seed 83003 --stride 7919 --minutes 10
-./HouseRunner --balance medium --first 27 --runs 1 --seed 83003 --stride 7919 --minutes 10 --no-traits
+./Build/Ubuntu/HouseRunner --balance medium --first 27 --runs 1 --seed 83003 --stride 7919 --minutes 10
+./Build/Ubuntu/HouseRunner --balance medium --first 27 --runs 1 --seed 83003 --stride 7919 --minutes 10 --no-traits
 ```
 
-The [extended diagnostics script](../tools/survival_trials.sh) runs the larger profile matrix with `JOBS=4 ./tools/survival_trials.sh .build/diagnostics-new`. Choose an unused destination. Its short-clock batch uses the historical 83003 seed sequence. Use the explicit command above to match the 3.9 short-clock study. `make -s trials`, `make -s endurance` and `make -s patrol` exercise the older role-specific fixtures against the current code. Keep their outputs separate from `--balance` CSVs because schemas and behavior differ.
+The [extended diagnostics script](tools/survival_trials.sh) runs the larger profile matrix with `JOBS=4 ./tools/survival_trials.sh Build/Ubuntu/diagnostics-new`. Choose an unused destination. Its short-clock batch uses the historical 83003 seed sequence. Use the explicit command above to match the release short-clock study. `Build/Ubuntu/survival_trials`, `Build/Ubuntu/medium_endurance` and `Build/Ubuntu/patrol_test` exercise the older role-specific fixtures against the current code. Keep their outputs separate from `--balance` CSVs because schemas and behavior differ.
 
 ### Recompute the paired and class tables
 
@@ -405,7 +406,7 @@ sys.path.insert(0, "tools")
 import encounter_study as study
 
 for tier in ("Easy", "Medium", "Hard"):
-    old, new = study.pair(Path("docs/lab"), Path("docs/lab39"), tier)
+    old, new = study.pair(Path("docs/lab"), Path("docs/encounters"), tier)
     b, c = study.shifts(old, new, 180)
     tail = sum(comb(b + c, j) for j in range(min(b, c) + 1))
     exact = min(1, 2 * tail / (2 ** (b + c)))
@@ -423,14 +424,14 @@ for tier in ("Easy", "Medium", "Hard"):
         print(name, alive, len(group), round(rmst, 2))
 
 def first_day(build):
-    path = Path("docs/lab39") / f"first-day-{build}.csv"
+    path = Path("docs/encounters") / f"first-day-{build}.csv"
     with path.open(newline="", encoding="utf-8") as source:
         rows = list(study.read_rows(source))
     index = {(r["seed"], r["hero"]): r for r in rows}
     assert len(index) == len(rows) == 99
     return index
 
-old, new = first_day("3.8"), first_day("3.9")
+old, new = first_day("baseline"), first_day("release")
 assert old.keys() == new.keys()
 delta = [new[k]["quiet_s"] - old[k]["quiet_s"] for k in old
          if not old[k]["died"] and not new[k]["died"]]

@@ -1,8 +1,4 @@
-// Run in Bash from the directory containing the game's Makefile.
-// g++ -std=c++17 -O2 -pthread tests/lighting_test.cpp src/{render,fauna_render,motion,beast,mechs,arcane,wilds,flight,damage,fauna}.cpp -l:libGL.so.1 -l:libSDL2-2.0.so.0 -o /tmp/hr-lighting-test
-// /tmp/hr-lighting-test
-// /tmp/hr-lighting-test --fauna
-//
+// With HR_FULL_TESTS enabled, run ctest --test-dir Build/Ubuntu -R lighting
 // Requires the same SDL2, desktop OpenGL and game assets as HouseRunner.
 // For a CPU-only machine, set LIBGL_ALWAYS_SOFTWARE=1 with Mesa installed.
 #include "../src/render.hpp"

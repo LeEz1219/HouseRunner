@@ -3,10 +3,10 @@
 
 From the game root after building HouseRunner, run either command on one line.
 
-    python3 -B tools/encounter_study.py --baseline docs/lab --current docs/lab39
-        --html docs/HouseRunner-demo3.9-Director.html
-    python3 -B tools/encounter_study.py --baseline docs/lab --current .build/new-trials
-        --simulate 33 --jobs 4 --html .build/study.html
+    python3 -B tools/encounter_study.py --baseline docs/lab --current docs/encounters
+        --html docs/Director-study.html
+    python3 -B tools/encounter_study.py --baseline docs/lab --current Build/Ubuntu/new-trials
+        --simulate 33 --jobs 4 --html Build/Ubuntu/study.html
 
 Each directory contains easy.csv, medium.csv and hard.csv. Select a subset with
 --tiers medium hard. Omitting --simulate only reads existing trials. Simulation
@@ -45,7 +45,7 @@ def validate(row, tier, current):
         raise ValueError("expected ordinary, traits on, coffee table, preset clock and matching difficulty")
     if row["limit_s"] != LIMITS[tier]:
         raise ValueError(f"expected {LIMITS[tier]} s cap. Whole-run gaps cannot be truncated retrospectively")
-    # 3.8 counted quiet time with a float accumulator. A full 72,000-tick
+    # Baseline counted quiet time with a float accumulator. A full 72,000-tick
     # cycle could show 600.19745 s. Keep the measurement within its window.
     if row["quiet_s"] > min(CYCLE, row["seconds"]) + .25:
         raise ValueError("within-day quiet time exceeds observation window")
@@ -55,11 +55,11 @@ def validate(row, tier, current):
             raise ValueError("expected a count for " + key)
     if not current:
         if any(key in row for key in EXTRA):
-            raise ValueError("baseline must be the historical demo3.8 export")
+            raise ValueError("baseline must be the historical baseline export")
         return
     for name in EXTRA:
         if name not in row:
-            raise ValueError("missing demo3.9 column " + name)
+            raise ValueError("missing v0.1.0 column " + name)
         value = float(row[name])
         if not math.isfinite(value) or value < 0 or (name in COUNTS and not value.is_integer()):
             raise ValueError("invalid " + name)
@@ -117,7 +117,7 @@ def simulate(current, tiers, runs, jobs):
         raise ValueError("choose an empty output directory for --simulate")
     with tempfile.TemporaryDirectory(dir=current) as work:
         for tier, path in zip(tiers, files):
-            command = [str(ROOT/"HouseRunner"), "--balance", tier.lower(), "--profile", "ordinary",
+            command = [str(ROOT/"Build/Ubuntu/HouseRunner"), "--balance", tier.lower(), "--profile", "ordinary",
                        "--runs", str(runs), "--jobs", str(jobs), "--seed", str(FIRST), "--stride",
                        str(STEP), "--minutes", str(LIMITS[tier]//60), "--travel", "2", "--cycle",
                        ",".join(map(str, STANDARD))]
@@ -249,13 +249,13 @@ def cases(cohorts):
     old, new = cohorts["Medium"]
     rows = []
     for index in (27, 31):
-        for label, sample in (("3.8", old), ("3.9", new)):
+        for label, sample in (("Baseline", old), ("v0.1.0", new)):
             r = sample[index]
             rows.append((r["hero"], int(r["seed"]), label, num(r["seconds"]/60),
                          "Died" if r["died"] else "Capped", f'{r["quiet_s"]:.1f} s',
                          int(r["hunts"]), int(r["attacks"]), int(r["hits"])))
     return ('<h2>Two Medium runs that exposed the problem</h2>'
-            '<p>Hollow and Taiga each went a full cycle without close contact in demo3.8. '
+            '<p>Hollow and Taiga each went a full cycle without close contact in the baseline. '
             'Compare elapsed time alongside each gap. A run ending early has fewer chances for a long lull. '
             'Matching the initial conditions does not force the bots to follow the same path.</p>' +
             table(("Hero", "Seed", "Build", "Minutes", "Outcome", "Longest gap", "Chases", "Strikes", "Hits"),
@@ -267,7 +267,7 @@ def first_day(folder, cohorts):
     """Optional independent 600 s replays, paired to full-run identities."""
     if "Medium" not in cohorts:
         return ""
-    paths = [folder/f"first-day-3.{v}.csv" for v in (8, 9)]
+    paths = [folder/f"first-day-{v}.csv" for v in ("baseline", "release")]
     if not any(path.exists() for path in paths):
         return ""
     sets = []
@@ -289,7 +289,7 @@ def first_day(folder, cohorts):
     if not kept:
         return ""
     values = []
-    for label, rows in zip(("3.8", "3.9"), zip(*kept)):
+    for label, rows in zip(("Baseline", "v0.1.0"), zip(*kept)):
         values.append((label, len(rows), f'{statistics.median(gaps(rows)):.1f} s',
                        threshold(rows, 120), threshold(rows, 180),
                        *(num(total(rows, key)/len(rows)) for key in ("hunts", "attacks", "hits"))))
@@ -305,19 +305,19 @@ def first_day(folder, cohorts):
 def render(cohorts, first=""):
     def builds():
         for tier, (old, new) in cohorts.items():
-            yield tier, "3.8", old
-            yield tier, "3.9", new
+            yield tier, "Baseline", old
+            yield tier, "v0.1.0", new
     comparisons = [(tier, old, new) for tier, (old, new) in cohorts.items()]
     fields = {
         "count": str(sum(len(new) for _, _, new in comparisons)),
         "charts": "".join(chart(*c) for c in comparisons),
         "gaps": table(("Tier", "Build", "Median · s", "90th · s", "Max · s", "≥ 120 s", "≥ 180 s"),
                       (observations(*b) for b in builds()), "Within-day quiet time"),
-        "shifts": table(("Tier", "3.8 only", "3.9 only", "Unchanged", "Both ≥ 180 s", "3.8 gaps", "3.9 gaps"),
+        "shifts": table(("Tier", "Baseline only", "v0.1.0 only", "Unchanged", "Both ≥ 180 s", "Baseline gaps", "v0.1.0 gaps"),
                         (outcomes(*c) for c in comparisons), "Matched changes for three-minute lulls"),
         "survival": table(("Tier", "Build", "Runs", "First dawn", "Goal · days", "Median days", "Mean min to 30", "Capped", "Limit · min"),
                           (survival(*b) for b in builds()), "Survival by difficulty and build"),
-        "matched": table(("Tier", "Dawn lost", "Dawn gained", "Δ min to 30", "Both capped", "3.8 gaps", "3.9 gaps"),
+        "matched": table(("Tier", "Dawn lost", "Dawn gained", "Δ min to 30", "Both capped", "Baseline gaps", "v0.1.0 gaps"),
                          (matched(*c) for c in comparisons), "Paired survival and equal exposure"),
         "combat": table(("Tier", "Build", "Minutes", "Chases", "Strikes", "Hits", "HP lost", "Kills"),
                         (combat(*b) for b in builds()), "Combat per minute"),
@@ -361,7 +361,7 @@ def main():
     except (OSError, ValueError, csv.Error, subprocess.CalledProcessError) as exc:
         parser.error(str(exc))
     for tier, (old, new) in cohorts.items():
-        print(f"{tier} · {len(new)} pairs · demo3.8 → demo3.9")
+        print(f"{tier} · {len(new)} pairs · baseline → v0.1.0")
         for k in (120, 180):
             print(f"  Runs with gaps ≥ {k} s    {threshold(old, k)} → {threshold(new, k)}")
         print("  Median survival in days   " + " → ".join(median_days(Curve(r), CYCLE) for r in (old, new)))

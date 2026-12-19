@@ -2,9 +2,7 @@
 // camera, room geometry, AI, destruction and fixed-step code as a normal run.
 // Same nine Medium starts as survival_trials.cpp. Nothing resets at dawn
 // except the game’s usual new-day logic. Day-specific columns are deltas.
-// From the game directory after make, compile with the following command.
-// g++ -std=c++17 -O3 -DNDEBUG -fno-math-errno -pthread tests/medium_endurance.cpp $(find .build -maxdepth 1 -name '*.o' ! -name main.o) -l:libGL.so.1 -l:libSDL2-2.0.so.0 -o .build/medium_endurance
-// .build/medium_endurance > docs/medium-endurance.csv
+// With HR_FULL_TESTS enabled, run Build/Ubuntu/medium_endurance > endurance.csv
 #include "../src/game.hpp"
 #include "room_fixture.hpp"
 #include <memory>

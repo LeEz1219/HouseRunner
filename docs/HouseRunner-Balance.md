@@ -1,8 +1,8 @@
-# HouseRunner demo3.7 • Survival balance
+# HouseRunner • Survival calibration
 
-This is the historical demo3.7 benchmark. See [Survival](Survival.md) for the demo3.8 rules and full-session results.
+This is the historical control benchmark. See [Survival](Survival.md) for the baseline rules and full-session results.
 
-The demo3.7 [measurements](balance.csv) and [summary](balance-summary.txt) cover 33 heroes, 396 fixed targets and 7,425 tracking duels. The tests start on Medium. They isolate weapon performance without activating traits. The later full-apartment section preserves the earlier Cindercrest baseline. Exploration permits unlimited actions and is excluded.
+The control [measurements](balance.csv) and [summary](balance-summary.txt) cover 33 heroes, 396 fixed targets and 7,425 tracking duels. The tests start on Medium. They isolate weapon performance without activating traits. The later full-apartment section preserves the earlier Cindercrest baseline. Exploration permits unlimited actions and is excluded.
 
 ## Recommendation
 
@@ -50,7 +50,7 @@ A tracking bot won every isolated fight. These figures measure weapon timing and
 
 With Titan surge active, the four full-hit values are 30, 90, 45 and 180 HP. A single ultimate can kill a fresh Medium target and refresh the entire kit. Overclock triples weapon recovery and doubles charge progress. Both can lead to rapid kill chains. The other classes trade damage throughput for defense, control, movement or recovery. For a fair comparison, replay identical seeded runs at each location and log damage taken, time spent with the trait active, consecutive kill refreshes and escapes. The current measurements verify intended hit counts and trait behavior. The human survival rates for these classes remain unknown.
 
-## Full apartment • demo3.5 one-day baseline
+## Full apartment • initial one-day baseline
 
 Nine runs per tier used seeds 311–319, each paired with a different starting location. A stationary Cindercrest defender sampled the HUD target at 10 Hz, turned at a limited rate and waited 400 ms before firing. It used Shockwave inside 11 cm and aimed taps at up to 3.33 per second, suspending attacks during scares. The test used the game simulation, including cover, destruction, gravity, healing and the full ten-minute cycle. Starting locations were set by the test harness. Normal runs start at the coffee table.
 
@@ -64,7 +64,7 @@ All 27 defenders healed to full by dawn. For contrast, none of 18 unarmed idle o
 
 ### Three consecutive Medium days
 
-The same nine starts ran for 1,800 seconds each. Every day-one result matched the corresponding one-day test. The first pass revealed a blind spot at the work desk. Shockwave destroyed the desktop, the player fell to the floor, and visiting flyers still checked the old height. Patrols now check the next intact surface below a damaged feeding site. With demo3.5 durability the desk defender on seed 314 scored nine kills and took 36 damage over three days.
+The same nine starts ran for 1,800 seconds each. Every day-one result matched the corresponding one-day test. The first pass revealed a blind spot at the work desk. Shockwave destroyed the desktop, the player fell to the floor, and visiting flyers still checked the old height. Patrols now check the next intact surface below a damaged feeding site. With initial durability the desk defender on seed 314 scored nine kills and took 36 damage over three days.
 
 | Day | Survivors | Total kills | Damage before healing | Lowest player HP | Scares |
 |---|---:|---:|---:|---:|---:|
@@ -82,15 +82,16 @@ If camping still dominates, test a 15% reduction in idle intervals between indep
 
 ## Reproduce the measurements
 
-From the extracted game directory, build once. Run each command separately. The three full-apartment targets write CSV data to standard output with make's silent mode. The archived reports are in the docs directory.
+From the extracted game directory, build once. Run each command separately. The three full-apartment targets write CSV data to standard output directly. The archived reports are in the docs directory.
 
 ```sh
-make -j4
-make balance
-.build/balance_test --csv > balance.csv 2> balance-summary.txt
-make -s trials > survival-trials.csv
-make -s endurance > medium-endurance.csv
-make -s patrol > patrol-trials.csv
+cmake -S . -B Build/Ubuntu -DCMAKE_BUILD_TYPE=Release -DHR_FULL_TESTS=ON
+cmake --build Build/Ubuntu --parallel 4
+Build/Ubuntu/balance_test
+Build/Ubuntu/balance_test --csv > balance.csv 2> balance-summary.txt
+Build/Ubuntu/survival_trials > survival-trials.csv
+Build/Ubuntu/medium_endurance > medium-endurance.csv
+Build/Ubuntu/patrol_test > patrol-trials.csv
 ```
 
-The separate scheduler test in `make check-session` exercised 512 half-hour sessions. All 30 scare IDs appeared across 16,219 starts. The longest span over four consecutive intervals was 298.992 seconds. Every rolling five minutes of active play includes at least four starts in either game mode.
+The separate scheduler test in `ctest --test-dir Build/Ubuntu --output-on-failure -R 'session'` exercised 512 half-hour sessions. All 30 scare IDs appeared across 16,219 starts. The longest span over four consecutive intervals was 298.992 seconds. Every rolling five minutes of active play includes at least four starts in either game mode.

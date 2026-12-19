@@ -1,6 +1,6 @@
 # Runtime, input and sessions
 
-[Source guide](../01-Source-Code-Deep-Dive.md) · [All systems](README.md)
+[Source guide](../../01-Source-Code-Deep-Dive.md) · [All systems](README.md)
 
 [main.cpp](#maincpp) · [win32_gl.cpp](#win32_glcpp) · [platform.hpp](#platformhpp) · [gpu.hpp](#gpuhpp) · [gpu.cpp](#gpucpp) · [settings.hpp](#settingshpp) · [settings.cpp](#settingscpp) · [game.hpp](#gamehpp) · [game.cpp](#gamecpp) · [input.cpp](#inputcpp) · [clock.hpp](#clockhpp) · [session.hpp](#sessionhpp) · [session.cpp](#sessioncpp) · [traits.cpp](#traitscpp) · [lab.cpp](#labcpp)
 

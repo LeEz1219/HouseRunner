@@ -1,6 +1,6 @@
 # Graphics and mesh banks
 
-[Source guide](../01-Source-Code-Deep-Dive.md) · [All systems](README.md)
+[Source guide](../../01-Source-Code-Deep-Dive.md) · [All systems](README.md)
 
 [render.hpp](#renderhpp) · [render.cpp](#rendercpp) · [showcase.cpp](#showcasecpp) · [fauna_render.cpp](#fauna_rendercpp) · [horror_render.hpp](#horror_renderhpp) · [horror_render.cpp](#horror_rendercpp)
 

@@ -31,8 +31,8 @@ bool clearRay(V p,V dir,float maxdist){
 }
 
 // HRM3 contains piece-local indices and 36-byte little-endian records.
-// Example from demo3: g++ -std=c++17 -O3 -fopenmp tools/bake.cpp -l:libembree4.so.4 -o /tmp/demo3-bake
-// Run /tmp/demo3-bake path/to/Apartment.hrm assets/shade.bin assets/desks.rgba
+// Example from the repository root: g++ -std=c++17 -O3 -fopenmp tools/bake.cpp -l:libembree4.so.4 -o /tmp/hr-bake
+// Run /tmp/hr-bake path/to/Apartment.hrm assets/shade.bin assets/desks.rgba
 struct Record{V p,n; float s,t; b r,g,blue,kind;};
 struct Vertex{V p,n;};
 struct Tri{u a,b,c;};

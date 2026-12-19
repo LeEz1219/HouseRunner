@@ -1,6 +1,6 @@
 # Audio and adaptive music
 
-[Source guide](../01-Source-Code-Deep-Dive.md) · [All systems](README.md)
+[Source guide](../../01-Source-Code-Deep-Dive.md) · [All systems](README.md)
 
 [audio.hpp](#audiohpp) · [audio.cpp](#audiocpp) · [FaunaAudio.hpp](#faunaaudiohpp) · [event_audio.hpp](#event_audiohpp) · [hero_audio.hpp](#hero_audiohpp) · [score.hpp](#scorehpp) · [soundtrack.cpp](#soundtrackcpp)
 

@@ -1,8 +1,5 @@
-// Medium control on the unmodified demo3.7 runtime. Only the simulated player
-// and this harness are new. Copy tests/player_bot.hpp from demo3.8 into the
-// 3.7 tests directory. From the demo3.7 root, compile after building the game:
-//   g++ -O3 -DNDEBUG -fno-math-errno -std=c++17 -pthread -Itests control.cpp $(find .build -maxdepth 1 -name '*.o' ! -name main.o) -l:libGL.so.1 -l:libSDL2-2.0.so.0 -o .build/control
-//   .build/control > baseline.csv
+// Frozen Medium control harness. Its output uses a separate CSV schema.
+// Consult docs/lab/medium-control.csv for the recorded control cohort.
 #include "player_bot.hpp"
 #include "room_fixture.hpp"
 #include <cstdio>

@@ -1,6 +1,8 @@
-# Sound design in demo3.7
+# Sound design in HouseRunner
 
 The game synthesizes the hero sounds and music directly at 48 kHz. It loads wildlife and scare samples from the existing banks. All required assets ship with the build.
+
+For the CTest commands below, first [build the Ubuntu test suite](../../06-Build-TheGame-.md#checks-for-maintainers).
 
 ## Playable characters
 
@@ -47,12 +49,12 @@ Each eight-second section of the comparison reel follows the same order. The fir
 To export a WAV comparison and all 396 individual menu sounds, run the following from the game directory. Omit the final directory argument for the reel alone. Use an empty destination for new exports.
 
 ```sh
-make -j4
-g++ -std=c++17 -O3 tools/audio/export_heroes.cpp .build/audio.o -o .build/export_heroes
-.build/export_heroes .build/heroes.wav .build/hero-sounds
+mkdir -p Build/work
+g++ -std=c++17 -O3 tools/audio/export_heroes.cpp src/audio.cpp -o Build/work/export_heroes
+Build/work/export_heroes Build/work/heroes.wav Build/work/hero-sounds
 ```
 
-Edit the hero instrument and contact routines in `src/hero_audio.hpp`. The event mixer in `src/audio.cpp` uses separate live and preview voices. Recompile after editing. The score has its own [composition and export notes](score_notes.md). Use `make check-audio` to test both systems offline.
+Edit the hero instrument and contact routines in `src/hero_audio.hpp`. The event mixer in `src/audio.cpp` uses separate live and preview voices. Recompile after editing. The score has its own [composition and export notes](score_notes.md). Use `ctest --test-dir Build/Ubuntu --output-on-failure -R 'hero_audio|score'` to test both systems offline.
 
 Each hero has an entry in `HeroAudio::rigs` for resonance, gait, propulsion and level calibration. A compile-time count check guards against adding a roster entry with no calibration. Define the new character's contact, leap, primary, secondary, ultimate, charge and propulsion sounds in the corresponding switches. The trait selects a common class gesture and colors it with the active hero's register. Animal voices use two parallel resonators excited by a periodic pulse and breath noise. The frequency glide is independent of the two vocal resonances.
 
@@ -70,7 +72,7 @@ The effects and scare sliders each use a linear gain between silence and the ori
 
 For an individual event, edit the corresponding case of `Audio::cue` in `src/audio.cpp`. The four takes vary oscillator pitch, panning, note contours and noise. `src/event_audio.hpp` owns the shuffle bags, bus ramps and pool of 64 simultaneous layers. All timing uses the 48 kHz sample clock. Add a corresponding `Audio::Cue` entry, debounce policy and trigger in `Audio::batch` when adding a sound. The trigger mask supports up to 32 event IDs. The hero, creature and jump scare banks keep their own voices.
 
-The event sampler runs from the title through menu navigation, confirmation, cancellation, a slider, lighting, starting a run, pursuit, surrounding attackers, low health, breakage, a kill, a refill, escape and defeat. `make check-soundtrack` renders all 84 variations and exercises gameplay transitions. The [music notes](score_notes.md) give the order and start times for the separate music sampler.
+The event sampler runs from the title through menu navigation, confirmation, cancellation, a slider, lighting, starting a run, pursuit, surrounding attackers, low health, breakage, a kill, a refill, escape and defeat. `ctest --test-dir Build/Ubuntu --output-on-failure -R 'soundtrack|event_audio'` renders all 84 variations and exercises gameplay transitions. The [music notes](score_notes.md) give the order and start times for the separate music sampler.
 
 ## Creature sounds
 
@@ -108,4 +110,4 @@ Each file is PCM16 stereo, 48 kHz, exactly 69,600 frames. The 1.45-second animat
 
 ## Validate
 
-Run `make check-fauna` from the game root. The audio tests use the game mixer and need no physical sound device. The wildlife test covers motion, panning, range, queue overflow and all 160 events. The stinger test verifies separate stereo channels, duration, unique PCM data, bounded amplitudes, missing files, pause, resume and cancellation.
+Run `ctest --test-dir Build/Ubuntu --output-on-failure -R 'fauna|scare_audio'` from the game root. The audio tests use the game mixer and need no physical sound device. The wildlife test covers motion, panning, range, queue overflow and all 160 events. The stinger test verifies separate stereo channels, duration, unique PCM data, bounded amplitudes, missing files, pause, resume and cancellation.

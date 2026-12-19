@@ -1,6 +1,6 @@
 # Physics and combat
 
-[Source guide](../01-Source-Code-Deep-Dive.md) · [All systems](README.md)
+[Source guide](../../01-Source-Code-Deep-Dive.md) · [All systems](README.md)
 
 [common.hpp](#commonhpp) · [motion.hpp](#motionhpp) · [motion.cpp](#motioncpp) · [damage.hpp](#damagehpp) · [damage.cpp](#damagecpp)
 

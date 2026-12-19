@@ -1,5 +1,4 @@
-// The same observer builds against demo3.8 and demo3.9 without editing
-// their code. Sample actors after each tick rather than reading new counters.
+// Sample actors after each tick independently of aggregate counters.
 #include "player_bot.hpp"
 #include "room_fixture.hpp"
 #include <cstdlib>

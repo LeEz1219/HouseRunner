@@ -1,9 +1,9 @@
-HouseRunner demo3.9    |    Native x86-64 Linux
+HouseRunner simulation reference    |    Native x86-64 Linux
 GCC 14, Debian, Mesa llvmpipe OpenGL 3.3 core, SDL offscreen and dummy audio.
 Runtime checks used the bundled apartment, controls, shaders and asset banks.
 Physical GPU presentation, desktop hardware input and speaker output remain untested.
 
-make -j4 -k check check-lighting abi    [exit 0]
+Regression suite, lighting and ABI inspection    [exit 0]
 Validated 40 species, 240 distinct clips, 3840 poses, 128301 vertices, 238590 triangles, 990 parts
 PASS 33 hero palettes, 1056 ordered switches in flight and at rest, steady poses and button contrast
 PASS: 120 Hz clock, all 64000 cycles, snapshot and extended ticks, exact cooldowns and flight. 16219 scares over 512 half-hour runs, all 30 IDs, max four-gap span 298.992 s.
@@ -65,14 +65,14 @@ PASS: 8 classes, 396 hero sound selections, 33 playable rigs and themes, 99 atta
 PASS: 9 spawns and jumps, 3 lighting modes, map and console, charge, repeated Shockwave, protected geometry, repair, quality switches
 PASS seven SDL slider drags, trait remap, 4:3 coordinates, GUI GPU restart, renderer mismatch recovery, environment and profile reload
 
-The paired report in HouseRunner-demo3.9-Director.html includes 99 standard
+The paired report in Director-study.html includes 99 standard
 runs per difficulty per build, and separately 99 first-day replays of
-Medium per build. It uses the frozen demo3.8 standard-run exports in lab/.
+Medium per build. It uses the frozen baseline standard-run exports in lab/.
 The Medium first-day pairs were replayed in both native builds. Each replay
 was checked against its full-run seed, hero, clock, settings and elapsed
 time up to dawn. The development set was used for tuning.
 
 The independent custom clock check used Medium, 33 runs, seed 1441301,
-stride 7919, 12-minute cap and 90/30/60-second phases. See lab39/short-cycle.csv.
+stride 7919, 12-minute cap and 90/30/60-second phases. See encounters/short-cycle.csv.
 The same observer program in tools/director_trace.cpp was compiled in both
-builds for Hollow and Taiga. See lab39/replays-3.8.csv and replays-3.9.csv.
+builds for Hollow and Taiga. See encounters/replays-baseline.csv and replays-release.csv.

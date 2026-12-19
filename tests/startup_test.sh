@@ -5,7 +5,7 @@ root=$(mktemp -d)
 trap 'rm -rf -- "$root"' EXIT
 mkdir -p "$root/run here" "$root/config"
 ln -s "$PWD/assets" "$PWD/shaders" "$root/run here/"
-cp .build/startup_test "$root/run here/HouseRunner"
+cp "$1" "$root/run here/HouseRunner"
 # Run from an unrelated directory to exercise double-click asset discovery.
 cd /
 env -u __NV_PRIME_RENDER_OFFLOAD -u __GLX_VENDOR_LIBRARY_NAME -u HR_TEST_STEP \

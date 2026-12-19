@@ -1,4 +1,4 @@
-// In-apartment exposure test. Build with make patrol. No player attacks,
+// In-apartment exposure test. Build with the patrol_test target. No player attacks,
 // teleportation or invulnerability. Uses the actual movement and AI steps.
 #include "room_fixture.hpp"
 #include "../src/fauna.hpp"

@@ -1,9 +1,11 @@
-/HouseRunner
-/HouseRunner.tmp
-/demo3
 /.build*/
-/build*/
-/dist/
+/Build/Ubuntu/
+/Build/Windows/
+/Build/Apple/
+/Build/dist/
+/Build/work/
+/Build/check/
+/Build/check-smoke.csv
 /assets/room.d3
 /assets/room.d3.tmp*
 *.exe

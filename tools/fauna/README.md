@@ -42,7 +42,7 @@ To render a reference plate using the game fonts, run the following command. The
 
 ```bash
 blender --background tools/fauna/Fauna.blend --python-exit-code 1 \
-  --python tools/fauna/gallery.py -- /tmp/HouseRunner-Fauna.png fonts
+  --python tools/fauna/gallery.py -- /tmp/HouseRunner-Fauna.jpg fonts
 ```
 
 ## Rebuild the authored meshes
@@ -56,7 +56,7 @@ blender --background --factory-startup --python-exit-code 1 \
 
 A rebuilt scene contains articulated shell plates and limbs, distinct eye and pigment patterns, head tracking, moving jaws, and keyed contact corrections. The cricket and jumping spider use aerial phases. The centipede has 15 leg pairs and a traveling wave. Winged species have separate hinges. The mouse, rat and shrew have articulated ears and tails. The gecko has spread toes and a banded tail.
 
-### New rigs in demo3.4
+### Additional rigs
 
 The second collection occupies IDs 20 through 39. The green mantis keys its coxa and raptorial femur independently on both sides. The scorpion's tail has six moving links. Its pedipalps close separately during the strike. The millipede uses 23 moving body sections with paired leg fans and a curling defense. The slug and snail use waves through 14 segments and independent sensory stalks. The snail's spiral shell stays attached to the mantle. The ladybird opens its elytra over separate flight wings. The field mouse uses a 14-link tail, while the dwarf hamster has a short tuft and layered cheek pouches.
 

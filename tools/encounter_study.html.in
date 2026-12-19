@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
-<title>HouseRunner demo3.9 · Director and navigation study</title>
+<title>HouseRunner v0.1.0 · Director and navigation study</title>
 <style>
 :root{--ink:#edf5f9;--muted:#aac1d0;--slate:#102130;--edge:#2c4250;--gold:#ffc479;--aqua:#56e9d9;--bg:#07131e}
 *{box-sizing:border-box}
@@ -56,10 +56,10 @@ footer{border-top:1px solid var(--edge);margin-top:34px;font-size:14px}footer h2
 </style>
 </head>
 <body>
-<header><div class="brand"><strong>HOUSE<span>RUNNER</span></strong> &nbsp; demo3.9</div><span>Survival &nbsp; / &nbsp; Director and navigation</span></header>
+<header><div class="brand"><strong>HOUSE<span>RUNNER</span></strong> &nbsp; v0.1.0</div><span>Survival &nbsp; / &nbsp; Director and navigation</span></header>
 <main>
 <h1>How long did players go without a close threat?</h1>
-<p class="intro">Each of the <b>@@count@@ matched pairs</b> used the same hero and world seed in demo3.8 and demo3.9. A close threat means an enemy committed to an attack or saw the player from within 38 cm while alert or chasing.</p>
+<p class="intro">Each of the <b>@@count@@ matched pairs</b> used the same hero and world seed in the baseline and v0.1.0. A close threat means an enemy committed to an attack or saw the player from within 38 cm while alert or chasing.</p>
 
 <div class="controls">
 <label for="threshold">Gaps of at least <output for="threshold" id="duration">180 s</output></label>
@@ -67,7 +67,7 @@ footer{border-top:1px solid var(--edge);margin-top:34px;font-size:14px}footer h2
 <div id="shortcuts" hidden><button data-s="60">1 min</button> <button data-s="120">2 min</button> <button data-s="180" aria-pressed="true">3 min</button> <button data-s="300">5 min</button></div>
 </div>
 <div class="cards" aria-live="polite">@@charts@@</div>
-<div class="legend"><b>demo3.8</b><b>demo3.9</b><span>Share of runs with a gap at least as long as the time on the horizontal axis</span></div>
+<div class="legend"><b>baseline</b><b>v0.1.0</b><span>Share of runs with a gap at least as long as the time on the horizontal axis</span></div>
 <p>Each run contributes one observation, its longest quiet stretch within any single day. The timer resets at dawn and includes the opening grace period. A lower line means fewer runs reached a given gap length. Counts above follow the selected threshold. The tables below stay fixed.</p>
 <section class="paired">
 <h2>Quiet time by difficulty</h2>
@@ -75,7 +75,7 @@ footer{border-top:1px solid var(--edge);margin-top:34px;font-size:14px}footer h2
 <p>The 90th percentile is the smallest time that covers at least 90% of observed run maxima. Each count includes a run once even if the lull repeated.</p>
 </section>
 <h2>Which pairs crossed three minutes?</h2>
-<p>“3.8 only” counts pairs where just the earlier build recorded a gap of 180 seconds or more. “3.9 only” counts the reverse. The last three columns keep only pairs in which <b>both</b> runs lasted at least 180 seconds and recount long gaps within that subset.</p>
+<p>“Baseline only” counts pairs where just the earlier build recorded a gap of 180 seconds or more. “v0.1.0 only” counts the reverse. The last three columns keep only pairs in which <b>both</b> runs lasted at least 180 seconds and recount long gaps within that subset.</p>
 @@shifts@@
 <p class="note"><b>Longer runs have more opportunities for long gaps.</b> The subset still has unequal playtime and selects for survival. Read the survival and combat results alongside the lull counts.</p>
 
@@ -87,7 +87,7 @@ footer{border-top:1px solid var(--edge);margin-top:34px;font-size:14px}footer h2
 <p>First dawn is the estimated share still alive after ten minutes. The goal is the design range for median days survived. Median survival uses Kaplan–Meier estimates, with capped runs treated as right-censored. “Not reached” means the observed survival curve stayed above 50%. The mean counts minutes alive through a common 30-minute window.</p>
 @@survival@@
 <h2>Matched playtime</h2>
-<p>“Dawn lost” counts pairs that reached first dawn only in demo3.8. “Dawn gained” counts the reverse. The change in minutes alive averages the paired differences over the first 30 minutes, with positive values favoring demo3.9.</p>
+<p>“Dawn lost” counts pairs that reached first dawn only in the baseline. “Dawn gained” counts the reverse. The change in minutes alive averages the paired differences over the first 30 minutes, with positive values favoring v0.1.0.</p>
 @@matched@@
 <p>The last three columns isolate pairs that survived to the same time limit in both builds. Counts show how many recorded gaps of at least 180 seconds. These pairs had equal time for a lull to occur, but represent the longest survivors only.</p>
 <h2>Chases and strikes per minute</h2>
@@ -95,13 +95,13 @@ footer{border-top:1px solid var(--edge);margin-top:34px;font-size:14px}footer h2
 @@combat@@
 </section>
 <h2>From a location report to a search</h2>
-<p>These demo3.9 counters show how the Director operated. Calls count global search packets that assigned or refreshed at least one investigator. No detection is the share sent when no active monster saw or heard the player. Orders count individual recipients including refreshes. All event counts below are <b>per minute</b>.</p>
+<p>These v0.1.0 counters show how the Director operated. Calls count global search packets that assigned or refreshed at least one investigator. No detection is the share sent when no active monster saw or heard the player. Orders count individual recipients including refreshes. All event counts below are <b>per minute</b>.</p>
 @@nav@@
 <p>Plans count successful routes. Replans count retries after a blockage or stall. Reassignments count stalled agents released for another job. A successful plan can still end before the investigator arrives.</p>
 <h2>How the pressure changed</h2>
-<p>Searching, contact and relief are shares of all observed time in demo3.9. They can overlap. Searching requires at least one monster following a live report. Relief tracks the Director’s backstage state. Peak menace is the median of the run peaks on a 0–100 scale.</p>
+<p>Searching, contact and relief are shares of all observed time in v0.1.0. They can overlap. Searching requires at least one monster following a live report. Relief tracks the Director’s backstage state. Peak menace is the median of the run peaks on a 0–100 scale.</p>
 @@activity@@
-<p>These last two columns use the longest continuous quiet stretch per run, including gaps across dawn. Only demo3.9 measured this duration.</p>
+<p>These last two columns use the longest continuous quiet stretch per run, including gaps across dawn. Only v0.1.0 measured this duration.</p>
 </main>
 <footer>
 <h2>How to read this study</h2>

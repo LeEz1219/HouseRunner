@@ -1,6 +1,6 @@
 # Shader walkthrough
 
-[Source guide](../01-Source-Code-Deep-Dive.md) · [C++ graphics reference](05-Graphics.md) · [All systems](README.md)
+[Source guide](../../01-Source-Code-Deep-Dive.md) · [C++ graphics reference](05-Graphics.md) · [All systems](README.md)
 
 Each row below covers a GLSL file. The functions within that file are described together because vertex outputs, uniform packing and framebuffer attachments form a single contract. Program pairs are selected by [Renderer::init](../../src/render.cpp), [Renderer::initFauna](../../src/fauna_render.cpp), [Renderer::portrait](../../src/showcase.cpp), [HorrorRender::init](../../src/horror_render.cpp) and [UI::init](../../src/ui.cpp).
 

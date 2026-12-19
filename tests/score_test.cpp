@@ -1,7 +1,7 @@
 // Offline check and sampler for the game's own stereo synthesizer.
-// g++ -std=c++17 -O3 tests/score_test.cpp -o .build/score_test
-// .build/score_test [showcase.wav]
-// .build/score_test --themes themes.wav
+// g++ -std=c++17 -O3 tests/score_test.cpp -o Build/work/score_test
+// Build/work/score_test [showcase.wav]
+// Build/work/score_test --themes themes.wav
 #include "../src/score.hpp"
 #include "../src/roster.hpp"
 #include <string>

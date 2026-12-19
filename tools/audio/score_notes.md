@@ -1,6 +1,6 @@
 # HouseRunner chamber and chip score
 
-HouseRunner has 33 original character themes and the 11 scene cues from demo3.6. The game synthesizes all 44 pieces in real time at 48 kHz stereo. It needs no external music files or decoder.
+HouseRunner has 33 original character themes and the 11 scene cues. The game synthesizes all 44 pieces in real time at 48 kHz stereo. It needs no external music files or decoder.
 
 ## Character theme sampler
 
@@ -95,11 +95,11 @@ The 64-bar arrangement in `nextStep` and `arrange` varies the instrumentation an
 Run the following commands from the game's root directory.
 
 ```sh
-mkdir -p .build
-g++ -std=c++17 -O3 tests/score_test.cpp -o .build/score_test
-.build/score_test
-.build/score_test --themes .build/HouseRunner-Themes.wav
-.build/score_test .build/HouseRunner-Soundtrack.wav
+mkdir -p Build/work
+g++ -std=c++17 -O3 tests/score_test.cpp -o Build/work/score_test
+Build/work/score_test
+Build/work/score_test --themes Build/work/HouseRunner-Themes.wav
+Build/work/score_test Build/work/HouseRunner-Soundtrack.wav
 ```
 
 The playback test runs 33 bars per hero and 65 bars per scene cue to include the first repeated bar. It checks character order and title uniqueness, stereo separation, level, DC offset, peak headroom, distinct opening audio, mute, rapid character changes and the exact timing of pursuit transitions.

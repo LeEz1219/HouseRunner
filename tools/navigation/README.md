@@ -1,6 +1,6 @@
 # Apartment navigation bake
 
-The game ships with `assets/apartment.nav`. From the game directory, run `make check-navigation` to recompute the grid in memory, compare it with the shipped file and exercise the runtime solver. Run `make bake-navigation` after editing the apartment collision geometry, then rerun the checks. The baker uses the full-resolution triangle stream in `assets/room.d3` and needs only C++17. If a new room export changes piece or vertex counts, update the fixture checks in `tests/room_fixture.hpp` to match.
+The game ships with `assets/apartment.nav`. After [building the Ubuntu test suite](../../06-Build-TheGame-.md#checks-for-maintainers), run `ctest --test-dir Build/Ubuntu --output-on-failure -R 'nav|director|climb'` to recompute the grid in memory, compare it with the shipped file and exercise the runtime solver. Run `Build/Ubuntu/nav_bake` after editing the apartment collision geometry, then rerun the checks. The baker uses the full-resolution triangle stream in `assets/room.d3` and needs only C++17. If a new room export changes piece or vertex counts, update the fixture checks in `tests/room_fixture.hpp` to match.
 
 To test a new grid without changing the shipped file, run these commands from the game directory.
 

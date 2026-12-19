@@ -1,6 +1,6 @@
 # Wildlife, Director and navigation
 
-[Source guide](../01-Source-Code-Deep-Dive.md) · [All systems](README.md)
+[Source guide](../../01-Source-Code-Deep-Dive.md) · [All systems](README.md)
 
 [fauna.hpp](#faunahpp) · [pacing.hpp](#pacinghpp) · [fauna.cpp](#faunacpp) · [director.cpp](#directorcpp) · [climb.hpp](#climbhpp) · [climb.cpp](#climbcpp) · [navigation.hpp](#navigationhpp) · [navgrid.hpp](#navgridhpp) · [navigation.cpp](#navigationcpp)
 

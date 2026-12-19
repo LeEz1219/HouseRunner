@@ -26,15 +26,15 @@ jobs:
           persist-credentials: false
       - run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential libsdl2-2.0-0 libgl1 libgl1-mesa-dri libegl1 python3-numpy
-          make -j3
-          /usr/bin/python3 tools/fauna/validate_fauna.py assets/fauna/fauna.bin
-          PATH=/usr/bin:$PATH make -j2 check check-lighting
-      - run: python3 tools/package_game.py Ubuntu-x86_64
+          sudo apt-get install -y build-essential cmake libsdl2-2.0-0 libgl1 libgl1-mesa-dri libegl1 python3-numpy
+          cmake -S . -B Build/Ubuntu -DCMAKE_BUILD_TYPE=Release -DHR_FULL_TESTS=ON -DPython3_EXECUTABLE=/usr/bin/python3
+          cmake --build Build/Ubuntu --parallel 3
+          ctest --test-dir Build/Ubuntu --output-on-failure -j2
+      - run: python3 Build/package_game.py Ubuntu-x86_64
       - uses: actions/upload-artifact@v7
         with:
           name: Ubuntu-x86_64
-          path: dist/*.zip
+          path: Build/dist/*.zip
           compression-level: 0
           if-no-files-found: error
   windows:
@@ -51,21 +51,23 @@ jobs:
         with:
           msystem: UCRT64
           update: true
-          install: make mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-python mingw-w64-ucrt-x86_64-mesa
+          install: mingw-w64-ucrt-x86_64-cmake mingw-w64-ucrt-x86_64-ninja mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-python mingw-w64-ucrt-x86_64-mesa
       - run: |
           set -eu
-          make -f windows.mk -j4
-          objdump -p HouseRunner.exe | grep 'DLL Name'
-          ./HouseRunner.exe --balance medium --runs 2 --minutes 1 > smoke.csv
-          python -c "import csv; assert len(list(csv.DictReader(open('smoke.csv')))) == 2"
-          python tools/package_game.py Windows-x64
+          cmake -S . -B Build/Windows -G Ninja -DCMAKE_BUILD_TYPE=Release
+          cmake --build Build/Windows --parallel 4
+          ctest --test-dir Build/Windows --output-on-failure
+          objdump -p Build/Windows/HouseRunner.exe | grep 'DLL Name'
+          ./Build/Windows/HouseRunner.exe --balance medium --runs 2 --minutes 1 > Build/check-smoke.csv
+          python -c "import csv; assert len(list(csv.DictReader(open('Build/check-smoke.csv')))) == 2"
+          python Build/package_game.py Windows-x64
           # Use software GL for this VM after packaging the standalone EXE.
-          cp /ucrt64/bin/{opengl32,libgallium_wgl}.dll .
-          GALLIUM_DRIVER=llvmpipe ./HouseRunner.exe --test --size 640x360
+          cp /ucrt64/bin/{opengl32,libgallium_wgl}.dll Build/Windows/
+          GALLIUM_DRIVER=llvmpipe ./Build/Windows/HouseRunner.exe --test --size 640x360
       - uses: actions/upload-artifact@v7
         with:
           name: Windows-x64
-          path: dist/*.zip
+          path: Build/dist/*.zip
           compression-level: 0
           if-no-files-found: error
   apple:
@@ -76,37 +78,38 @@ jobs:
         with:
           persist-credentials: false
       - run: |
-          bash build-mac.sh
-          exe=build-mac/HouseRunner.app/Contents/MacOS/HouseRunner
+          bash Build/build-mac.sh
+          ctest --test-dir Build/Apple --output-on-failure
+          exe=Build/Apple/HouseRunner.app/Contents/MacOS/HouseRunner
           otool -L "$exe"
-          "$exe" --balance medium --runs 2 --minutes 1 > smoke.csv
-          test "$(wc -l < smoke.csv)" -eq 3
-          python3 tools/package_game.py macOS-arm64
+          "$exe" --balance medium --runs 2 --minutes 1 > Build/check-smoke.csv
+          test "$(wc -l < Build/check-smoke.csv)" -eq 3
+          python3 Build/package_game.py macOS-arm64
       - uses: actions/upload-artifact@v7
         with:
           name: macOS-arm64
-          path: dist/*.zip
+          path: Build/dist/*.zip
           compression-level: 0
           if-no-files-found: error
       - name: Exercise clock, movement and route planning on ARM64
         run: |
-          clang++ -O2 -std=c++17 tests/session_test.cpp -o build-mac/session
-          clang++ -O2 -std=c++17 tests/motion_test.cpp src/motion.cpp -o build-mac/motion
-          clang++ -O2 -std=c++17 tests/navigation_test.cpp src/navigation.cpp -o build-mac/navigation
-          build-mac/session
-          build-mac/motion
-          build-mac/navigation
+          clang++ -O2 -std=c++17 tests/session_test.cpp -o Build/Apple/session
+          clang++ -O2 -std=c++17 tests/motion_test.cpp src/motion.cpp -o Build/Apple/motion
+          clang++ -O2 -std=c++17 tests/navigation_test.cpp src/navigation.cpp -o Build/Apple/navigation
+          Build/Apple/session
+          Build/Apple/motion
+          Build/Apple/navigation
       - name: Test extracted app and hidden OpenGL window
         run: |
-          unzip -q dist/*.zip -d build-check
-          app=build-check/HouseRunnerV0.1.0-macOS-arm64/HouseRunner.app
+          unzip -q Build/dist/*.zip -d Build/check
+          app=Build/check/HouseRunnerV0.1.0-macOS-arm64/HouseRunner.app
           codesign --verify --strict "$app"
           # The hosted VM uses Apple Software Renderer. Read back the sixth
           # live gameplay frame and verify its dimensions and pixel variation.
-          "$app/Contents/MacOS/HouseRunner" --play --quality performance --size 640x360 --capture "$PWD/build-check/frame.ppm"
+          "$app/Contents/MacOS/HouseRunner" --play --quality performance --size 640x360 --capture "$PWD/Build/check/frame.ppm"
           python3 - <<'PYTHON'
           from pathlib import Path
-          data = Path("build-check/frame.ppm").read_bytes()
+          data = Path("Build/check/frame.ppm").read_bytes()
           header = b"P6\n640 360\n255\n"
           assert data.startswith(header) and len(data) == len(header) + 640*360*3
           assert len(set(data[len(header):])) > 32
@@ -114,4 +117,4 @@ jobs:
       - name: Extended graphical integration
         if: inputs.extended_mac
         timeout-minutes: 285
-        run: build-check/HouseRunnerV0.1.0-macOS-arm64/HouseRunner.app/Contents/MacOS/HouseRunner --test --size 640x360
+        run: Build/check/HouseRunnerV0.1.0-macOS-arm64/HouseRunner.app/Contents/MacOS/HouseRunner --test --size 640x360

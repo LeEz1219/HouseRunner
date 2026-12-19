@@ -16,9 +16,9 @@ if content.is_dir():
     shutil.rmtree(content)
 content.mkdir(parents=True)
 pages = {p: ('index' if p == 'README.md' else wiki.slug(p)) + '.md' for p in wiki.sources()}
-groups = {k: [] for k in ['Guides', 'Source reference', 'Release', 'Studio tools', 'Research archive']}
+groups = {k: [] for k in ['Guides', 'Source reference', 'Release', 'Studio tools', 'Simulation studies']}
 labels = {'README.md': 'Home', 'docs/reference/README.md': 'Symbol index',
-          'DEMO-HISTORY.md': 'Demo 3.9 manual', 'DEVELOPMENT.md': 'Demo 3.9 engineering notes',
+          'DEVELOPMENT.md': 'Engineering notes',
           'RELEASE.md': 'Release checks', 'CONTRIBUTING.md': 'Contributing', 'NOTICES.md': 'Credits and notices'}
 
 def dest(source, target):
@@ -51,15 +51,15 @@ for source, page in pages.items():
     title = labels.get(source, data.splitlines()[0].lstrip('# ').strip())
     if source.startswith('docs/reference/'):
         group = 'Source reference'
-    elif source.startswith('docs/') and page[:2] in wiki.GUIDES:
+    elif '/' not in source and page[:2] in wiki.GUIDES:
         group = 'Guides'
         title = page[:2] + ' · ' + wiki.GUIDES[page[:2]][0]
     elif source.startswith('tools/'):
         group = 'Studio tools'
-    elif source.startswith('docs/') or source in {'DEMO-HISTORY.md', 'DEVELOPMENT.md'}:
-        group = 'Research archive'
-        if '/lab' in source:
-            title = ('3.9' if '/lab39/' in source else '3.8') + ' · ' + Path(source).stem.capitalize()
+    elif source.startswith('docs/') or source == 'DEVELOPMENT.md':
+        group = 'Simulation studies'
+        if source.startswith(('docs/lab/', 'docs/encounters/')):
+            title = ('Release' if '/encounters/' in source else 'Baseline') + ' · ' + Path(source).stem.capitalize()
     else:
         group = 'Release'
     if source != 'README.md':

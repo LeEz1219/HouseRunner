@@ -51,7 +51,7 @@ for tier, (lo, hi) in TARGETS.items():
     if tier=='Medium':
         reference = cohort[:33]
 
-with (root/'medium-3.7.csv').open() as f:
+with (root/'medium-control.csv').open() as f:
     original = list(csv.DictReader(f))
 paired=read('medium-paired')
 assert [(int(r['seed']),r['hero']) for r in original] == [(int(r['seed']),r['hero']) for r in paired]

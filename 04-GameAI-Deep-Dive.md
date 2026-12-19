@@ -1,8 +1,8 @@
 # HouseRunnerV0.1.0 · Game AI deep dive
 
-[Survival experiments](05-Balancing-Methods.md) · [Source guide](01-Source-Code-Deep-Dive.md) · [Navigation bake](../tools/navigation/README.md)
+[Survival experiments](05-Balancing-Methods.md) · [Source guide](01-Source-Code-Deep-Dive.md) · [Navigation bake](tools/navigation/README.md)
 
-A useful test of a hunter is how long it takes to turn a sound behind a wall into a credible threat. In [Hollow's old Medium replay](lab39/replays-3.8.csv), animals spent 528.867 seconds of the second ten-minute cycle searching on radio reports. They recorded zero seconds of sight. The Director could create search work faster than the animals could reach it. That failure motivates the architecture of demo 3.9, carried into this release.
+A useful test of a hunter is how long it takes to turn a sound behind a wall into a credible threat. In [Hollow's old Medium replay](docs/encounters/replays-baseline.csv), animals spent 528.867 seconds of the second ten-minute cycle searching on radio reports. They recorded zero seconds of sight. The Director could create search work faster than the animals could reach it. That failure motivates the architecture of the release Director.
 
 The simulation combines a global encounter controller, local perception, a finite-state machine per species, graph search, and geometric checks on actual movement and damage. It has no trained policy. This chapter derives guarantees for the components, gives counterexamples to stronger claims and ends with a reproducible comparison of three search priorities on the shipped geometry.
 
@@ -10,17 +10,17 @@ The simulation combines a global encounter controller, local perception, a finit
 
 ## 1. Follow one step through the simulation
 
-World units are metres and seconds. IDs below are zero-based indices into [`wildlife`](../src/fauna.hpp). Do not reorder the array without migrating the banks, behavior switches, audio and test fixtures.
+World units are metres and seconds. IDs below are zero-based indices into [`wildlife`](src/fauna.hpp). Do not reorder the array without migrating the banks, behavior switches, audio and test fixtures.
 
 | Stage | Read this function | What changes |
 |---|---|---|
-| Start | [`Game::beginRun`](../src/session.cpp), [`Fauna::reset`](../src/fauna.cpp) | Snapshot clock, repair room, place player, choose roster, reset orders. Survival calls `morning` to prepare navigation and protection. |
-| Tick | [`Game::tick`](../src/game.cpp) | Advance session, scares and light, process dawn, move player, resolve delayed weapon hits and kill rewards. |
-| Observe | [`Fauna::step`](../src/fauna.cpp) | Filter player velocity, replenish a single navigation request, run strategic logic before individual brains. |
-| Coordinate | [`direct`, `assess`, `pressureWave`, `broadcast`](../src/director.cpp) | Read cached actor evidence, update danger, service periodic sweeps, sample steps and send eligible movement reports. |
-| Decide | [`think`, `sense`, `enter`](../src/fauna.cpp) | Update gravity or climb, sensory memory, the state machine and animation phase. An individual can also alert the local pack. |
-| Move | [`investigate`](../src/director.cpp), [`Navigation::plan`](../src/navigation.cpp), [`beginClimb`](../src/climb.cpp), `steer` | Turn a search clue into waypoints and test actual mesh contacts. Chase uses short-range steering. |
-| Resolve | `strike`, [`Game::tickTrait`](../src/traits.cpp) | Evaluate committed contacts, process defense, then expire player effects and check defeat. |
+| Start | [`Game::beginRun`](src/session.cpp), [`Fauna::reset`](src/fauna.cpp) | Snapshot clock, repair room, place player, choose roster, reset orders. Survival calls `morning` to prepare navigation and protection. |
+| Tick | [`Game::tick`](src/game.cpp) | Advance session, scares and light, process dawn, move player, resolve delayed weapon hits and kill rewards. |
+| Observe | [`Fauna::step`](src/fauna.cpp) | Filter player velocity, replenish a single navigation request, run strategic logic before individual brains. |
+| Coordinate | [`direct`, `assess`, `pressureWave`, `broadcast`](src/director.cpp) | Read cached actor evidence, update danger, service periodic sweeps, sample steps and send eligible movement reports. |
+| Decide | [`think`, `sense`, `enter`](src/fauna.cpp) | Update gravity or climb, sensory memory, the state machine and animation phase. An individual can also alert the local pack. |
+| Move | [`investigate`](src/director.cpp), [`Navigation::plan`](src/navigation.cpp), [`beginClimb`](src/climb.cpp), `steer` | Turn a search clue into waypoints and test actual mesh contacts. Chase uses short-range steering. |
+| Resolve | `strike`, [`Game::tickTrait`](src/traits.cpp) | Evaluate committed contacts, process defense, then expire player effects and check defeat. |
 
 At 120 Hz a nominal tick has 8.333 ms of simulated time. Actors within 0.55 m and dying actors think each step. Others accumulate time in `bank` until it reaches 0.1 s. Their next `think` consumes that whole interval. Cooldown, poise, retreat from assignment (`excluded`, `withdraw`) and report lifetime are updated in `step` on the finer clock. Memory, sense timer and state age advance in `think`. Distant agents can therefore see a report expire between decisions. Timers use floats in the actor layer. Treat a threshold as the first update at or past the deadline.
 
@@ -74,7 +74,7 @@ Under a constant aligned heading, $1-a_n=0.78^n(1-a_0)$ in exact arithmetic. Thi
 
 Only grounded, nonflying movement inserts marks in the 28-slot ring. A ground searcher without a radio order with memory and no current sight or hearing can examine up to 28 marks newest first. A mark must be newer than its own `scentTime`, at most 2.6 s old, unoccluded and within 7.8 cm, or 13.3 cm for IDs 16, 17, 19, 20 and 38. Acceptance sets memory to at least $1.24-0.4\cdot \mathrm{age}$ and advances `scentTime`. **Termination argument.** Each acceptance increases the timestamp strictly. With no fresh marks, expiry and a finite ring preclude infinite memory renewal by revisiting one footprint.
 
-[Veil](../src/traits.cpp) clears the trail, heading, habit, sector validity and actor evidence, returns searching or fighting actors and mutes fresh dispatch. During concealment `assess` still advances the continuous gap and pressure decays. The within-day quiet clock pauses because `pressureWave` does not run. Movement history used for velocity still advances in `step`. Firing ends Veil. Dawn clears pursuit, trail and sector validity, resets habit and pressure, and grants protection. Some state persists, including cumulative statistics and the heading vector. A new run performs the broader reset.
+[Veil](src/traits.cpp) clears the trail, heading, habit, sector validity and actor evidence, returns searching or fighting actors and mutes fresh dispatch. During concealment `assess` still advances the continuous gap and pressure decays. The within-day quiet clock pauses because `pressureWave` does not run. Movement history used for velocity still advances in `step`. Firing ends Veil. Dawn clears pursuit, trail and sector validity, resets habit and pressure, and grants protection. Some state persists, including cumulative statistics and the heading vector. A new run performs the broader reset.
 
 ## 3. From a movement report to a search party
 
@@ -171,7 +171,7 @@ Use the F2 console command `director on` and return to play. Display priority is
 
 ## 5. The ten-state animal controller
 
-[`Critter`](../src/fauna.hpp) stores evidence, pose, action timers, current order, a `PathPlan`, a `Climb` trajectory and the recent per-volley contact ledger. [`enter`](../src/fauna.cpp) clears climb, assignment, report and route on transitions to any state except Search. It resets state age, animation phase, hop, waypoint and blocked time. Cooldown and poise persist independently.
+[`Critter`](src/fauna.hpp) stores evidence, pose, action timers, current order, a `PathPlan`, a `Climb` trajectory and the recent per-volley contact ledger. [`enter`](src/fauna.cpp) clears climb, assignment, report and route on transitions to any state except Search. It resets state age, animation phase, hop, waypoint and blocked time. Cooldown and poise persist independently.
 
 | State | Behavior and important exits |
 |---|---|
@@ -257,9 +257,9 @@ Cooldown at entry is $W+R+0.13$ s or $W+R+0.27$ for the shrew. A heavy hit of at
 
 ### Constructing the graph
 
-The apartment's high-detail stream has 4,838 pieces, 3,265,813 vertices and 3,768,084 collision triangles. [The baker](../tools/navigation/bake.cpp) writes [`apartment.nav`](../assets/apartment.nav), a 48-byte header followed by 466,816 records of 12 bytes each. These represent 318,759 occupied cells. A cell can have several contributing pieces. A record count does not measure navigable volume.
+The apartment's high-detail stream has 4,838 pieces, 3,265,813 vertices and 3,768,084 collision triangles. [The baker](tools/navigation/bake.cpp) writes [`apartment.nav`](assets/apartment.nav), a 48-byte header followed by 466,816 records of 12 bytes each. These represent 318,759 occupied cells. A cell can have several contributing pieces. A record count does not measure navigable volume.
 
-The file grid is $189\times109\times80$ with lower corner $(-1.40,-1.55,-0.10)$ m and spacing $s=0.04$ m. The flattening map is $i+189j+20601k$. Coordinates on shared planes belong to the upper cell, with rounding corrections in [`axis`](../src/navgrid.hpp). The search truncates to 55 layers (1,133,055 slots), then clips an irregular indoor footprint and the lower boundary. A column fits into one 64-bit word for solids and another for support flags.
+The file grid is $189\times109\times80$ with lower corner $(-1.40,-1.55,-0.10)$ m and spacing $s=0.04$ m. The flattening map is $i+189j+20601k$. Coordinates on shared planes belong to the upper cell, with rounding corrections in [`axis`](src/navgrid.hpp). The search truncates to 55 layers (1,133,055 slots), then clips an irregular indoor footprint and the lower boundary. A column fits into one 64-bit word for solids and another for support flags.
 
 1. Iterate the cell bounding box of each triangle. Box-axis projections are covered by the iteration range. Test the triangle normal and each edge crossed with each of the three coordinate axes. For a candidate axis $a$, the centered box projects to $[-e,e]$ where $e=(s/2+0.000002)\lVert a\rVert_1$. If all three centered vertex projections lie strictly on one side of that interval, discard the pair. Touching faces are deliberately conservative.
 2. Intersect each column centerline with the triangle using double-precision horizontal barycentric coordinates. Up-facing normals with $n_z\ge0.65\lVert n\rVert$ and $n_z>0$ provide the highest eligible local support. Opposing crossings of the **same piece** seal slab interiors. This preserves the gap between a desk and the real floor.
@@ -272,7 +272,7 @@ The bake's separate six-connected indoor flood starts near the living room and c
 
 ### Graph search and failure semantics
 
-[`Grid::snap`](../src/navigation.cpp) checks expanding horizontal rings to radius three for a start or five for a destination. Air samples nearby vertical cells. Ground enumerates set support bits and requires a free cell above, support above −1 cm, and at the start no more than 1.7 cm of vertical error. Vertical error is multiplied by 3 for a ground start or 1.2 for a goal before squared-distance comparison. A distance-based early exit reduces work. A search can fail at either snap.
+[`Grid::snap`](src/navigation.cpp) checks expanding horizontal rings to radius three for a start or five for a destination. Air samples nearby vertical cells. Ground enumerates set support bits and requires a free cell above, support above −1 cm, and at the start no more than 1.7 cm of vertical error. Vertical error is multiplied by 3 for a ground start or 1.2 for a goal before squared-distance comparison. A distance-based early exit reduces work. A search can fail at either snap.
 
 | Mode | Candidate edges | Cost |
 |---|---|---|
@@ -308,9 +308,9 @@ Waypoints are consumed within 1.9 cm in air or 9 mm on ground. A ground ledge or
 
 `stalled` can mark the next waypoint for exclusion for 3 s of investigation updates and delay reconsideration by 0.19 s. A rejected plan raises the delay to at least 0.72 s. At three failures a globally assigned scout without evidence returns, is excluded for 7–11 s and asks the Director to retry in at most 0.4 s subject to the sweep gates. Others retain the evidence, reset their failure count and wait 1.1 s. A route refresh must not erase this history. Otherwise a blocked scout may hold a slot forever.
 
-`steer` samples a fan at offsets $0,\pm0.68,\pm1.26,\pm1.74$ radians with side order determined by the actor's turn sign. The last pair also probes vertical alternatives in flight. A committed strike tries only zero. Steps are bounded by the smaller of speed times elapsed time and remaining distance. Short horizon rays test forward clearance and either flyer underside or ground support with normal $z\ge0.65$. A successful detour persists for 105 ms. Local rays use the [collision hierarchy](../src/motion.cpp) with a top-level piece tree, lazily built triangle trees and a 1,024-entry cache for short probes. Every query rechecks destruction state.
+`steer` samples a fan at offsets $0,\pm0.68,\pm1.26,\pm1.74$ radians with side order determined by the actor's turn sign. The last pair also probes vertical alternatives in flight. A committed strike tries only zero. Steps are bounded by the smaller of speed times elapsed time and remaining distance. Short horizon rays test forward clearance and either flyer underside or ground support with normal $z\ge0.65$. A successful detour persists for 105 ms. Local rays use the [collision hierarchy](src/motion.cpp) with a top-level piece tree, lazily built triangle trees and a 1,024-entry cache for short probes. Every query rechecks destruction state.
 
-[`beginClimb`](../src/climb.cpp) validates support at both ends, horizontal run from 0.6 to 81 mm and the species rise limit. It tries a supported ramp first, with 12 nominal samples, recursive subdivision to depth five at convex edges and at most 20 segments. A wall requires at least three grip probes, spacing at most 9 mm, a face normal dot no greater than −0.68 and grip-distance spread within 3.5 mm. Feet, headroom and both shoulder paths are tested. Wall motion uses 88% of species base speed and stops exactly on the lip for a pose before moving over it.
+[`beginClimb`](src/climb.cpp) validates support at both ends, horizontal run from 0.6 to 81 mm and the species rise limit. It tries a supported ramp first, with 12 nominal samples, recursive subdivision to depth five at convex edges and at most 20 segments. A wall requires at least three grip probes, spacing at most 9 mm, a face normal dot no greater than −0.68 and grip-distance spread within 3.5 mm. Feet, headroom and both shoulder paths are tested. Wall motion uses 88% of species base speed and stops exactly on the lip for a pose before moving over it.
 
 For a hop over a lip, with endpoints $a,b$, lift $L$ and unit vertical $\hat z$,
 
@@ -356,7 +356,7 @@ All remaining calls returned an approach outside tolerance. The shipping rank ha
 
 #### Reproduce the benchmark on Ubuntu
 
-Build the game first to prepare the room. Save this code as `.build/nav-times.cpp`. It borrows the exact spawn coordinates from the regression fixture.
+Build the game first to prepare the room. Save this code as `Build/Ubuntu/nav-times.cpp`. It borrows the exact spawn coordinates from the regression fixture.
 
 ```cpp
 #define main unused_navigation_test_main
@@ -396,11 +396,11 @@ Run from the repository root. The two alternate sources are temporary copies. Co
 ```sh
 for weight in 13 10 0
 do
-    sed "s/cost+13\\*distance(n)/cost+$weight*distance(n)/" src/navigation.cpp > .build/variant.cpp
-    grep -F "cost+$weight*distance(n)" .build/variant.cpp || exit 1
+    sed "s/cost+13\\*distance(n)/cost+$weight*distance(n)/" src/navigation.cpp > Build/Ubuntu/variant.cpp
+    grep -F "cost+$weight*distance(n)" Build/Ubuntu/variant.cpp || exit 1
     g++ -std=c++17 -O3 -DNDEBUG -fno-math-errno -I. -Isrc \
-        .build/nav-times.cpp .build/variant.cpp -o .build/nav-times || exit 1
-    .build/nav-times
+        Build/Ubuntu/nav-times.cpp Build/Ubuntu/variant.cpp -o Build/Ubuntu/nav-times || exit 1
+    Build/Ubuntu/nav-times
 done
 ```
 
@@ -412,26 +412,25 @@ Each line prints close / partial / failed counts followed by median, p95, p99 an
 From the project root on Ubuntu, with the build dependencies in [the build guide](06-Build-TheGame-.md), run
 
 ```sh
-make -j4
-make check-fauna
-make check-navigation
-make check-pacing
-./tools/director_trace.sh 27 31 > .build/replayed.csv
-python3 -B tools/encounter_study.py --baseline docs/lab --current docs/lab39 --html .build/comparison.html
+cmake -S . -B Build/Ubuntu -DCMAKE_BUILD_TYPE=Release -DHR_FULL_TESTS=ON
+cmake --build Build/Ubuntu --parallel 4
+ctest --test-dir Build/Ubuntu --output-on-failure -R 'fauna|combat|nav|director|climb|pacing|deterministic|encounter'
+./tools/director_trace.sh 27 31 > Build/Ubuntu/replayed.csv
+python3 -B tools/encounter_study.py --baseline docs/lab --current docs/encounters --html Build/Ubuntu/comparison.html
 ```
 
 | Fixture | Evidence to inspect |
 |---|---|
-| [Fauna](../tests/fauna_test.cpp) | All species, cover and hearing, attack and escape, interrupts, expiry, day/night ordering, scent reuse, pack separation, patrol and travel. Some tests use the non-Survival dispatch path. |
-| [Grid](../tests/navigation_test.cpp) | 72 directed flights sampled at quarter-cell spacing, 42 floor pairs, threshold, inaccessible desk, overlapping destruction and repair. |
-| [Climbing](../tests/climb_test.cpp) | Ascending and descending, a real 27.4 cm face, clearance and collapse, destroyed landing, pitch and progression under coarse ticks. |
-| [Director](../tests/director_test.cpp) | Isolated report without detection on each tier, stationary silence, protected or cloaked movement, failure handoff, priority of evidence, withdrawal, recovery, overlay and reset. |
-| [Pacing](../tests/pacing_test.cpp) | Short cycle, combat attribution, multi-kill refresh, grace, safe nest refill, injured survivors, late scaling and no leakage into Exploration. |
-| [Analysis](../tests/encounter_study_test.py) | Reject malformed cohorts, unequal horizons, invalid telemetry and overwrites. Check inclusive thresholds, equal exposure and first-day matching. |
+| [Fauna](tests/fauna_test.cpp) | All species, cover and hearing, attack and escape, interrupts, expiry, day/night ordering, scent reuse, pack separation, patrol and travel. Some tests use the non-Survival dispatch path. |
+| [Grid](tests/navigation_test.cpp) | 72 directed flights sampled at quarter-cell spacing, 42 floor pairs, threshold, inaccessible desk, overlapping destruction and repair. |
+| [Climbing](tests/climb_test.cpp) | Ascending and descending, a real 27.4 cm face, clearance and collapse, destroyed landing, pitch and progression under coarse ticks. |
+| [Director](tests/director_test.cpp) | Isolated report without detection on each tier, stationary silence, protected or cloaked movement, failure handoff, priority of evidence, withdrawal, recovery, overlay and reset. |
+| [Pacing](tests/pacing_test.cpp) | Short cycle, combat attribution, multi-kill refresh, grace, safe nest refill, injured survivors, late scaling and no leakage into Exploration. |
+| [Analysis](tests/encounter_study_test.py) | Reject malformed cohorts, unequal horizons, invalid telemetry and overwrites. Check inclusive thresholds, equal exposure and first-day matching. |
 
-The full cross-room fixture begins behind solid cover at Medium seed 211, after protection. A single 1 mm step triggers one unsensed movement report. The player then stands still. The housefly and fruit fly visit nine destinations each and the mouse seven floor destinations. Each case must record a route, then local sight before a hunt or attack, then a hit within 45 s. Repeated sweeps are allowed. The [demo 3.9 report](Director.md) records 25 passes and a longest time of 29.63 s. That tests the whole chain under controlled conditions. A mobile player can escape indefinitely.
+The full cross-room fixture begins behind solid cover at Medium seed 211, after protection. A single 1 mm step triggers one unsensed movement report. The player then stands still. The housefly and fruit fly visit nine destinations each and the mouse seven floor destinations. Each case must record a route, then local sight before a hunt or attack, then a hit within 45 s. Repeated sweeps are allowed. The [Director report](docs/Director.md) records 25 passes and a longest time of 29.63 s. That tests the whole chain under controlled conditions. A mobile player can escape indefinitely.
 
-For a usage check, the [Medium archive](lab39/medium.csv) has 40,749 successful remote calls, 34,953 without current detection, 103,440 orders, 139,659 successful plan calls including approaches, 58,721 counted replans and 5,060 failed-assignment releases. The replan counter records stalls and generation invalidations. Some destination changes bypass it. Search occupied 80.1% of observed time and close contact 9.4%. Both clocks can run together for different animals. In [Hollow's newer first day](lab39/replays-3.9.csv), 529.342 seconds of radio search accompanied 69.950 seconds of sight, 121 Chase entries, 54 committed attacks and five hits. Compare against 520.967 seconds of search but only 0.758 seconds of sight on the old first day. Trace rows sample after the actor loop, while Director telemetry samples before it.
+For a usage check, the [Medium archive](docs/encounters/medium.csv) has 40,749 successful remote calls, 34,953 without current detection, 103,440 orders, 139,659 successful plan calls including approaches, 58,721 counted replans and 5,060 failed-assignment releases. The replan counter records stalls and generation invalidations. Some destination changes bypass it. Search occupied 80.1% of observed time and close contact 9.4%. Both clocks can run together for different animals. In [Hollow's newer first day](docs/encounters/replays-release.csv), 529.342 seconds of radio search accompanied 69.950 seconds of sight, 121 Chase entries, 54 committed attacks and five hits. Compare against 520.967 seconds of search but only 0.758 seconds of sight on the old first day. Trace rows sample after the actor loop, while Director telemetry samples before it.
 
 Three experiments could improve the next revision.
 

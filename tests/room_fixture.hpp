@@ -13,7 +13,7 @@ static Room loadRoom(){
     std::ifstream data("assets/room.d3",std::ios::binary);
     uint32_t header[4]{};
     data.read(reinterpret_cast<char*>(header),16);
-    check(header[0]==0x52483344&&header[1]==4838&&header[2]==3265813,"Invalid demo3 data");
+    check(header[0]==0x52483344&&header[1]==4838&&header[2]==3265813,"Invalid HouseRunner data");
     struct Chunk {uint32_t group,flags,verts,counts[6];};
     std::vector<Chunk> chunks(header[1]);
     data.read(reinterpret_cast<char*>(chunks.data()),chunks.size()*sizeof(Chunk));

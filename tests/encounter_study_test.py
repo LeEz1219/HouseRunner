@@ -73,7 +73,7 @@ class Study(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "cap"):
             study.pair(self.root, self.now, "Medium")
         write(self.current, [trial(i) for i in range(33)])
-        with self.assertRaisesRegex(ValueError, "missing demo3.9"):
+        with self.assertRaisesRegex(ValueError, "missing v0.1.0"):
             study.pair(self.root, self.now, "Medium")
 
     def test_invalid_telemetry(self):
@@ -106,10 +106,10 @@ class Study(unittest.TestCase):
 
     def test_all_capped_and_mixed_deaths(self):
         rows = [trial(i) for i in range(33)]
-        self.assertEqual(study.survival("Medium", "3.8", rows)[-4:], ("Not reached", "30.00", 33, 40))
+        self.assertEqual(study.survival("Medium", "Baseline", rows)[-4:], ("Not reached", "30.00", 33, 40))
         for r in rows[:22]:
             r.update(seconds=300, died=1)
-        self.assertEqual(study.survival("Medium", "3.8", rows)[-4:], ("0.50", "13.33", 11, 40))
+        self.assertEqual(study.survival("Medium", "Baseline", rows)[-4:], ("0.50", "13.33", 11, 40))
 
     def test_common_horizon_and_equal_exposure(self):
         old = [trial(i) for i in range(4)]
@@ -149,13 +149,13 @@ class Study(unittest.TestCase):
         write(self.current, new)
         cohorts = {"Medium": study.pair(self.root, self.now, "Medium")}
         self.assertEqual(study.first_day(self.now, cohorts), "")
-        for v, data in [(8, old), (9, new)]:
+        for v, data in [("baseline", old), ("release", new)]:
             for row in data:
                 row.update(limit_s=600, seconds=600)
-            write(self.now/f"first-day-3.{v}.csv", data)
+            write(self.now/f"first-day-{v}.csv", data)
         self.assertIn("One full day on Medium", study.first_day(self.now, cohorts))
         new[1]["hero"] = "Wrong hero"
-        write(self.now/"first-day-3.9.csv", new)
+        write(self.now/"first-day-release.csv", new)
         with self.assertRaises(ValueError):
             study.first_day(self.now, cohorts)
 
@@ -180,7 +180,7 @@ class Study(unittest.TestCase):
                 patch("sys.stderr"), patch("sys.stdout"):
             study.main()
         self.assertTrue(self.current.exists())
-        self.assertIn("<title>HouseRunner demo3.9", out.read_text())
+        self.assertIn("<title>HouseRunner v0.1.0", out.read_text())
 
 
 if __name__ == "__main__":

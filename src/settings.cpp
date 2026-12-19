@@ -57,7 +57,7 @@ bool valid(const Settings& s){
 }
 
 #ifdef _WIN32
-// %APPDATA%\houserunner\demo3.conf, kept as UTF-8 for the narrow-string API
+// The profile path under %APPDATA%, kept as UTF-8 for the narrow-string API
 // and converted back to UTF-16 at each Win32 call.
 std::wstring wide(const std::string& s){
  int n=MultiByteToWideChar(CP_UTF8,0,s.c_str(),-1,nullptr,0);

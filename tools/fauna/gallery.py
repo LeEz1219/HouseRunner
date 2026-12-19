@@ -27,7 +27,8 @@ scale=240.
 scene.render.resolution_x=W
 scene.render.resolution_y=H
 scene.render.resolution_percentage=50 if preview else 100
-scene.render.image_settings.file_format='PNG'
+scene.render.image_settings.file_format='JPEG' if out.suffix.lower() in ('.jpg','.jpeg') else 'PNG'
+scene.render.image_settings.quality=96
 scene.render.image_settings.color_mode='RGB'
 scene.render.filepath=str(out)
 scene.world=bpy.data.worlds.new('Cool studio')
@@ -129,7 +130,7 @@ rect(94,57,11,128,accent,10.5)
 label('HOUSERUNNER',137,104,66,accent,barlow,spacing=1.035)
 label('Apartment wildlife',133,185,101,paper)
 label('MODEL REFERENCE',W-96,114,40,accent,bold,'RIGHT',1.14)
-label('40 adversaries    /    Demo 3.4',W-96,175,44,paper,regular,'RIGHT')
+label('40 adversaries    /    v0.1.0',W-96,175,44,paper,regular,'RIGHT')
 for j in range(7):rect(84,246+(j+1)*423,2790,1.4,rule)
 for j in range(4):rect(84+(j+1)*558,280,1.5,3321,rule)
 for i,root in enumerate(roots):

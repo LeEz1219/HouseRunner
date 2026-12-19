@@ -1,6 +1,6 @@
 # Interface and menus
 
-[Source guide](../01-Source-Code-Deep-Dive.md) · [All systems](README.md)
+[Source guide](../../01-Source-Code-Deep-Dive.md) · [All systems](README.md)
 
 [ui.cpp](#uicpp) · [title_accent.hpp](#title_accenthpp) · [title.cpp](#titlecpp) · [panel.cpp](#panelcpp) · [selection.cpp](#selectioncpp) · [guide.cpp](#guidecpp) · [instruments.hpp](#instrumentshpp) · [vitals.cpp](#vitalscpp) · [attack_hints.hpp](#attack_hintshpp) · [skill_icons.hpp](#skill_iconshpp)
 
