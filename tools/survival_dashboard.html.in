@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HouseRunner · Survival study · demo3.8</title>
+<style>
+:root{color-scheme:dark;--ink:#edf5f8;--muted:#a5bcca;--edge:#2c414f;--bg:#09131c;--a:#4ce6d1}
+*{box-sizing:border-box}body{margin:auto;max-width:1120px;padding:38px 36px 72px;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid var(--edge);padding-bottom:18px}
+mark{background:transparent;color:var(--a)}
+header b{letter-spacing:.16em;font-weight:850}header span,small{color:var(--muted);font:600 12px/1.4 ui-monospace,monospace;letter-spacing:.08em}
+h1{font-size:clamp(34px,5vw,64px);line-height:1.05;letter-spacing:-.052em;margin:36px 0 10px}
+h2{font-size:25px;line-height:1.3;letter-spacing:-.025em;margin:35px 0 8px}
+p{color:var(--muted);margin:8px 0 18px;max-width:86ch}
+b,strong{color:var(--ink)}.lede{font-size:18px}
+.panel{background:#101f2b;border:1px solid var(--edge);border-radius:14px;padding:20px 24px}
+.controls,.marks{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
+button{border:1px solid #48606e;color:var(--ink);font:inherit;font-size:14px;padding:6px 15px;background:transparent;border-radius:50px;cursor:pointer}
+button[aria-pressed=true]{background:var(--a);color:var(--bg);border-color:transparent;font-weight:650}
+svg{width:100%;display:block;overflow:visible;touch-action:pan-y;cursor:crosshair}
+input{accent-color:var(--a);display:block;width:100%;margin:10px 0 18px;cursor:pointer}
+.marks{border-top:1px solid var(--edge);padding-top:13px}
+.marks span{font-size:14px;font-weight:650}
+.marks b{font-size:23px;padding-left:8px}
+.wrap{overflow:auto;margin-bottom:20px}
+table{width:100%;border-collapse:collapse;font-size:15px;text-align:right;white-space:nowrap}
+th,td{padding:11px 14px;border-bottom:1px solid var(--edge)}
+th{font-size:13px;color:var(--muted);font-weight:500}
+td:first-child,th:first-child{text-align:left;padding-left:4px}td:first-child{font-weight:650}
+td strong{color:var(--a)}tr:hover{background:#122330}
+footer{border-top:1px solid var(--edge);margin-top:32px;padding-top:18px;font-size:14px}
+@media(max-width:620px){body{padding:20px 16px}header{font-size:13px}header span{font-size:10px;text-align:right}.panel{padding:14px}.marks{display:grid;grid-template-columns:auto auto}.marks span{font-size:13px}.marks b{font-size:18px}td,th{padding:9px}h2{font-size:21px}}
+@media print{body{background:white;color:#122031;font-size:10pt;padding:0;--edge:#c2ccd0;--ink:#142137;--muted:#3b5661;--a:#087764}.panel{background:#101f2b;print-color-adjust:exact;--ink:white;--a:#4ce6d1}input,button{display:none}table{font-size:9pt}th,td{padding:6px;font-size:9pt}.panel,.wrap{break-inside:avoid}h2{break-after:avoid}}
+</style>
+<noscript><style>button,#chart,#when,#readout,.interactive{display:none}.panel svg{cursor:default}</style></noscript>
+</head>
+<body>
+<header><b>HOUSE<mark>RUNNER</mark></b><span>APARTMENT 01 &nbsp; / &nbsp; DEMO 3.8</span></header>
+<main>
+<h1>Who survives the night?</h1>
+<p class="lede">Each difficulty faced the same 33 heroes on three fresh seeds per hero. The chart follows 297 automated runs from the coffee table, with traits enabled and the standard 10-minute cycle.</p>
+<div class="panel">
+ <div class="controls"><b>Players still alive</b><div>
+ <button type="button" data-days="1">First day</button>
+ <button type="button" data-days="3" aria-pressed="true">3 days</button>
+ <button type="button" data-days="10">10 days</button>
+ </div></div>
+ <noscript>@@static@@</noscript>
+ <svg id="chart" role="img" aria-label="Step curves of surviving players on Easy, Medium and Hard. Use the time slider for exact values."></svg>
+ <input id="when" type="range" min="0" max="1800" step="1" value="600" aria-label="Inspect survival at elapsed seconds">
+ <div class="marks" id="readout" aria-live="polite"></div>
+</div>
+<p><span class="interactive">Move the slider or point at the chart to inspect a moment.</span> The shaded bands mark nighttime. Lines stop at the testing limits of 30, 40 and 100 minutes for Hard, Medium and Easy. A surviving run at its limit counts as right-censored. A dash in a median column means the group did not reach 50% mortality before the cutoff.</p>
+<h2>Difficulty targets</h2>
+<p>A day includes five minutes of fading daylight, three minutes in Theater and two minutes of night vision. The targets refer to this preset. The median is the first point where estimated survival reaches 50% or less.</p>
+@@summary@@
+<p>All three median estimates are within target. The opening was more forgiving than planned on Easy and Medium. On Easy, 40 runs were still alive at the 100-minute cutoff, leaving the upper bound of the median uncertain.</p>
+<h2>What changed on Medium</h2>
+<p>In a separate comparison using the same hero and world seed for each pair, <b>33 of 33</b> runs lasted 30 minutes in demo3.7. In demo3.8, <b>@@newcount@@ of 33</b> reached that cutoff. Median survival in the new build was <b>@@newmedian@@ minutes</b>. The older build’s median remained beyond observation.</p>
+<p>Monster groups investigate long quiet spells, search more often at night and refill empty roster slots from distant nests. The opening gives players time to move. Healing comes from kills on Easy and Medium, class traits and dawn. One shared pool limits trait healing to 35 HP per day.</p>
+<h2>Damage by lighting phase</h2>
+<p>Each value in the first three columns is HP lost per minute spent in that phase, before healing. This includes partial cycles. Later phases contain only players who reached them, which can affect comparisons.</p>
+@@pressure@@
+<p>Hard showed the smallest separation between daytime and nighttime damage. Compare first-night encounters with the same hero before increasing overall bite damage.</p>
+<h2>How the classes compare</h2>
+<p>The table shows mean days alive through the first three days. A common cutoff keeps comparisons fair across difficulty levels. Each class has only four or five heroes, so use this as a guide for human playtesting.</p>
+@@classes@@
+<p>On Medium, eight of twelve Ghost runs and nine of twelve War Marine runs lasted 40 minutes. All twelve Robot runs ended earlier. Several Ghost runs avoided close threats for an entire cycle. Test enclosed hiding places and repeated shield use with people before making class-wide damage changes.</p>
+<h2>Does player behavior matter?</h2>
+<p>Each Medium policy used the same 33 hero and seed pairs. The ordinary row uses the matching third of the main sample. Expert and exploit test faster response and more aggressive escapes. These labels describe input scripts.</p>
+@@profiles@@
+<p>The largest practical difference is in the first few fights. In the matched ordinary sample, disabling class input reduced first-dawn survival from 27 of 33 to 13 of 33. Show new players how to use the middle mouse button and spend a kill refresh before testing Medium.</p>
+<p>A separate Medium check used 90 seconds of Day, 30 seconds of Afternoon and 60 seconds of Night. <b>@@customdawn@@</b> of its 33 runs survived to the first dawn. Custom clocks change the number of attacks and recovery opportunities within each day.</p>
+</main>
+<footer><small>METHOD &nbsp; / &nbsp; 120 HZ SIMULATION</small>
+<p>The simulation uses the real room, movement, abilities, destructible cover, scares and enemy AI. Kaplan–Meier estimates account for trial limits. Approximate 95% bounds use binomial order statistics for medians and Wilson intervals for dawn rates, assuming independent trials within each tier. The same heroes and seeds recur across tiers. Results describe this bot and starting location. Human playtesting is still needed. Raw CSVs and reproduction commands ship in the game under docs/lab and docs/Survival.md.</p></footer>
+<script>
+'use strict';
+const curves=@@series@@;
+const colors=['#4ce6d1','#ffc766','#ff857b'];
+const chart=document.querySelector('#chart'),slider=document.querySelector('#when');
+const fmt=t=>Math.floor(t/60)+':'+String(t%60).padStart(2,'0');
+let left,range;
+function inspect(){
+ const t=Number(slider.value),x=left+range*t/slider.max;
+ const guide=document.querySelector('#guide');
+ guide.setAttribute('x1',x);
+ guide.setAttribute('x2',x);
+ const values=curves.map((c,i)=>{
+  let j=0;
+  while(j+1<c.x.length && c.x[j+1]<=t)j++;
+  const val=t>c.cap?'—':(100*c.y[j]).toFixed(1)+'%';
+  return '<span style="color:'+colors[i]+'">'+c.label+'<b>'+val+'</b></span>';
+ });
+ document.querySelector('#readout').innerHTML='<span style="color:#c6d6e0">Elapsed<b>'+fmt(t)+'</b></span>'+values.join('');
+ slider.setAttribute('aria-valuetext',Math.floor(t/60)+' minutes '+(t%60)+' seconds');
+}
+function plot(){
+ const w=chart.clientWidth, h=w<520?210:288, top=21,base=h-33,days=slider.max/600;
+ left=w<520?39:53;
+ range=w-left-16;
+ chart.setAttribute('viewBox','0 0 '+w+' '+h);
+ const X=t=>left+range*t/Number(slider.max),Y=p=>base-(base-top)*p;
+ let s='';
+ for(let i=0;i<days;i++){
+  s+='<rect x="'+X(i*600+480)+'" y="'+top+'" width="'+range/(days*5)+'" height="'+(base-top)+'" fill="#21354b"/>';
+ }
+ for(let p=0;p<=1;p+=.25){
+  s+='<path d="M'+left+' '+Y(p)+'h'+range+'" stroke="#3f5667" '+(p===.5?'stroke-dasharray="6 4"':'')+'/>';
+  s+='<text x="'+(left-7)+'" y="'+(Y(p)+4)+'" font-size="'+(w<520?10:12)+'" text-anchor="end" fill="#bfd0dc">'+p*100+'%</text>';
+ }
+ const n=days===1?5:days===3?(w<520?3:6):(w<650?5:10);
+ for(let i=0;i<=n;i++){
+  const t=i*slider.max/n;
+  s+='<text x="'+X(t)+'" y="'+(h-10)+'" font-size="11" text-anchor="middle" fill="#bfd0dc">'+(t/60)+'m</text>';
+ }
+ curves.forEach((c,i)=>{
+  let d='M'+left+' '+Y(1);
+  for(let j=1;j<c.x.length&&c.x[j]<=slider.max;j++)d+='H'+X(c.x[j])+'V'+Y(c.y[j]);
+  d+='H'+X(Math.min(slider.max,c.cap));
+  s+='<path d="'+d+'" stroke="'+colors[i]+'" stroke-width="2.4" stroke-linejoin="round" fill="none"/>';
+ });
+ chart.innerHTML=s+'<line id="guide" y1="'+top+'" y2="'+base+'" stroke="#edf5f8" stroke-dasharray="3 3"/>';
+ inspect();
+}
+const buttons=document.querySelectorAll('[data-days]');
+buttons.forEach(b=>b.onclick=()=>{
+ buttons.forEach(a=>a.setAttribute('aria-pressed',String(a===b)));
+ slider.max=Number(b.dataset.days)*600;
+ plot();
+});
+function hover(e){
+ const p=(e.clientX-chart.getBoundingClientRect().left-left)/range;
+ slider.value=Math.round(slider.max*Math.min(1,Math.max(p,0)));
+ inspect();
+}
+chart.addEventListener('pointermove',hover);
+chart.addEventListener('pointerdown',hover);
+slider.addEventListener('input',inspect);
+window.addEventListener('resize',plot);
+plot();
+</script>
+</body></html>

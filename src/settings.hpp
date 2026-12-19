@@ -1,0 +1,35 @@
+#pragma once
+#include "clock.hpp"
+#include <string>
+
+enum Action {
+ Forward, Left, Back, Right, Sprint, Jump, Grip, Primary, Secondary, Respawn, Repair,
+ TravelMap, Characters, Light1, Light2, Light3, ToggleHUD, Fullscreen, ToggleFPS,
+ CycleQuality, ToggleSound, ToggleVSync, ToggleBlur, OpenConsole, PauseMenu, QuitGame, Hover, Ultimate, ClassTrait,
+ ActionCount
+};
+
+const char* actionName(int action);
+std::string keyName(int code);
+
+struct Settings {
+ // SDL keyboard scancodes or 512 + SDL mouse button ID.
+ int keys[ActionCount];
+ static constexpr int baseSensitivity=50, baseMusic=40;
+ int sensitivity=baseSensitivity, music=baseMusic;  // hundredths of the original speed, percent
+ int sfx=100,scares=100;
+ int& slider(int i){return i==0?sensitivity:i==1?music:i==2?sfx:scares;}
+ int slider(int i)const{return i==0?sensitivity:i==1?music:i==2?sfx:scares;}
+ int gpu=0;
+ bool greenNVG=false;
+ CycleSettings cycle;
+ int records[3]{}; // best whole seconds by Survival difficulty on the standard cycle
+ int model=0,size=100,hitbox=100,width=1280,height=720,quality=1;
+ bool fullscreen=false,vsync=true,mute=false,blur=true,stats=false;
+ Settings();
+ bool load();
+ bool save() const;
+ void defaults();  // Reset bindings only.
+ int assign(int action,int code); // -2 reserved/invalid, -1 success, otherwise swapped action
+ int action(int code) const;      // -1 for unassigned codes and fixed aliases
+};

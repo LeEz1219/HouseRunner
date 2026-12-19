@@ -1,0 +1,14 @@
+/HouseRunner
+/HouseRunner.tmp
+/demo3
+/.build*/
+/build*/
+/dist/
+/assets/room.d3
+/assets/room.d3.tmp*
+*.exe
+*.blend[0-9]
+__pycache__/
+*.pyc
+*.ppm
+.DS_Store

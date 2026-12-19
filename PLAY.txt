@@ -1,0 +1,23 @@
+HouseRunnerV0.1.0
+
+Extract the whole ZIP first. On Ubuntu run ./HouseRunner (SDL2 and OpenGL
+required). On Windows double-click HouseRunner.exe. On Apple silicon open
+HouseRunner.app. Keep the files together. The Windows game has no publisher
+signature and the Mac app has a local ad hoc signature without notarization.
+If your system blocks a download, see the source build guide below.
+
+Both modes have sudden close-ups, lighting changes and loud sound effects.
+Controls & audio lets you turn the Jump scares volume down before playing.
+The visual effects remain active.
+
+At the title use Left/Right to switch heroes. Select Exploration with
+Up/Down and Enter. Move with WASD, look with the mouse, jump with Space.
+Tap Space and hold the second press to climb in flight. Hold Left Ctrl
+to hover. Use the mouse buttons to attack, X for an ultimate, and the
+middle button for a class trait. Rebind it if your mouse lacks a wheel.
+Press C for the roster, M for the map, Esc to pause.
+
+Guides and help
+https://github.com/LeEz1219/HouseRunner/wiki
+https://github.com/LeEz1219/HouseRunner/blob/main/docs/06-Build-TheGame-.md
+https://github.com/LeEz1219/HouseRunner/issues
