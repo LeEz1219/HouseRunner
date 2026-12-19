@@ -13,7 +13,7 @@ HouseRunnerV0.1.0 is the first versioned HouseRunner distribution. The executabl
 
 ## Evidence and scope
 
-The three player ZIPs came from the [native build](https://github.com/LeEz1219/HouseRunner/actions/runs/50418102721) of [2d716f3](https://github.com/LeEz1219/HouseRunner/commit/2d716f3). That workflow was stopped after packaging during the long Mac graphics suite. The [separate Windows and Mac package checks](https://github.com/LeEz1219/HouseRunner/actions/runs/50419055665) passed on the actual downloads. The [CMake guide](06-Build-TheGame-.md) applies to the current source tree. The already published player ZIPs are unchanged.
+The three player ZIPs came from the [native build](https://github.com/LeEz1219/HouseRunner/actions/runs/50418102721) of [2d716f3](https://github.com/LeEz1219/HouseRunner/commit/2d716f3). That workflow was stopped after packaging during the long Mac graphics suite. The [separate Windows and Mac package checks](https://github.com/LeEz1219/HouseRunner/actions/runs/50419055665) passed on the actual downloads. The original player ZIPs are unchanged. Their help files point to an older folder layout. Use the [CMake guide](06-Build-TheGame-.md) with the [current source ZIP](https://github.com/LeEz1219/HouseRunner/archive/refs/heads/main.zip).
 
 Each player ZIP passed an integrity check. The runtime files match the source assets, with the apartment expanded and text licenses using the repository's line endings. A clean source ZIP in a folder containing spaces was also built, started and tested on Ubuntu.
 
