@@ -1,0 +1,83 @@
+name: Check packaged games
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: Numeric run ID of a main-branch platform build
+        required: true
+        type: string
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Accept only the repository's own main-branch builds
+        env:
+          RUN_ID: ${{ inputs.run_id }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [[ $RUN_ID =~ ^[0-9]+$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID" | jq -e --arg repo "$GITHUB_REPOSITORY" '
+            .head_repository.full_name == $repo and .head_branch == "main" and
+            (.event == "push" or .event == "workflow_dispatch") and
+            .path == ".github/workflows/platforms.yml"'
+  windows:
+    needs: verify
+    runs-on: windows-2025
+    timeout-minutes: 15
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: Windows-x64
+          run-id: ${{ inputs.run_id }}
+          github-token: ${{ github.token }}
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          install: unzip mingw-w64-ucrt-x86_64-mesa
+      - name: Run the extracted EXE with software OpenGL on the Windows worker
+        shell: msys2 {0}
+        run: |
+          set -eu
+          sha256sum *.zip
+          unzip -q *.zip
+          cd HouseRunner*-Windows-x64/
+          # These test-only driver files are never added to the distribution ZIP.
+          cp /ucrt64/bin/{opengl32,libgallium_wgl}.dll .
+          export GALLIUM_DRIVER=llvmpipe
+          ./HouseRunner.exe --test --size 640x360
+  apple:
+    needs: verify
+    runs-on: macos-15
+    timeout-minutes: 8
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: macOS-arm64
+          run-id: ${{ inputs.run_id }}
+          github-token: ${{ github.token }}
+      - name: Open the signed app and read back a gameplay frame
+        run: |
+          shasum -a 256 *.zip
+          unzip -q *.zip
+          cd HouseRunner*-macOS-arm64/
+          codesign --verify --strict HouseRunner.app
+          python3 - <<'PY'
+          import subprocess
+          from pathlib import Path
+          exe = 'HouseRunner.app/Contents/MacOS/HouseRunner'
+          out = Path.cwd() / 'room.ppm'
+          subprocess.run([exe, '--play', '--quality', 'performance', '--size', '640x360',
+                          '--capture', str(out)], check=True, timeout=210)
+          data = out.read_bytes()
+          assert data.startswith(b'P6\n640 360\n255\n')
+          assert len(set(data[-640*360*3:])) > 32
+          PY
+          sips -s format png room.ppm --out ../room.png
+      - uses: actions/upload-artifact@v7
+        with:
+          name: macOS-frame
+          path: room.png

@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths-ignore: ['docs/**', '*.md']
+    paths-ignore: ['docs/**', '*.md', '.github/workflows/wiki.yml', '.github/workflows/inspect-packages.yml', 'tools/*wiki*.py']
   pull_request:
 permissions:
   contents: read
