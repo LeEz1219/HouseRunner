@@ -1,6 +1,11 @@
 name: Build and test HouseRunner
 on:
   workflow_dispatch:
+    inputs:
+      extended_mac:
+        description: Also run the long graphical integration suite on macOS
+        type: boolean
+        default: false
   push:
     branches: [main]
     paths-ignore: ['docs/**', '*.md', '.github/workflows/wiki.yml', '.github/workflows/inspect-packages.yml', 'tools/*wiki*.py']
@@ -46,7 +51,7 @@ jobs:
         with:
           msystem: UCRT64
           update: true
-          install: make mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-python
+          install: make mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-python mingw-w64-ucrt-x86_64-mesa
       - run: |
           set -eu
           make -f windows.mk -j4
@@ -54,6 +59,9 @@ jobs:
           ./HouseRunner.exe --balance medium --runs 2 --minutes 1 > smoke.csv
           python -c "import csv; assert len(list(csv.DictReader(open('smoke.csv')))) == 2"
           python tools/package_game.py Windows-x64
+          # Use software GL for this VM after packaging the standalone EXE.
+          cp /ucrt64/bin/{opengl32,libgallium_wgl}.dll .
+          GALLIUM_DRIVER=llvmpipe ./HouseRunner.exe --test --size 640x360
       - uses: actions/upload-artifact@v7
         with:
           name: Windows-x64
@@ -62,7 +70,7 @@ jobs:
           if-no-files-found: error
   apple:
     runs-on: macos-15
-    timeout-minutes: 35
+    timeout-minutes: 310
     steps:
       - uses: actions/checkout@v6
         with:
@@ -80,9 +88,30 @@ jobs:
           path: dist/*.zip
           compression-level: 0
           if-no-files-found: error
+      - name: Exercise clock, movement and route planning on ARM64
+        run: |
+          clang++ -O2 -std=c++17 tests/session_test.cpp -o build-mac/session
+          clang++ -O2 -std=c++17 tests/motion_test.cpp src/motion.cpp -o build-mac/motion
+          clang++ -O2 -std=c++17 tests/navigation_test.cpp src/navigation.cpp -o build-mac/navigation
+          build-mac/session
+          build-mac/motion
+          build-mac/navigation
       - name: Test extracted app and hidden OpenGL window
         run: |
           unzip -q dist/*.zip -d build-check
           app=build-check/HouseRunnerV0.1.0-macOS-arm64/HouseRunner.app
           codesign --verify --strict "$app"
-          "$app/Contents/MacOS/HouseRunner" --test --size 640x360
+          # The hosted VM uses Apple Software Renderer. Read back the sixth
+          # live gameplay frame and verify its dimensions and pixel variation.
+          "$app/Contents/MacOS/HouseRunner" --play --quality performance --size 640x360 --capture "$PWD/build-check/frame.ppm"
+          python3 - <<'PYTHON'
+          from pathlib import Path
+          data = Path("build-check/frame.ppm").read_bytes()
+          header = b"P6\n640 360\n255\n"
+          assert data.startswith(header) and len(data) == len(header) + 640*360*3
+          assert len(set(data[len(header):])) > 32
+          PYTHON
+      - name: Extended graphical integration
+        if: inputs.extended_mac
+        timeout-minutes: 285
+        run: build-check/HouseRunnerV0.1.0-macOS-arm64/HouseRunner.app/Contents/MacOS/HouseRunner --test --size 640x360
