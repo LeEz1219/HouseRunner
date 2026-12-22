@@ -1,8 +1,10 @@
-# HouseRunnerV0.1.0 · Balancing methods
+# HouseRunnerV0.2.0 · Balancing methods
 
 [Game AI](04-GameAI-Deep-Dive.md) · [Run data](docs/encounters/) · [Survival tables](docs/encounters/validation.md) · [Build and test](06-Build-TheGame-.md)
 
 [Damage](#damage-breakpoints-and-the-first-input) · [Progression](#incoming-damage-recovery-and-daily-progression) · [Calibration](#isolated-calibration) · [Player model](#simulated-player) · [Statistics](#5-statistical-methods) · [Reproduction](#6-reproduce-and-audit-the-results) · [Future studies](#7-proposed-next-study)
+
+**Scope of the data.** The comparisons below use the archived baseline and v0.1.0 runs. Changes to pursuit, cover and spawn locations in v0.2.0 can change seeded outcomes. Keep new measurements in a separate directory and record the commit and settings before comparing them with these tables.
 
 ## What changed, and how much?
 

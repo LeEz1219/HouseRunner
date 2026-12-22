@@ -1,12 +1,14 @@
-# HouseRunner v0.1.0 • Survival
+# HouseRunner v0.2.0 • Survival
 
-[Director rules](Director.md) · [Current study](Director-study.html) · [Raw trials](encounters) · [How to set the clock](../02-Game-Guide.md#choose-the-clock-before-the-difficulty)
+[Director rules](Director.md) · [v0.1.0 study](Director-study.html) · [Raw trials](encounters) · [How to set the clock](../02-Game-Guide.md#choose-the-clock-before-the-difficulty)
 
 ## Setting a run
 
 Select **Survival** from the title screen, or open **Controls & audio** and choose **Survival settings** with F6. Each phase takes a value from 30 seconds to 20 minutes in half-minute steps. All three durations are saved. A cycle can last 90 seconds to an hour. The setup panel previews the total and the share of time spent in each phase. Press F1 on this screen to restore the familiar 5/3/2 minute preset.
 
 A new run copies the current settings. The clock and wildlife pause together and retry uses the same durations. The HUD countdown and ring describe the current phase. The defeat screen shows complete cycles plus elapsed time since the last dawn. Only the original preset competes for the existing per-difficulty personal bests. A longer night can make a ten-minute cycle much harder even if the total is unchanged.
+
+Keep normal speed and 100% body and hitbox for a personal best. Actions between movement steps also count. Above the roof, a warning shows how long you can stay where flyers cannot follow. Ten cumulative seconds there end eligibility. The countdown remains visible in flight. A failed write shows **BEST NOT SAVED** and retries every two seconds outside active play. The game keeps the better score per tier when a profile becomes available again.
 
 | During Day | During Night |
 | --- | --- |
@@ -40,7 +42,7 @@ The first daylight gives up to 30 seconds of protection, capped at 30% of Day. B
 
 These are starting values against species baselines. Day and Afternoon use smaller groups. Search timers vary by up to 6% and yield to active chases and intense encounters. Long gaps without close contact trigger an investigation of an approximate area. A wall still blocks direct sight and attacks. When a hunter commits to a strike, it aims a short distance ahead using the last observed velocity. A reversal can still evade it. Night increases chase and search speed by a further 18%.
 
-Fallen species can return at their own nests beyond 48 cm and outside the view or behind cover, up to two per requested searcher on a scheduled sweep. Living enemies keep their positions. This restores pressure after early clears while preserving the player’s ability to escape. Idle searchers get a coarse area to investigate, with spread and flanking based on the trail.
+Fallen species can return at their nests after the game checks the final position on surviving supports. It must be at least 48 cm away and outside the view or behind cover, up to two per requested searcher on a scheduled sweep. Living enemies keep their positions. This restores pressure after early clears while preserving the player’s ability to escape. Idle searchers get a coarse area to investigate, with spread and flanking based on the trail.
 
 Each completed cycle adds eight percentage points to the starting damage multiplier’s growth factor and one to the speed factor. The factors stop at 2.5× and 1.15×. Each strike deals at most 42 damage. Search intervals shorten by 5% of their initial duration per day down to 48%, night groups grow every two dawns to seven, and recruitment caps at 95%. Monster maximum HP increases 5% every third dawn, up to 32 increases. Short days bring those increases sooner in real time.
 

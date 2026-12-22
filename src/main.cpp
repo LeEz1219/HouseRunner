@@ -47,7 +47,7 @@ struct Options : Settings {
     require(bool(in>>n)&&in.eof(),"Expected a number for "+arg+", got "+s);return n;
    };
    if(arg=="--help"){
-    puts("HouseRunnerV0.1.0  |  HouseRunner [options]\n"
+    puts("HouseRunnerV" HR_VERSION "  |  HouseRunner [options]\n"
          " --quality performance|balanced|high    --size 1280x720\n"
          " --fullscreen   --windowed   --no-vsync   --mute   --stats   --director   --no-hud\n"
          " --travel 1..9   --light 1..3   --benchmark FRAMES   --prepass (experimental depth pre-pass)\n"
@@ -153,14 +153,14 @@ struct Platform {
 #endif
   SDL_GL_SetAttribute(21,1);
   SDL_GL_SetAttribute(5,1);SDL_GL_SetAttribute(6,24);
-  win=SDL_CreateWindow("HouseRunnerV0.1.0",0x2fff0000,0x2fff0000,o.width,o.height,2|(o.hidden?8:0x2024)|(o.fullscreen&&!o.hidden?0x1001:0));
+  win=SDL_CreateWindow("HouseRunnerV" HR_VERSION,0x2fff0000,0x2fff0000,o.width,o.height,2|(o.hidden?8:0x2024)|(o.fullscreen&&!o.hidden?0x1001:0));
   if(!win)throw std::runtime_error(string("SDL window creation failed. ")+SDL_GetError());
   context=SDL_GL_CreateContext(win);
   if(!context)throw std::runtime_error(string("OpenGL 3.3 core required. ")+SDL_GetError());
   SDL_GL_SetSwapInterval(o.vsync?1:0);
   string card=reinterpret_cast<const char*>(glGetString(0x1f01));
   string vendor=reinterpret_cast<const char*>(glGetString(0x1f00));
-  printf("HouseRunnerV0.1.0  |  %s  |  OpenGL %s\n",card.c_str(),glGetString(0x1f02));fflush(stdout);
+  printf("HouseRunnerV" HR_VERSION "  |  %s  |  OpenGL %s\n",card.c_str(),glGetString(0x1f02));fflush(stdout);
   if(!deviceChoice.matches(vendor,card)){
    const string request=deviceChoice.requestedNvidia()?"NVIDIA":"Intel";
    throw DisplayError(request+" requested but OpenGL selected "+card+". Check the graphics driver or select System default.");
@@ -296,7 +296,8 @@ static bool run(const Options& o,const GpuChoice& deviceChoice){
    if(!suspended&&platform.device)SDL_PauseAudioDevice(platform.device,1);
    suspended=true;
    if(g.page==Play)g.change(Pause);
-   if(g.unsaved)g.flushSettings();
+   // Write at once, then back off if the profile is unavailable.
+   g.settleSettings(g.saveFailed?.08f:g.saveQuiet);
    SDL_Delay(80);then=now();continue;
   }
   double current=now();float actual=float(current-then);then=current;
@@ -343,7 +344,7 @@ static bool run(const Options& o,const GpuChoice& deviceChoice){
   }
   frame++;
  }
- if(g.unsaved)g.flushSettings();
+ if(g.unsaved&&!g.flushSettings())fprintf(stderr,"Could not save preferences or personal bests.\n");
  return g.restart;
 }
 

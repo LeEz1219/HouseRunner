@@ -374,11 +374,18 @@ void UI::meters(Game& g,float x,float y){
   text(value,48,145,16,aqua);
   d.label("Release "+g.key(Jump)+" to drop",313,145,14,136,pale,1,2);
   d.label((g.m.hovering?"Release "+g.key(Hover)+" to climb":"Hold "+g.key(Hover)+" to hover"),48,168,15,248,paper);
- }else if(g.noticeTime>0){
-  float span=std::min(392.f,length(g.note,15,1));
-  d.plate(33,122,65+span,151,8,0xdf22180e,0xeb16110b);
-  d.label(g.note,49,142,15,392,paper);
- }else if(g.age<7&&!g.danger&&g.mode!=2){
+ }
+ // Keep the ranking warning visible through flight, landing and pauses.
+ // The countdown follows simulation time, independent of transient hints.
+ const bool stranded=run.ranked&&run.stranded;
+ if(stranded||g.noticeTime>0){
+  const int left=(outsideTicks-run.outside+tickRate-1)/tickRate;
+  const string& message=stranded?"No hunter can follow here. Unranked in "+std::to_string(left)+" s":g.note;
+  const float top=g.m.flying?189.f:122.f;
+  float span=std::min(392.f,length(message,15,1));
+  d.plate(33,top,65+span,top+29,8,0xdf22180e,0xeb16110b);
+  d.label(message,49,top+20,15,392,stranded?amber:paper);
+ }else if(!g.m.flying&&g.age<7&&!g.danger&&g.mode!=2){
   d.plate(w-168,h-90,w-32,h-59,7);
   d.key("Esc",w-143,h-75,paper);
   text("SETTINGS",w-115,h-70,14,paper);

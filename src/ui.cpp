@@ -180,7 +180,7 @@ void UI::draw(Game& g,int width,int height){
  if(g.page==Map){
   float l=x-520,t=y-258;
   rect(0,0,w,h,0x970a0c0e);rect(l-32,t-32,1104,580,0xf81c1915);
-  rect(l,t,36,4,accent);text("HOUSE RUNNER    /    V0.1.0",l+50,t+7,14,accent);
+  rect(l,t,36,4,accent);text("HOUSE RUNNER    /    V" HR_VERSION,l+50,t+7,14,accent);
   text("APARTMENT MAP",l,t+68,58,white,2);
   text(g.run.survival?"Survival     /     Esc   Return":"1 - 9   Travel     /     Esc   Return",l+1040,t+62,17,soft,1,2);
   rect(l,t+88,1040,1,0x566d7a82);
@@ -219,7 +219,7 @@ void UI::draw(Game& g,int width,int height){
   }else{
    rect(x-540,y-284,42,4,accent);
    text("APARTMENT    /    "+upper(zone(m.pose.center)),x-482,y-276,16,white);
-   text("V0.1.0    /    OPENGL",x+540,y-276,15,soft,1,2);
+   text("V" HR_VERSION "    /    OPENGL",x+540,y-276,15,soft,1,2);
   }
   if(g.page==Cast)selectHero(g,x,y);
   else panel(g,x,y);
@@ -243,6 +243,8 @@ void UI::draw(Game& g,int width,int height){
   float a=length(buf,15,1);rect(x-a/2-12,12,a+24,31,0xd3111010);text(buf,x,33,15,mint,1,1);
  }
  if(v.empty())return;
+ // Not every page has a 3D pass that follows window size changes.
+ glViewport(0,0,width,height);
  prog.use();prog.set("size",w,h);prog.bind("font",font,0);prog.bind("plan",plan,1);prog.bind("portrait",g.r.gallery.tex[0],2);
  prog.bind("apartment",g.r.backdrop.tex[0],3);prog.set("time",g.previewAge);
  glBindVertexArray(array);glBindBuffer(Array,stream);glBufferData(Array,v.size()*sizeof(Point),v.data(),Stream);

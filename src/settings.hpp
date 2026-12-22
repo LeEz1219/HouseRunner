@@ -12,7 +12,7 @@ enum Action {
 const char* actionName(int action);
 std::string keyName(int code);
 
-struct Settings {
+struct ProfileValues {
  // SDL keyboard scancodes or 512 + SDL mouse button ID.
  int keys[ActionCount];
  static constexpr int baseSensitivity=50, baseMusic=40;
@@ -26,16 +26,25 @@ struct Settings {
  int records[3]{}; // best whole seconds by Survival difficulty on the standard cycle
  int model=0,size=100,hitbox=100,width=1280,height=720,quality=1;
  bool fullscreen=false,vsync=true,mute=false,blur=true,stats=false;
+ ProfileValues();
+ void defaults();  // Reset bindings only.
+ int assign(int action,int code); // -2 reserved/invalid, -1 success, otherwise swapped action
+ int action(int code) const;      // -1 for unassigned codes and fixed aliases
+};
+
+struct Settings : ProfileValues {
  // Set when load() found a profile it could not use: damaged, hand-edited
  // or written by a newer version. The next save() moves that file to
  // demo3.conf.bak instead of destroying it. Never written to the profile.
  bool preserve=false;
- Settings();
  // Applies a profile only if every field is valid. On rejection the
  // personal bests found in the file are still merged into records.
  bool load();
  bool save();
- void defaults();  // Reset bindings only.
- int assign(int action,int code); // -2 reserved/invalid, -1 success, otherwise swapped action
- int action(int code) const;      // -1 for unassigned codes and fixed aliases
+ // Merge changes made in this session with a profile that may have
+ // reappeared since launch. Report its old records to the results card.
+ bool saveChanges(int (&priorRecords)[3]);
+ bool pendingRecord(int tier)const{return records[tier]>baseline.records[tier];}
+private:
+ ProfileValues baseline; // active values at the last successful load or write
 };

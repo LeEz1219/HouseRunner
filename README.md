@@ -1,4 +1,4 @@
-# HouseRunnerV0.1.0
+# HouseRunnerV0.2.0
 
 **33 playable heroes · 8 classes · 40 hunters · 30 jump scares**
 
@@ -12,7 +12,9 @@ In **Exploration**, take your time. Fly between nine landmarks, climb the walls,
 
 ## Download and play
 
-Choose a ZIP and **extract the entire folder**. You can start playing without a compiler or Blender. [Release notes](RELEASE.md) · [Checksums](https://github.com/LeEz1219/HouseRunner/releases/download/v0.1.0/SHA256SUMS.txt)
+**For v0.2.0**, [build the current source](#compile-with-cmake). Flying hunters can follow roof breaches, the HUD counts down time outside their reach, and the game retries failed record saves. See [what changed](RELEASE.md).
+
+The ready-to-play ZIPs below are **v0.1.0**. Choose your platform and **extract the entire folder**. [v0.1.0 checksums](https://github.com/LeEz1219/HouseRunner/releases/download/v0.1.0/SHA256SUMS.txt)
 
 | Computer | Download | Start the game |
 |---|---|---|

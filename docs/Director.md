@@ -1,4 +1,4 @@
-# HouseRunner v0.1.0 • Director and navigation
+# HouseRunner v0.2.0 • Director and navigation
 
 [Compare the builds](Director-study.html) · [Trial data](encounters) · [Survival rules](Survival.md) · [Source guide](../DEVELOPMENT.md)
 
@@ -46,13 +46,17 @@ Quiet-time sweeps revisit the last reported sector, or an approximate starting a
 
 The [navigation bake](../tools/navigation/README.md) stores a 4 cm grid derived from the collision mesh. A bounded weighted A* search uses free air cells for flyers and supported columns for ground animals. Open volumes provide longer links. A two-leg route through the kitchen doorway keeps distant searches from converging on a separating wall. The planner can return a partial approach. A route endpoint still has to pass live collision tests.
 
-The game allows one planning request per 120 Hz step. Routes can change when the clue moves, an object breaks or progress stops. A stalled scout penalizes the next bad waypoint for three seconds. Three failures release a radio-only scout for 7–11 seconds and request a replacement. A hunter with its own evidence keeps the clue. Repair restores blockers, including pieces that overlap in a grid cell.
+Hunters share one planning request per 120 Hz step. The separate rooftop ranking check runs twice per second above the roofline. Routes can change when the clue moves, an object breaks or progress stops. A stalled scout penalizes the next bad waypoint for three seconds. Three failures release a radio-only scout for 7–11 seconds and request a replacement. A hunter with its own evidence keeps the clue. Repair restores blockers, including pieces that overlap in a grid cell.
+
+Flyers can use a clear vertical opening in a broken roof. Hunter steering and navigation share the same apartment outline as the player. A pursuer that makes no progress tries a route or climb, then hands off the sighting. A visible target back in strike range immediately clears the delay on pursuing that spot again. A refill uses the resolved nest position after broken supports fall away.
 
 Fifteen species can scale a continuous face up to 80 cm. Crickets and fleas can hop 10.5 cm, rodents and shrews 6.5 cm, and other ground species can negotiate short rises up to 4.5 cm. Physical probes check grip, overhead clearance, feet and shoulders. A destroyed handhold can interrupt a climb. Movement and tilt follow the surface. Perched animals and ambush species still have individual restrictions.
 
 Ghosts check for a swept exit to their point of entry or a travel pad when Phase ends. A winding exit can be missed by this conservative test, in which case the Ghost returns to its last safe entry. Additional collision checks stop powered flight and steep contacts from pushing ordinary characters through shells. At a step in the apartment perimeter, crossing an axis limit can no longer shift the other axis through a wall.
 
 ## Evidence
+
+The following comparison covers the baseline and v0.1.0. Pursuit and movement changed in v0.2.0, so a new replay can diverge.
 
 The [interactive study](Director-study.html) compares 297 matched pairs. Each row has 99 runs per build. The second column counts runs with at least one within-day gap of three minutes or longer. The third column gives median survival in complete 10-minute cycle units. The last column counts successful global calls in v0.1.0 that went out while no active monster saw or heard the player, as a share of all successful global calls.
 

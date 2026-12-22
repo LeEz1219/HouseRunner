@@ -20,9 +20,9 @@ target_link_libraries(engine PUBLIC SDL2-static "${OPENGL_FRAMEWORK}")
 set_target_properties(HouseRunner PROPERTIES
   MACOSX_BUNDLE TRUE
   MACOSX_BUNDLE_GUI_IDENTIFIER "com.github.LeEz1219.HouseRunner"
-  MACOSX_BUNDLE_BUNDLE_NAME "HouseRunnerV0.1.0"
-  MACOSX_BUNDLE_BUNDLE_VERSION "0.1.0"
-  MACOSX_BUNDLE_SHORT_VERSION_STRING "0.1.0")
+  MACOSX_BUNDLE_BUNDLE_NAME "HouseRunnerV${PROJECT_VERSION}"
+  MACOSX_BUNDLE_BUNDLE_VERSION "${PROJECT_VERSION}"
+  MACOSX_BUNDLE_SHORT_VERSION_STRING "${PROJECT_VERSION}")
 
 # Re-link for edited game data so the bundle is staged and signed again.
 file(GLOB_RECURSE resources CONFIGURE_DEPENDS "assets/*" "fonts/*" "shaders/*")

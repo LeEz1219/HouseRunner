@@ -10,8 +10,12 @@ folders = {'Ubuntu-x86_64': 'Ubuntu', 'Windows-x64': 'Windows', 'macOS-arm64': '
 parser = argparse.ArgumentParser()
 parser.add_argument('platform', choices=folders)
 platform = parser.parse_args().platform
-name = 'HouseRunnerV0.1.0-' + platform
 build = root / 'Build' / folders[platform]
+# Use the configured build's version for all three platforms.
+cache = (build / 'CMakeCache.txt').read_text(encoding='utf-8')
+version = next(line.split('=', 1)[1] for line in cache.splitlines()
+               if line.startswith('CMAKE_PROJECT_VERSION:STATIC='))
+name = f'HouseRunnerV{version}-{platform}'
 out = root / 'Build' / 'dist' / (name + '.zip')
 out.parent.mkdir(exist_ok=True)
 files = [(root, Path('PLAY.txt'))]

@@ -167,8 +167,6 @@ void Game::click(Window* win,float x,float y){
  }else if(page==Cast)selectClick(x,y);
 }
 bool Game::menuKey(Window* win,int k,int action){
- // F11 works on every page, including those that return early below.
- if(k==68){video(win,1,1);return true;}
  if(page==ScareGuide){
   if(k==41&&auditionAge>=0){previewScare(-1);return true;}
   if(k==41||k==43){change(Guide);return true;}
@@ -371,6 +369,8 @@ void Game::handleInput(Window* win,Event e){
       (e.key.scan==79||e.key.scan==80)))return;
  int k=mouse?512+e.button.id:e.key.scan;
  int action=prefs.action(k);
+ // F11 works everywhere, including pages that consume all input below.
+ if(k==68&&down){if(!e.key.repeat)video(win,1,1);return;}
  if(page==Console){
   if(!down)return;
   if(k==41||k==53||(action==OpenConsole&&(k>=58||mouse))){change(Play);return;}

@@ -116,6 +116,11 @@ struct Critter {
     Climb climb;
     PathPlan path;
     float excluded=0,withdraw=0;
+    // Chase progress towards striking range of a target near quarry. While
+    // foiled, an animal ignores a player who is still out of its reach there.
+    float closest=100,lull=0,foiled=0;
+    bool routing=false;
+    V quarry{};
     bool assigned=false;
     unsigned revision=0;
     V sector{};
@@ -178,15 +183,24 @@ struct Fauna {
     void emit(int i,int kind,float gain=1.f);
     bool blocked(V a,V b);
     void enter(int i,Critter::State state);
+    bool follows(V at){
+        V approach;
+        return navigation.follows(m.geometry,at,&approach)&&!blocked(approach,at);
+    }
 private:
     friend struct DirectorFixture;
     float random();
-    void spawn(int i);
+    // A nest falls to the next intact surface when its support is gone.
+    V nest(int i);
+    bool secluded(int i,V at);
+    void spawn(int i,V at);
+    void spawn(int i){spawn(i,nest(i));}
     void direct(float dt);
     void assess(float dt,int engaged,bool contact);
     void broadcast(V area,int count,bool sweep);
     void release(int i,bool failed);
     void investigate(int i,float dt);
+    bool pursue(int i,float gap,float dt);
     void stalled(int i);
     bool crossRoom(int i,float dt);
     void dispatch(V hint,int sender,int count,float radius=100);

@@ -6,15 +6,21 @@
 
 namespace {
 using namespace navgrid;
-constexpr int depth=55; // Below the outer walls in the scanned apartment.
+constexpr int indoor=55; // Below the roof slab of the scanned apartment.
+// Flyers can also use the air over a breached roof, up to 2.46 m. A column
+// of occupancy bits must fit in 64 layers.
+constexpr int depth=64;
 constexpr int span=depth*plane;
+constexpr uint64_t lower=(uint64_t(1)<<indoor)-1;
+// A breach is a column that is clear from under the ceiling to above it.
+constexpr int shaftLow=53,shaftHigh=58;
+constexpr uint64_t shaftMask=((uint64_t(1)<<(shaftHigh+1))-1)&~((uint64_t(1)<<shaftLow)-1);
 constexpr int cx=(nx+3)/4,cy=(ny+3)/4;
 int block(int id){return x(id)/4+cx*(y(id)/4+cy*(z(id)/4));}
 bool inside(int id){
     if(unsigned(id)>=unsigned(span))return false;
     V p=center(id);
-    return p.z>=-.00001f&&p.x>=-1.34f&&p.x<=6.06f&&p.y>=(p.x>3.62f?-1.46f:-1.40f)&&
-           p.y<=(p.x>3.62f?2.71f:p.x>1.47f?2.41f:p.x<-.805f?2.186f:1.92f);
+    return p.z>=-.00001f&&apartmentBounds::contains(p);
 }
 uint64_t bit(int id){return uint64_t(1)<<z(id);}
 struct Edge {
@@ -35,7 +41,7 @@ struct Navigation::Grid {
     std::vector<uint64_t> solid,surfaces;
     std::vector<float> tops;
     std::vector<Edge> queue;
-    std::vector<int> path;
+    std::vector<int> path,breaches;
     uint64_t revision;
 
     explicit Grid(const Room& room):records(load(room)),pieces(room.pieces.size()),
@@ -49,6 +55,7 @@ struct Navigation::Grid {
             first[cell+1]+=first[cell];
             if(first[cell+1]!=first[cell])update(cell);
         }
+        findBreaches();
         touched.reserve(8192);queue.reserve(2048);
     }
     void update(int id){
@@ -63,7 +70,7 @@ struct Navigation::Grid {
             if(r.flags&walk){floor|=mask;tops[id]=std::max(tops[id],r.top);}
         }
         const bool after=(col&mask)!=0;
-        if(after!=before)blocks[block(id)]+=after?1:-1;
+        if(after!=before&&z(id)<indoor)blocks[block(id)]+=after?1:-1;
     }
     void sync(const Room& room){
         if(revision==room.revision)return;
@@ -73,7 +80,12 @@ struct Navigation::Grid {
             gone[i]=room.pieces[i].gone;
             for(int id:pieces[i])update(id);
         }
+        findBreaches();
         revision=room.revision;
+    }
+    void findBreaches(){
+        breaches.clear();
+        for(int c=0;c<plane;++c)if(!(solid[c]&shaftMask)&&inside(c+shaftLow*plane))breaches.push_back(c);
     }
     bool open(int id)const{
         return inside(id)&&!(solid[id%plane]&bit(id));
@@ -84,9 +96,9 @@ struct Navigation::Grid {
         return p;
     }
     bool standing(int id)const{
-        return inside(id)&&tops[id]>-.01f&&!(solid[id%plane]&(bit(id)<<1));
+        return inside(id)&&z(id)<indoor&&tops[id]>-.01f&&!(solid[id%plane]&lower&(bit(id)<<1));
     }
-    int snap(V p,bool air,bool start)const{
+    int snap(V p,bool air,bool start,int top)const{
         // Find a legal cell around an approximate hint. Ground and air
         // projections use different heights, even in the same XY column.
         const int a=int((p.x-origin.x)/step),b=int((p.y-origin.y)/step),c=int((p.z-origin.z)/step);
@@ -97,7 +109,7 @@ struct Navigation::Grid {
                 if(std::max(std::abs(u),std::abs(v))!=r||!navgrid::valid(a+u,b+v,0))continue;
                 int column=index(a+u,b+v,0);
                 if(air){
-                    for(int j=std::max(0,c-limit);j<=std::min(depth-1,c+limit);++j){
+                    for(int j=std::max(0,c-limit);j<=std::min(top-1,c+limit);++j){
                         const int cell=column+plane*j;
                         if(!open(cell))continue;
                         V d=center(cell)-p;
@@ -119,7 +131,9 @@ struct Navigation::Grid {
         return best;
     }
     bool solve(V from,V goal,bool air,float climb,PathPlan& out,bool hops){
-        const int start=snap(from,air,true),end=snap(goal,air,false);
+        // Indoor searches never look above the ceiling.
+        const int top=air&&std::max(from.z,goal.z)>roofline?depth:indoor;
+        const int start=snap(from,air,true,top),end=snap(goal,air,false,top);
         if(start<0||end<0)return false;
         // Weighted A* with a bounded search window. In empty 16 cm blocks
         // add express edges across both blocks. At furniture boundaries
@@ -150,12 +164,13 @@ struct Navigation::Grid {
             if(dist<bestDist){bestDist=dist;best=n;}
             if(n==end)break;
             if(air){
-                bool wide=blocks[block(n)]==0;
+                // Block counts stop at the ceiling. Cross it one cell at a time.
+                bool wide=blocks[block(n)]==0&&(top==indoor||z(n)<indoor-3);
                 for(int d:{1,-1,nx,-nx,plane,-plane}){
                     int next=n+d;
-                    if(!open(next)||next==avoid)continue;
+                    if(!open(next)||z(next)>=top||next==avoid)continue;
                     push(next,front.cost+10,n);
-                    if(wide&&inside(n+4*d)&&!blocks[block(n+4*d)]&&
+                    if(wide&&inside(n+4*d)&&z(n+4*d)<(top==indoor?indoor:indoor-3)&&!blocks[block(n+4*d)]&&
                        inside(n+2*d)&&inside(n+3*d)&&
                        std::abs(x(n+4*d)-x(n))+std::abs(y(n+4*d)-y(n))+std::abs(z(n+4*d)-z(n))==4&&
                        avoid!=n+2*d&&avoid!=n+3*d&&avoid!=n+4*d)
@@ -220,10 +235,12 @@ void Navigation::prepare(const Room& room){
 bool Navigation::plan(const Room& room,V from,V clue,bool fly,float climb,PathPlan& track,bool hops){
     prepare(room);
     if(!grid)return false;
+    if(fly&&(from.z>roofline)!=(clue.z>roofline))return cross(room,from,clue,climb,track);
     // Coarse zone transition at the kitchen doorway. Snap the portal to
     // today's mesh before solving either leg. Open sight uses the direct
-    // follower instead. If the doorway is lost, try the whole grid.
-    if((from.x<3.56f&&clue.x>3.72f)||(clue.x<3.56f&&from.x>3.72f)){
+    // follower instead. If the doorway is lost, try the whole grid. The
+    // open roof has no such wall between its two halves.
+    if(from.z<=roofline&&((from.x<3.56f&&clue.x>3.72f)||(clue.x<3.56f&&from.x>3.72f))){
         const V gate{3.62f,.63f,fly?clamp((from.z+clue.z)*.5f,.20f,1.38f):.047f};
         PathPlan first;
         first.avoid=track.avoid;first.avoidFor=track.avoidFor;
@@ -234,6 +251,63 @@ bool Navigation::plan(const Room& room,V from,V clue,bool fly,float climb,PathPl
         }
     }
     return grid->solve(from,clue,fly,climb,track,hops);
+}
+// Enter or leave through a breach. As at the kitchen doorway, solve a leg on
+// each side of it. Try the shortest few that are clearly apart.
+bool Navigation::cross(const Room& room,V from,V clue,float climb,PathPlan& track){
+    const bool leaving=from.z>roofline;
+    std::array<V,3> tried{};
+    for(int n=0;n<int(tried.size());++n){
+        float best=100;V low{};
+        for(int c:grid->breaches){
+            const V p=center(c+shaftLow*plane);
+            float total=len(p-from)+len(p-clue);
+            for(int k=0;k<n;++k)if(len(p-tried[k])<.25f)total=100;
+            if(total<best){best=total;low=p;}
+        }
+        if(best>=100)return false;
+        tried[n]=low;
+        const V high=low+V{0,0,(shaftHigh-shaftLow)*step};
+        const V near=leaving?high:low,far=leaving?low:high;
+        PathPlan first;
+        first.avoid=track.avoid;first.avoidFor=track.avoidFor;
+        // Partial paths are useful during a search, but the vertical leg
+        // must start in the open shaft rather than an adjacent cell.
+        if(plan(room,from,near,true,climb,first)&&cell(first.points.back())==cell(near)&&
+           plan(room,far,clue,true,climb,track)){
+            track.points.insert(track.points.begin(),first.points.begin(),first.points.end());
+            return true;
+        }
+    }
+    return false;
+}
+bool Navigation::overhead(const Room& room,V at){
+    // Quantized reports put a player just under the slab at 2.108 m. Look
+    // down from above only if the opening is close by.
+    if(at.z<2.07f)return false;
+    prepare(room);
+    if(!grid)return false;
+    for(int c:grid->breaches){
+        const V p=center(c);
+        if(at.z>roofline||std::hypot(p.x-at.x,p.y-at.y)<.35f)return true;
+    }
+    return false;
+}
+bool Navigation::follows(const Room& room,V at,V* approach){
+    if(approach)*approach=at;
+    if(at.z<=roofline)return true;
+    // Without the apartment grid, hunters only steer by sight.
+    prepare(room);
+    if(!grid)return true;
+    // A partial search route cannot establish reachability. Require the
+    // actual goal cell, allowing for the roof slab and one cell of clearance.
+    if(!apartmentBounds::contains(at))return false;
+    const int goal=grid->snap(at,true,false,depth);
+    if(goal<0||center(goal).z<=roofline||len(center(goal)-at)>2*step)return false;
+    PathPlan route;
+    if(!plan(room,{.5f,0,1.2f},at,true,.04f,route)||cell(route.points.back())!=goal)return false;
+    if(approach)*approach=route.points.back();
+    return true;
 }
 bool Navigation::passable(const Room& room,V position){
     prepare(room);return grid&&grid->open(navgrid::cell(position));

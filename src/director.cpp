@@ -6,6 +6,7 @@
 namespace {
 using C=Critter;
 constexpr V up{0,0,1};
+constexpr float airTop=2.42f; // highest search point over a breached roof
 V bearing(float angle){return {std::cos(angle),std::sin(angle),0};}
 V flat(V a){return {a.x,a.y,0};}
 bool fixedHunter(int i){return i==9||i==10||i==21||i==27;}
@@ -108,6 +109,7 @@ void Fauna::broadcast(V area,int requested,bool sweep){
     int orders=0;
     const V forward=unit(flat(d.heading),bearing(d.revision*2.4f));
     const V side=cross(up,forward);
+    const bool roof=navigation.overhead(m.geometry,area);
     for(int role=0;role<slots;++role){
         float best=1e8f;int id=-1;
         for(int i=0;i<speciesCount;i++)if(eligible[i]){
@@ -139,7 +141,7 @@ void Fauna::broadcast(V area,int requested,bool sweep){
         else if(role==2)cue-=side*(radius*1.42f);
         else if(role==3)cue-=forward*(radius+.05f);
         else cue+=bearing(role*2.4f)*(.13f+.025f*role);
-        if(airborne(id))cue.z=clamp(cue.z+.012f, .028f,2.11f);
+        if(airborne(id))cue.z=roof?clamp(cue.z+.012f,2.19f,airTop):clamp(cue.z+.012f, .028f,2.11f);
         if(!a.assigned){
             ++occupied;
             a.path={};a.sweep=0;
@@ -190,10 +192,9 @@ void Fauna::pressureWave(float dt,int engaged,bool contact){
             int i=(start+j)%speciesCount;
             const auto& a=actors[i];
             if(!a.spawned||a.hp>0||a.age<a.delay)continue;
-            V at=wildlife[i].home;
-            if(len(at-m.pose.center)<.48f)continue;
-            if(dot(unit(at-m.camera.eye),m.camera.forward)>.57f&&!blocked(m.camera.eye,at))continue;
-            spawn(i);++returned;
+            const V at=nest(i);
+            if(!secluded(i,at))continue;
+            spawn(i,at);++returned;
         }
     }
     const V clue=d.hasSector?d.sector:quantize(d.anchor,difficulty);
@@ -267,13 +268,41 @@ void Fauna::stalled(int i){
     else{path.failures=0;path.reconsider=1.1f;}
 }
 
+// Direct steering cannot always close on a player in plain sight, for example
+// one gripping a wall above the floor. Measure progress towards striking
+// range while the player stays put. After a short stall try a route or climb.
+// If that fails too, hand the sighting to a hunter that can get there.
+// Returns true if the chase needs no direct steering in this step.
+bool Fauna::pursue(int i,float gap,float dt){
+    auto& a=actors[i];
+    const V at=m.pose.center;
+    const bool moved=len(at-a.quarry)>.05f;
+    if(moved||gap<=0||gap<a.closest-.004f){
+        a.closest=gap;a.quarry=at;a.lull=0;
+        if((moved||gap<=0)&&a.routing){a.routing=false;a.path.clear();}
+    }else a.lull+=dt;
+    if(a.lull>(a.path.valid?12.f:4.f)){
+        const V area=quantize(a.last,difficulty);
+        a.closest=100;a.lull=0;a.routing=false;
+        release(i,true);
+        a.foiled=a.excluded;
+        broadcast(area,1,false);
+        return true;
+    }
+    a.routing=a.lull>1.2f||(a.routing&&a.path.valid);
+    if(!a.routing)return false;
+    a.goal=a.last;
+    investigate(i,dt);
+    return true;
+}
+
 void Fauna::investigate(int i,float dt){
     auto& a=actors[i];auto& path=a.path;const auto& species=wildlife[i];
     const bool fly=airborne(i);
     const float speed=species.speed*(a.report>0?.86f:.72f);
     path.reconsider-=dt;path.avoidFor-=dt;
     V dest=a.goal;
-    if(fly)dest.z=clamp(dest.z,.006f,2.12f);
+    if(fly)dest.z=clamp(dest.z,.006f,navigation.overhead(m.geometry,dest)?airTop:2.12f);
     V delta=dest-a.feet;
     if(path.valid&&path.generation!=m.geometry.revision){
         path.clear();path.reconsider=0;++pace.stats.replans;

@@ -1,5 +1,6 @@
 #include "settings.hpp"
 #include "roster.hpp"
+#include <algorithm>
 #include <cerrno>
 #include <charconv>
 #include <cstdio>
@@ -218,17 +219,17 @@ std::string keyName(int code){
  return label.size()<=8?label:"Key "+std::to_string(code);
 }
 
-Settings::Settings(){defaults();}
-void Settings::defaults(){
+ProfileValues::ProfileValues(){defaults();}
+void ProfileValues::defaults(){
  for(int i=0;i<ActionCount;++i)keys[i]=bindings[i].code;
 }
 
-int Settings::action(int code) const{
+int ProfileValues::action(int code) const{
  for(int i=0;i<ActionCount;++i)if(keys[i]==code)return i;
  return -1;
 }
 
-int Settings::assign(int id,int code){
+int ProfileValues::assign(int id,int code){
  if(id<0||id>=ActionCount||!bindable(code))return -2;
  int previous=action(code);
  if(previous==id)return -1;
@@ -259,12 +260,44 @@ bool Settings::load(){
  const std::string_view data(buffer,n>0?size_t(n):0);
  Settings next;
  if(n>0&&n<(long long)sizeof buffer&&parse(data,next)){
-  *this=next;
+  *this=next;baseline=*this;
   return true;
  }
  salvage(data,records);
  preserve=true;
  return false;
+}
+
+bool Settings::saveChanges(int (&priorRecords)[3]){
+ if(!valid(*this))return false;
+ Settings disk;
+ const bool loaded=disk.load();
+ for(int i=0;i<3;++i){
+  priorRecords[i]=disk.records[i];
+  records[i]=std::max(records[i],disk.records[i]);
+ }
+ if(!loaded){
+  // A rejected file can still contain records. Keep the original as usual.
+  preserve=preserve||disk.preserve;
+  return save();
+ }
+ // Write only local edits over the recovered profile. Do not apply another
+ // hero, body, display mode or key layout to a running game during a retry.
+ using P=ProfileValues;
+ for(auto field:{&P::model,&P::size,&P::hitbox,&P::width,&P::height,&P::quality,
+                 &P::gpu,&P::sensitivity,&P::music,&P::sfx,&P::scares})
+  if(this->*field!=baseline.*field)disk.*field=this->*field;
+ for(auto field:{&P::fullscreen,&P::vsync,&P::mute,&P::blur,&P::stats,&P::greenNVG})
+  if(this->*field!=baseline.*field)disk.*field=this->*field;
+ for(int i=0;i<3;++i){
+  if(cycle.seconds[i]!=baseline.cycle.seconds[i])disk.cycle.seconds[i]=cycle.seconds[i];
+  disk.records[i]=records[i];
+ }
+ // Reapply swaps through assign so two actions cannot share a key.
+ for(int i=0;i<ActionCount;++i)if(keys[i]!=baseline.keys[i])disk.assign(i,keys[i]);
+ if(!disk.save())return false;
+ baseline=*this;preserve=false;
+ return true;
 }
 
 bool Settings::save(){
@@ -298,7 +331,7 @@ bool Settings::save(){
  bool closed=CloseHandle(h)!=0;
  if(complete&&closed){
   const DWORD kept=preserve?move(target,target+L".bak"):0;
-  if((kept==0||kept==ERROR_FILE_NOT_FOUND)&&move(temp,target)==0){preserve=false;return true;}
+  if((kept==0||kept==ERROR_FILE_NOT_FOUND)&&move(temp,target)==0){baseline=*this;preserve=false;return true;}
  }
  DeleteFileW(temp.c_str());
  return false;
@@ -318,7 +351,7 @@ bool Settings::save(){
  if(complete&&closed&&
     (!preserve||std::rename(file.c_str(),(file+".bak").c_str())==0||errno==ENOENT)&&
     std::rename(temp.c_str(),file.c_str())==0){
-  preserve=false;
+  baseline=*this;preserve=false;
   return true;
  }
  unlink(temp.c_str());

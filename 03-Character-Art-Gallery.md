@@ -1,4 +1,4 @@
-# HouseRunnerV0.1.0 • Character art gallery and workshop
+# HouseRunnerV0.2.0 • Character art gallery and workshop
 
 This collection contains **33 playable heroes, 40 wildlife opponents and 30 jump-scare performances**. Start with one pose you can recognize in silhouette. For a first edit, try a brighter crest on Cindercrest, a wider opening on the mantis forelegs or a slightly later second lunge for the Raven. Each example exercises a different path from Blender to the screen.
 

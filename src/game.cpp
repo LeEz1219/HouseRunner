@@ -32,7 +32,7 @@ void Game::change(Page p){
  if(page==Console)SDL_StopTextInput();
  if(p==Console){
   line.clear();cursor=history.size();
-  if(log.empty()){output("HouseRunner    /    V0.1.0    +    OpenGL");command("help");}
+  if(log.empty()){output("HouseRunner    /    V" HR_VERSION "    +    OpenGL");command("help");}
   SDL_StartTextInput();
  }
  // A one-shot fanfare ends on leaving gameplay. Map and console freeze
@@ -96,7 +96,27 @@ void Game::impacts(int count,int serial){
   r.breaches[0]={d.impactPoint,d.impactRadius*1.27f};
  }
 }
+void Game::qualify(){
+ if(rate!=1||!standardBody())run.ranked=false;
+}
+void Game::checkReach(){
+ if(!run.ranked||m.pose.center.z<=Navigation::roofline){run.stranded=false;return;}
+ if(run.ticks%(tickRate/2)==0){
+  const bool before=run.stranded;
+  run.stranded=!fauna.follows(m.pose.center);
+  if(run.stranded&&!before){
+   popup("Time out of the hunters' reach adds up across the run.");
+   noticeTime=4;
+  }
+ }
+ if(run.stranded&&++run.outside>=outsideTicks){
+  run.ranked=false;popup("Out of reach for too long. This run is unranked.");noticeTime=4;
+ }
+}
 void Game::attack(bool secondary){
+ // Input events act between steps, so a hit must settle its own eligibility.
+ qualify();
+ if(secondary)secondaryQueued=false;
  if(activeTrait(AlienClass))endTrait();
  int count=d.impactCount,serial=d.serial;
  auto& p=m.pose;int id=prefs.model;int kills=fauna.kills;
@@ -112,16 +132,16 @@ void Game::attack(bool secondary){
 }
 void Game::queuedAttacks(){
  // Runs ahead of the step, where an exactly timed press would take effect.
- if(secondaryQueued&&!run.skills.secondary){secondaryQueued=false;attack(true);}
+ if(secondaryQueued&&!run.skills.secondary)attack(true);
  if(primaryQueued&&!run.skills.primary){primaryQueued=false;charging=true;windTicks=0;}
 }
 void Game::tick(float dt,float walk,float strafe,bool sprint){
  auto& p=m.pose;
  if(page!=Play)return;
  queuedAttacks();
- // A single simulated step at another speed or body size disqualifies the
- // run. Settings changed and restored while paused leave it eligible.
- if(rate!=1||!standardBody())run.ranked=false;
+ // A single simulated step, attack or trait at another speed or body size
+ // disqualifies the run. Settings changed and restored while paused do not.
+ qualify();
  if(ultimatePose>0)--ultimatePose;
  age+=dt;noticeTime-=dt;++run.ticks;run.skills.tick();
  if(run.scares.tick())audio.scare(run.scares.id);
@@ -157,6 +177,7 @@ void Game::tick(float dt,float walk,float strafe,bool sprint){
  const int priorHealth=fauna.health;
  fauna.step(dt,mode);
  tickTrait();
+ checkReach();
  if(fauna.health>0){
   if(priorHealth>30&&fauna.health<=30)audio.event(Audio::Critical);
   updateDanger();
@@ -183,15 +204,21 @@ void Game::animate(float dt){
 void Game::settleSettings(float dt){
  if(!unsaved||page==Play)return;
  saveDelay-=dt;
- if(saveDelay<=0)flushSettings();
+ if(saveDelay<=0)flushSettings(saveFailed);
 }
-bool Game::flushSettings(){
- unsaved=false;
- if(!persist)return true;
+bool Game::flushSettings(bool quiet){
+ if(!persist){unsaved=false;return true;}
  prefs.quality=r.quality;prefs.fullscreen=fullscreen;prefs.vsync=vsync;prefs.stats=stats;
  prefs.mute=muted.load();prefs.blur=r.aperture!=0;
- if(!prefs.save()){popup("Unable to save preferences");return false;}
- return true;
+ const bool pendingBest=newRecord&&prefs.pendingRecord(run.difficulty);
+ int priorRecords[3]{};
+ unsaved=saveFailed=!prefs.saveChanges(priorRecords);
+ // A record set while the profile was unavailable may already be beaten.
+ if(pendingBest&&priorRecords[run.difficulty]>=run.ticks/tickRate)newRecord=false;
+ if(!saveFailed)return true;
+ saveDelay=saveRetry;
+ if(!quiet)popup("Unable to save preferences. Trying again.");
+ return false;
 }
 bool Game::equip(int who,int scale,int box,bool start){
  if(who<0||who>=heroCount||scale<50||scale>200||box<75||box>125)return false;

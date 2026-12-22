@@ -1,6 +1,8 @@
-# HouseRunnerV0.1.0 · Game AI deep dive
+# HouseRunnerV0.2.0 · Game AI deep dive
 
 [Survival experiments](05-Balancing-Methods.md) · [Source guide](01-Source-Code-Deep-Dive.md) · [Navigation bake](tools/navigation/README.md)
+
+The implementation below describes v0.2.0. The linked replay data and timing tables document earlier builds. Re-run the examples to measure this version.
 
 A useful test of a hunter is how long it takes to turn a sound behind a wall into a credible threat. In [Hollow's old Medium replay](docs/encounters/replays-baseline.csv), animals spent 528.867 seconds of the second ten-minute cycle searching on radio reports. They recorded zero seconds of sight. The Director could create search work faster than the animals could reach it. That failure motivates the architecture of the release Director.
 
@@ -102,7 +104,7 @@ On day one the interpolation fraction is $p=\min(1,t/\min(240,0.8D))$ with dayli
 
 For current group $G$, waves request $\lceil G/3\rceil,\lceil G/2\rceil,G$ by phase. A wave reschedules with the phase interval multiplied by daily tempo and a draw in $[0.94,1.06)$. Afternoon and Night changes move the wave deadline to 7 and 3 seconds after entry. A quiet-only check starts with one request. Next lead delay is $\max(3,0.45\cdot q\cdot \mathrm{tempo})$ for base quiet threshold $q$. A sweep enforces at least 0.68 s before a movement pulse.
 
-Only scheduled waves attempt nest refills. From a random position in the roster scan at most once, respawning at most twice the requested count. Skip unselected species, survivors and incomplete death clips. Skip homes closer than 48 cm and unobstructed homes with view dot product above 0.57. This cone approximates the view and can differ from the full render frustum. Dawn separately repopulates defeated roster slots. Neither operation relocates a living investigator.
+Only scheduled waves attempt nest refills. From a random position in the roster scan at most once, respawning at most twice the requested count. Skip unselected species, survivors and incomplete death clips. Find where each nest would land if its support is gone. Skip landing points closer than 48 cm and those whose foot or head is unobstructed with view dot product above 0.57. This cone approximates the view and can differ from the full render frustum. Dawn separately repopulates defeated roster slots. Neither operation relocates a living investigator.
 
 ### Greedy assignment
 
@@ -179,7 +181,7 @@ Use the F2 console command `director on` and return to play. Display priority is
 | Patrol | Visit local or authored goals. A failed steering fan for 0.26 s can end the leg. Flyers may perch. Ambushers return home. |
 | Alert | Turn toward last evidence and telegraph. Base delay is 0.19 s, 0.34 for IDs 1 and 8, 0.59 for 17, with up to 0.11 s jitter. Enter Chase on sight, Search otherwise. |
 | Search | Follow a report, remembered disturbance or scent. With sight enter Chase. Without a report, return on memory expiry or age beyond species memory plus one second. Near a clue, scatter a new goal no more frequently than every 0.19 s. |
-| Chase | Steer toward the last perceived center with species tactics. Lost sight or memory returns to Search. Commit if within reach, unblocked, off cooldown and out of grace. |
+| Chase | Steer toward the last perceived center with species tactics. Lost sight or memory returns to Search. Commit if within reach, unblocked, off cooldown and out of grace. In Survival, 1.2 s without getting closer to a player who stays put switches to a route or climb. After 4 s without a route, or 12 s with one, return, pass the sighting on and ignore that spot for 7–11 s. Moving more than 5 cm from the spot or becoming visible within strike range clears that delay. |
 | Attack | Fix aim at entry, move only along the permitted closing path, resolve a contact at windup and a possible shrew follow-up, then Recover. |
 | Recover | Recoil or climb away for the first 0.32 s. At cooldown zero choose Chase, Search or Return by evidence. |
 | Hurt | Flinch for 0.19 s, 0.46 for house mouse or 0.38 for field mouse. Mice retreat. Then Chase on sight or Search. Dread has a separate freeze timer and returns to home behavior on expiry. |
@@ -259,12 +261,12 @@ Cooldown at entry is $W+R+0.13$ s or $W+R+0.27$ for the shrew. A heavy hit of at
 
 The apartment's high-detail stream has 4,838 pieces, 3,265,813 vertices and 3,768,084 collision triangles. [The baker](tools/navigation/bake.cpp) writes [`apartment.nav`](assets/apartment.nav), a 48-byte header followed by 466,816 records of 12 bytes each. These represent 318,759 occupied cells. A cell can have several contributing pieces. A record count does not measure navigable volume.
 
-The file grid is $189\times109\times80$ with lower corner $(-1.40,-1.55,-0.10)$ m and spacing $s=0.04$ m. The flattening map is $i+189j+20601k$. Coordinates on shared planes belong to the upper cell, with rounding corrections in [`axis`](src/navgrid.hpp). The search truncates to 55 layers (1,133,055 slots), then clips an irregular indoor footprint and the lower boundary. A column fits into one 64-bit word for solids and another for support flags.
+The file grid is $189\times109\times80$ with lower corner $(-1.40,-1.55,-0.10)$ m and spacing $s=0.04$ m. The flattening map is $i+189j+20601k$. Coordinates on shared planes belong to the upper cell, with rounding corrections in [`axis`](src/navgrid.hpp). Searches indoors truncate to 55 layers (1,133,055 slots). Flyers get 64 when the start or goal lies above 2.15 m. The search then clips an irregular indoor footprint and the lower boundary. A column fits into one 64-bit word for solids and another for support flags.
 
 1. Iterate the cell bounding box of each triangle. Box-axis projections are covered by the iteration range. Test the triangle normal and each edge crossed with each of the three coordinate axes. For a candidate axis $a$, the centered box projects to $[-e,e]$ where $e=(s/2+0.000002)\lVert a\rVert_1$. If all three centered vertex projections lie strictly on one side of that interval, discard the pair. Touching faces are deliberately conservative.
 2. Intersect each column centerline with the triangle using double-precision horizontal barycentric coordinates. Up-facing normals with $n_z\ge0.65\lVert n\rVert$ and $n_z>0$ provide the highest eligible local support. Opposing crossings of the **same piece** seal slab interiors. This preserves the gap between a desk and the real floor.
 3. Sort by cell and piece. Validate file length, grid specification, layout fingerprint, record checksum, flags, ordering and support heights at load. The layout fingerprint uses bounds, flags, group and count. A vertex edit can leave those unchanged. Rebuild and compare the bake after geometry changes.
-4. Grid construction builds per-piece affected-cell lists and a prefix index into sorted per-cell records. On a changed room revision, `sync` scans piece flags and reevaluates every contribution to each changed cell. A $4^3$ block counter records how many cells are solid. The corresponding air shortcut is available only when this count is zero.
+4. Grid construction builds per-piece affected-cell lists and a prefix index into sorted per-cell records. On a changed room revision, `sync` scans piece flags and reevaluates every contribution to each changed cell. An indoor $4^3$ block counter records how many cells are solid below the roof. The corresponding air shortcut is available only when this count is zero.
 
 **Overlap invariant.** After reevaluation, a solid bit is the OR of all surviving contributors. The walk height is the maximum of their surviving support heights. `update` clears the old result and folds over the complete contributor list, which proves these identities directly. A block counter changes only on a truth-value change of its cell. Thus two independent pieces in a voxel can be destroyed and restored in either order with the same final occupancy. Every real geometry edit has to increment `Room::revision` for this argument to apply.
 
@@ -279,11 +281,17 @@ The bake's separate six-connected indoor flood starts near the living room and c
 | Flight | Six axial directions, also four-cell axial shortcuts through empty blocks, checking footprint and avoided cell | 10 per unit step, 40 per shortcut |
 | Ground | Four adjacent horizontal columns, all standing supports within the species rise limit | $10+a\lvert\Delta k\rvert+bI_{\rm rise>0.005}$, with $(a,b)=(27,55)$ for spring species and $(15,12)$ otherwise |
 
-Above an 8.1 cm rise, a ground edge additionally needs a clear low-side shaft and a solid high-side face through the intervening heights. No diagonal shortcut jumps a corner. For travel from below $x=3.56$ to above $x=3.72$ or vice versa, try a route through the gate at $(3.62,0.63)$, at 4.7 cm for ground or the mean endpoint height clamped to 20–138 cm for air. The first leg must end within 9 cm of the gate. If the attempt fails, retry the undivided search. One request therefore calls `solve` **up to three times**.
+Above an 8.1 cm rise, a ground edge additionally needs a clear low-side shaft and a solid high-side face through the intervening heights. No diagonal shortcut jumps a corner. For indoor travel from below $x=3.56$ to above $x=3.72$ or vice versa, try a route through the gate at $(3.62,0.63)$, at 4.7 cm for ground or the mean endpoint height clamped to 20–138 cm for air. The first leg must end within 9 cm of the gate. If the attempt fails, retry the undivided search. One indoor request therefore calls `solve` **up to three times**.
 
 The binary heap prefers smaller $g+13d_1$, breaking ties in favor of larger $g$ and then smaller cell ID. $d_1$ is the Manhattan cell distance to the snapped goal. Start cost is 1 so zero denotes unseen. A strictly cheaper route updates parent and cost and inserts a new heap record. A stale record is skipped on removal. Only touched costs are zeroed on the next solve.
 
 The predecrement loop permits at most **4,607 air or 2,399 ground heap removals per solve**, counting stale entries. It tracks the popped node with smallest $d_1$. A goal succeeds. If the goal was never popped, an approach succeeds only when it improves the start distance by at least two cells. Reconstruct parents and compress repeated straight strides, preserving ground height changes. `PathPlan::valid` thus means a useful route exists. Always measure terminal distance separately.
+
+### Roof crossings and ranking
+
+Player collision, animal steering and the navigation grid share the stepped apartment bounds. A clear column through layers 53–58 identifies a breach when the grid loads or updates. For travel between indoors and the roof, the planner tries up to three openings at least 25 cm apart. The first leg must end in the shaft. The planner then joins it to a route on the other side. Flights wholly above the slab skip the kitchen doorway.
+
+A searcher can use a partial path. Ranking requires a complete route from the living room to the projected roof cell within 8 cm of the player, with an unobstructed final segment through the current mesh. The test estimates whether the area is accessible. It cannot guarantee that a specific animal will land a hit.
 
 ### Which claims can be proved?
 
@@ -331,13 +339,13 @@ Use $N$ for roster slots, $S$ for roles, $P$ for room pieces, $F$ for triangles,
 | One global allocation | $O(NS)$ time and $O(N)$ scratch | One eligibility scan plus at most eight minimum scans. |
 | Scent | Up to 28 mark checks per qualifying sample | Each candidate in range can add a collision query. |
 | Grid load | $O(V+R+P)$ time and space | Prefix counts, contributor lists, flags and dense cost arrays. |
-| Geometry sync | $O(1)$ when unchanged, otherwise $O(P+\sum_{c\in A}r_c)$ | $A$ lists affected cells with repetitions for changed contributors. $r_c$ counts all records in that cell. |
+| Geometry sync | $O(1)$ when unchanged, otherwise $O(189 \cdot 109+P+\sum_{c\in A}r_c)$ | $A$ lists affected cells with repetitions for changed contributors. $r_c$ counts all records in that cell. |
 | Search | $O(BD\log(2+BD))$ time plus snap, prior touched reset and reconstruction | $D\le12$ in air or $4H$ on ground. A pop tries at most $D$ edges. Heap growth is bounded by one push per successful edge relaxation plus the start. |
 | Search storage | $O(V+BD)$ beyond contributor records | Dense labels and parents plus pending heap entries and touched list. Each retained actor path costs its own waypoint count. |
 | One ordinary collision query | Worst-case $O(P+F)$ after tree creation | Bounding boxes can overlap adversarially. Lazy first-use tree construction has an additional build cost. |
 | Offline bake | $O(F+K+\sum_p C_p\log(2+C_p)+J+R\log(2+R))$ plus grid initialization and validation | $K$ is total triangle box work including column probes, $C_p$ crossings per piece, $J$ interior fill visits. Narrow triangles can still have large boxes. |
 
-A snap scans bounded rings and height candidates. In parameterized form its candidates are $O((2r+1)^2(2r+1))$ for air or $O((2r+1)^2H)$ for ground. Repeated square loops also cost $O((r+1)^3)$ in ring filtering. Three solves put an upper limit of 13,821 air or 7,197 ground heap removals per planning request. The one-request rule bounds that work per tick. It leaves variable ray costs, climb checks, asset loading and rendering outside the bound.
+A snap scans bounded rings and height candidates. In parameterized form its candidates are $O((2r+1)^2(2r+1))$ for air or $O((2r+1)^2H)$ for ground. Repeated square loops also cost $O((r+1)^3)$ in ring filtering. An indoor request can use three solves, up to 13,821 air or 7,197 ground heap removals. A roof crossing can try three openings, each with one indoor leg of up to three solves and one outdoor solve. The separate twice-per-second ranking check can also plan a route. It leaves variable ray costs, climb checks, asset loading and rendering outside the bound.
 
 ### Release preparation benchmark
 

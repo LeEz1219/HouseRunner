@@ -12,7 +12,7 @@ constexpr int MaxBodies=84, MaxBurst=28, MaxSparks=216;
 // A single click can create a fan, a burst or a train of delayed shockwaves.
 // Keep enough slots for simultaneous primary and secondary casts at 10 Hz / 1 Hz.
 constexpr int MaxPending=128, MaxEffects=144;
-constexpr float PulseDuration=.16f;
+constexpr float PulseDuration=.16f, LinkDelay=.068f;
 
 float distSq(V p,V lo,V hi){
     V d{p.x-clamp(p.x,lo.x,hi.x),p.y-clamp(p.y,lo.y,hi.y),p.z-clamp(p.z,lo.z,hi.z)};
@@ -363,7 +363,12 @@ struct Damage::Cast {
         :d(owner),hero(model),c(cam),center(p.center),up(p.up),
          fwd(unit(c.forward-up*dot(c.forward,up),p.facing)),side(cross(fwd,up)),
          tint(roster[model].accent),gun(center+up*(radius+.001f*size)+fwd*(.0045f*size)),
-         charge(clamp(p.charge,0,1)),scale(std::sqrt(size)),volley(id),damage(power){}
+         charge(clamp(p.charge,0,1)),scale(std::sqrt(size)),volley(id),damage(power){
+        // Pressed against a wall, the muzzle would stick out behind it.
+        const V reach=gun+fwd*(.0005f*size)-center;
+        const Hit wall=d.motion->ray(center,reach,len(reach));
+        if(wall.piece>=0)gun=wall.point+wall.normal*.0002f;
+    }
 
     V radial(float fraction)const{return rotate(fwd,up,turn*fraction);}
     V ground(float ahead,float across=0,float lift=0)const{
@@ -845,6 +850,13 @@ void Damage::attack(int model,bool secondary,const Camera& c,const Pose& p,float
     auto zone=[&](V center,V normal,float r,float delay=0.f,int foe=-1){
         apply({-1,center,normal,0,foe},r,delay,true);
     };
+    // Secondaries place their pulses around the player, not at an aimed hit.
+    auto pulse=[&](V center,V normal,float r,float delay=0.f){
+        Strike s{{-1,center,normal,0},tint,delay,r,true};
+        s.volley=volley;s.damage=damage;s.overdrive=surge;
+        s.origin=p.center;s.sheltered=true;
+        if(delay>0)pending.push_back(s);else strike(s);
+    };
     auto ring=[&](V center,V normal,float r,float delay=0.f,float life=.23f){
         effect(Wave,center+normal*.0009f,{},normal,r,life,delay);
     };
@@ -950,40 +962,25 @@ void Damage::attack(int model,bool secondary,const Camera& c,const Pose& p,float
             break;
         }
         case 9: {
-            // Link to the nearest live assembly, never twice to one group.
-            Hit h=aim;
-            V a=muzzle;
-            int visited[7]{};
-            for(int j=0;j<4+int(3*power);++j){
-                float t=j*.068f;
-                effect(Arc,a,h.point,up,.00072f*boost,.245f,t);
-                if(h.piece<0){if(h.foe>=0)apply(h,(.051f+.047f*power)*boost,t);break;}
-                visited[j]=room.pieces[h.piece].group;
-                apply(h,(.046f+.048f*power)*boost,t);
-                a=h.point;
-                int best=-1;
-                float limit=(.35f+.38f*power)*boost,bestSq=limit*limit;
-                for(int i=0;i<int(room.pieces.size());++i){
-                    const Piece& part=room.pieces[i];
-                    if(part.gone || (part.flags&1) ||
-                       std::find(visited,visited+j+1,part.group)!=visited+j+1)continue;
-                    float ds=distSq(a,part.lo,part.hi);
-                    if(ds<bestSq){best=i;bestSq=ds;}
-                }
-                if(best<0)break;
-                const Piece& part=room.pieces[best];
-                V b=a;
-                for(int k=0;k<3;++k)b[k]=clamp(a[k],part.lo[k],part.hi[k]);
-                b=mix(b,(part.lo+part.hi)*.5f,.06f);
-                h={best,b,unit(a-b,up),len(a-b)};
+            effect(Arc,muzzle,aim.point,up,.00072f*boost,.245f);
+            if(aim.piece<0){
+                if(aim.foe>=0)apply(aim,(.051f+.047f*power)*boost);
+                break;
             }
+            Strike link{aim,tint,LinkDelay,(.046f+.048f*power)*boost,false};
+            link.volley=volley;link.damage=damage;link.overdrive=surge;
+            link.limit=4+int(3*power);
+            link.linkRange=(.35f+.38f*power)*boost;
+            link.visited[link.links++]=room.pieces[aim.piece].group;
+            strike(link);
+            pending.push_back(link);
             break;
         }
         }
     }else{
         switch(model){
         case 0:
-            zone(foot,up,.145f*reach);
+            pulse(foot,up,.145f*reach);
             ring(foot,up,.145f*reach);
             ring(foot,up,.109f*reach,.04f);
             break;
@@ -997,13 +994,13 @@ void Damage::attack(int model,bool secondary,const Camera& c,const Pose& p,float
             V center=foot+fwd*(.073f*reach)+up*(.025f*reach);
             // Keep the original short-range crossing point inside the
             // sweep even when the extended blades meet farther ahead.
-            if(surge)zone(foot+(fwd*.073f+up*.025f)*std::sqrt(size),up,.036f*reach,.028f);
+            if(surge)pulse(foot+(fwd*.073f+up*.025f)*std::sqrt(size),up,.036f*reach,.028f);
             for(int i:{-1,1}){
                 V slash=(right+up*(i*.57f))*(.067f*reach);
                 float delay=i<0?0:.068f;
                 effect(Shard,center-slash,center+slash,up,.0031f,.19f,delay);
                 for(int j=-2;j<=2;++j)
-                    zone(center+slash*(.5f*j),up,.036f*reach,delay+.014f*(j+2));
+                    pulse(center+slash*(.5f*j),up,.036f*reach,delay+.014f*(j+2));
             }
             break;
         }
@@ -1012,22 +1009,22 @@ void Damage::attack(int model,bool secondary,const Camera& c,const Pose& p,float
                 V a=p.center+radial(j/18.f)*(.064f*reach);
                 V b=p.center+radial((j+1)/18.f)*(.064f*reach);
                 effect(Shard,a,b,up,.0017f,.13f,j*.017f);
-                if(j%2==0)zone(a,up,.039f*reach,j*.017f);
+                if(j%2==0)pulse(a,up,.039f*reach,j*.017f);
             }
             break;
         case 4:
             for(int j=0;j<7;++j){
                 V dir=radial((j-3)*.049f), target=foot+dir*(.165f*reach);
                 effect(Volley,muzzle,target+up*.012f,up,.0015f,.25f,.018f*j);
-                zone(foot+dir*(.074f*reach),up,.067f*reach,.018f*j);
-                zone(target,up,.065f*reach,.018f*j+.079f);
+                pulse(foot+dir*(.074f*reach),up,.067f*reach,.018f*j);
+                pulse(target,up,.065f*reach,.018f*j+.079f);
             }
             break;
         case 5:
             for(int j=0;j<3;++j){
                 V a=foot+fwd*(.025f*reach)-up*(j*.063f*reach);
                 ring(a,up,.105f*reach,.113f*j);
-                zone(a,up,.105f*reach,.113f*j);
+                pulse(a,up,.105f*reach,.113f*j);
                 for(int side:{-1,1}){
                     V x=right*(.012f*side*reach);
                     effect(Ray,a+x+up*.031f,a+x,up,.0028f,.13f,.113f*j);
@@ -1039,15 +1036,17 @@ void Damage::attack(int model,bool secondary,const Camera& c,const Pose& p,float
                 V a=p.center+radial(j*.074f)*((.012f+j*.007f)*reach);
                 V b=p.center+radial((j+1)*.074f)*((.019f+j*.007f)*reach);
                 effect(Arc,a,b,up,.0011f,.23f,j*.018f);
-                if(j%2==0)zone(a,up,.054f*reach,j*.018f);
+                if(j%2==0)pulse(a,up,.054f*reach,j*.018f);
             }
             break;
         case 8: {
             Hit h=targetRay(c.eye,c.forward,.235f*reach);
-            V a=(h.piece<0&&h.foe<0)?p.center+fwd*(.105f*reach):h.point;
+            const bool open=h.piece<0&&h.foe<0;
+            V a=open?p.center+fwd*(.105f*reach):h.point;
             for(int side:{-1,1})
                 effect(Volley,a+right*(side*.071f*reach)+up*.024f,a,up,.0041f,.18f);
-            zone(a,up,.113f*reach,.105f,h.foe);
+            if(open)pulse(a,up,.113f*reach,.105f);
+            else zone(a,h.piece>=0?h.normal:up,.113f*reach,.105f,h.foe);
             ring(a,up,.113f*reach,.105f);
             break;
         }
@@ -1058,8 +1057,8 @@ void Damage::attack(int model,bool secondary,const Camera& c,const Pose& p,float
                 V height=up*(.054f*reach);
                 effect(Arc,a,a+height,up,.00093f,.52f);
                 effect(Arc,a+height,b+height,up,.00078f,.52f);
-                zone(a,up,.054f*reach);
-                zone(a+height,up,.064f*reach,.265f);
+                pulse(a,up,.054f*reach);
+                pulse(a+height,up,.064f*reach,.265f);
             }
             break;
         }
@@ -1263,12 +1262,51 @@ void Damage::traitEffect(int classIndex,V center,float scale,V color){
     drawParts();
 }
 
+// The closest assembly may be behind the surface we just struck. Test the
+// segment from its exposed face, skipping occluded candidates. Delay selection
+// until this hop lands so an opening made by another impact is usable.
+bool Damage::nextLink(Strike& s){
+    const V a=s.hit.point, start=a+s.hit.normal*.0002f;
+    float best=s.linkRange*s.linkRange;
+    Hit next{};
+    for(int i=0;i<int(room.pieces.size());++i){
+        const Piece& part=room.pieces[i];
+        if(part.gone||(part.flags&1))continue;
+        const float ds=distSq(a,part.lo,part.hi);
+        if(ds>=best||std::find(s.visited,s.visited+s.links,part.group)!=s.visited+s.links)continue;
+        V b=a;
+        for(int k=0;k<3;++k)b[k]=clamp(a[k],part.lo[k],part.hi[k]);
+        b=mix(b,(part.lo+part.hi)*.5f,.06f);
+        const V delta=b-start;
+        const Hit wall=motion->ray(start,delta,len(delta));
+        if(wall.piece>=0&&wall.piece!=i)continue;
+        next=wall.piece>=0?wall:Hit{i,b,unit(-delta,s.hit.normal),len(delta)};
+        best=ds;
+    }
+    if(next.piece<0)return false;
+    s.hit=next;
+    s.visited[s.links++]=room.pieces[next.piece].group;
+    fx.push_back({Arc,a,next.point,{},s.tint,s.overdrive?.001044f:.00072f,0,.245f});
+    strike(s);
+    return s.links<s.limit;
+}
+
 void Damage::strike(const Strike& s){
     Hit h=s.hit;
     if(s.range>0 && motion){
         h=targetRay(s.origin,s.forward,s.range);
         fx.push_back({s.trace,s.emitter,h.point,{},s.tint,
                       s.trace==Coil?.0037f:.00075f,0,.125f});
+    }
+    V blast=h.point+unit(h.normal,Z)*.0002f;
+    if(s.sheltered && motion){
+        const V delta=h.point-s.origin;
+        const float distance=len(delta);
+        const Hit wall=motion->ray(s.origin,delta,distance);
+        if(wall.piece>=0){h.point=wall.point;h.normal=wall.normal;}
+        // A free pulse may end a fraction of a millimetre below a ceiling.
+        // Back up along the clear segment instead of nudging it through.
+        blast=h.point+unit(s.origin-h.point)*std::min(.0002f,len(s.origin-h.point));
     }
     bool target=h.piece>=0 && h.piece<int(room.pieces.size());
     if(!s.area && !target && h.foe<0)return;
@@ -1279,8 +1317,7 @@ void Damage::strike(const Strike& s){
     ++impactCount;
     impactPoint=point;
     impactRadius=s.radius;
-    if(fauna)fauna->blast(point+normal*.0002f,s.radius,h.foe,
-                           s.overdrive?s.damage*3/2:s.damage,s.volley);
+    if(fauna)fauna->blast(blast,s.radius,h.foe,s.overdrive?s.damage*3/2:s.damage,s.volley);
     if(s.area||target)fracture(s.radius,s.area?-1:h.piece,s.volley,s.damage);
     spray(s.radius,target?room.pieces[h.piece].color:V{.56f,.43f,.33f},s.tint,
           s.radius>.13f?41:14);
@@ -1291,7 +1328,9 @@ void Damage::simulateAttacks(float dt){
     fx.erase(std::remove_if(fx.begin(),fx.end(),[](const Effect& e){return e.age>=e.life;}),fx.end());
     for(auto& s:pending){
         s.delay-=dt;
-        if(s.delay<=0)strike(s);
+        if(s.delay>0)continue;
+        if(!s.links)strike(s);
+        else while(s.delay<=0&&nextLink(s))s.delay+=LinkDelay;
     }
     pending.erase(std::remove_if(pending.begin(),pending.end(),[](const Strike& s){
         return s.delay<=0;

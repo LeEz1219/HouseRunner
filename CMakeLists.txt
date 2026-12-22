@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(HouseRunner VERSION 0.1.0 LANGUAGES CXX)
+project(HouseRunner VERSION 0.2.0 LANGUAGES CXX)
 if(CMAKE_SOURCE_DIR STREQUAL CMAKE_BINARY_DIR)
   message(FATAL_ERROR "Choose a separate directory under Build/ with -B.")
 endif()
@@ -15,6 +15,7 @@ list(REMOVE_ITEM sources "${PROJECT_SOURCE_DIR}/src/main.cpp")
 add_library(engine STATIC ${sources})
 add_executable(HouseRunner src/main.cpp)
 target_link_libraries(HouseRunner PRIVATE engine)
+target_compile_definitions(engine PUBLIC HR_VERSION="${PROJECT_VERSION}")
 target_compile_options(engine PUBLIC -fno-math-errno)
 
 add_custom_target(room

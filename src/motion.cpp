@@ -488,13 +488,12 @@ void Motion::advance(float dt){
     }
     // Interior safety envelope behind the scanned perimeter.
     const float margin=std::min(radius*.8f,.002f);
-    p.x=std::clamp(p.x,-1.35f+margin,6.08f-margin);
+    p.x=std::clamp(p.x,apartmentBounds::west+margin,apartmentBounds::east-margin);
     // The apartment outline has three steps. Crossing a step must
     // never project Y through the end of a wall. Keep X on the old
     // side and slide along that edge until the narrower region fits.
     auto alongEdge=[&](float x,float y){
-        return std::clamp(y,(x>3.62f?-1.46f:-1.40f)+margin,
-                          (x>3.62f?2.71f:x>1.47f?2.41f:x<-.805f?2.186f:1.92f)-margin);
+        return std::clamp(y,apartmentBounds::south(x)+margin,apartmentBounds::north(x)-margin);
     };
     if(alongEdge(p.x,pose.center.y)!=pose.center.y&&
        alongEdge(pose.center.x,pose.center.y)==pose.center.y&&alongEdge(p.x,p.y)!=p.y){

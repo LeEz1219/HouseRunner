@@ -75,6 +75,12 @@ private:
         uint64_t volley=0;
         int damage=0;                     // base cost against one world section
         bool overdrive=false;             // wildlife bonus captured at release
+        // A generated center is traced from origin when the impact lands, so
+        // it stops at a solid unless an earlier layer has already broken.
+        bool sheltered=false;
+        // Volta resolves one hop at a time against the current break mask.
+        int visited[7]{},links=0,limit=0;
+        float linkRange=0;
     };
     struct Cast;
     uint64_t lastVolley=0;
@@ -84,6 +90,7 @@ private:
     void simulateAttacks(float dt);
     void drawAttacks();
     void strike(const Strike& s);
+    bool nextLink(Strike& s);
     Room& room;
     std::vector<Assembly> groups;
     std::vector<Integrity> integrity;

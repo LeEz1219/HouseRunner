@@ -74,19 +74,27 @@ void Fauna::start(int tier,uint32_t randomSeed){
     reset();
 }
 
-void Fauna::spawn(int i){
+V Fauna::nest(int i){
+    V at=wildlife[i].home;
+    if(!airborne(i)){
+        // If its shelf was destroyed, use the next intact floor below it.
+        Hit h=m.ray(at+up*.003f,-up,3.f);
+        if(h.piece>=0)at.z=h.point.z+.000036f;
+    }
+    return at;
+}
+bool Fauna::secluded(int i,V at){
+    if(len(at-m.pose.center)<.48f)return false;
+    for(V p:{at,at+up*height(i)})
+        if(dot(unit(p-m.camera.eye),m.camera.forward)>.57f&&!blocked(m.camera.eye,p))return false;
+    return true;
+}
+void Fauna::spawn(int i,V at){
     auto& a=actors[i];a={};
-    const auto& s=wildlife[i];
     a.spawned=true;
     // Spread departures across the opening minute, with no player query.
     a.nextFlight=time+14.f+float((seed+i*13u)%31u);
-    a.home=s.home;
-    if(!airborne(i)){
-        // If its shelf was destroyed, use the next intact floor below it.
-        Hit h=m.ray(a.home+up*.003f,-up,3.f);
-        if(h.piece>=0)a.home.z=h.point.z+.000036f;
-    }
-    a.feet=a.home;a.hp=maxHP;a.yaw=random()*tau;
+    a.feet=a.home=at;a.hp=maxHP;a.yaw=random()*tau;
     a.voice=.4f+random()*2;a.sense=.08f*random();
     a.turn=random()>.5f?1:-1;
     enter(i,ambush(i)||i==0||i==5||i==17?C::Rest:C::Patrol);
@@ -285,13 +293,16 @@ Hit Fauna::trace(V origin,V dir,float limit){
 }
 void Fauna::blast(V p,float radius,int direct,int power,uint64_t volley){
     if(!enabled||power<=0)return;
+    // Clear floor seams only when the lift stays on this side of the ceiling.
+    constexpr float lift=.00025f;
+    const V sight=m.ray(p,up,lift).piece<0?p+up*lift:p;
     for(int i=0;i<speciesCount;i++){
         auto& a=actors[i];if(a.hp<=0||(!volley&&a.guard>0))continue;
         float d=std::max(0.f,len(center(i)-p)-size(i));
         // Delayed shots only keep the direct-hit bonus if the animal is
         // still in the contact envelope when the stored impact goes off.
         const bool contact=i==direct&&d<=size(i)+.002f;
-        if(!contact&&(d>radius||blocked(p+up*.00025f,center(i))))continue;
+        if(!contact&&(d>radius||blocked(sight,center(i))))continue;
         // The inner two thirds count as a full hit. At the very edge the
         // splash is still 40%. Repeated bolts can improve an earlier graze,
         // but a cast can never apply more than one full hit to one target.
@@ -442,7 +453,10 @@ void Fauna::sense(int i,int light){
             a.track=director.heading*(.095f*director.habit);
             a.seen=std::max(a.seen,s.memory*.67f);
         }
-        if(a.state==C::Rest||a.state==C::Patrol||a.state==C::Return){
+        // Dropping off a low wall can put the player in biting range
+        // without moving far enough to count as a new search area.
+        if(a.foiled>0&&((a.visible&&dist<reach(i))||len(m.pose.center-a.quarry)>.05f))a.foiled=0;
+        if(a.foiled<=0&&(a.state==C::Rest||a.state==C::Patrol||a.state==C::Return)){
             if((i!=10&&i!=27)||dist<.18f)enter(i,C::Alert);
             if( (pace.live||director.moving)&&director.radio<=0&&director.pressure<.45f&&
                 (!pace.live||random()<pace.join*pace.wake)){
@@ -477,7 +491,7 @@ void Fauna::steer(int i,V target,float speed,float dt,bool commit){
         V u=rotate(direction,up,offset*a.turn);
         if(flies&&std::abs(offset)>1.6f)u=unit(flat(u)+up*(offset>0?.85f:-.85f));
         V next=a.feet+u*step;
-        if(next.x<-1.34f||next.x>6.06f||next.y<-1.39f||next.y>2.68f)continue;
+        if(!apartmentBounds::contains(next))continue;
         V start=a.feet+up*clearance;
         if(m.ray(start,u,step+radius).piece>=0)continue;
         if(flies){
@@ -684,6 +698,7 @@ void Fauna::think(int i,float dt,int light){
         if(dist<reach(i)&&a.cooldown<=0&&grace<=0&&!blocked(center(i),m.pose.center)){
             enter(i,C::Attack);break;
         }
+        if(pace.live&&navigation.ready()&&pursue(i,dist-reach(i),dt))break;
         V dest=goal;
         float speed=s.speed,blend=clamp((dist-reach(i))/.083f,0,1);
         // Tactics operate on the last perceived position and velocity. Shrink
@@ -810,6 +825,7 @@ void Fauna::step(float dt,int light){
         if(audio)audio->track(i,dist,dot(unit(d),m.camera.right));
         a.bank+=dt;a.guard-=dt;
         a.excluded=std::max(0.f,a.excluded-dt);a.withdraw=std::max(0.f,a.withdraw-dt);
+        a.foiled=std::max(0.f,a.foiled-dt);
         a.cooldown=std::max(0.f,a.cooldown-dt);
         a.poise=std::max(0.f,a.poise-dt);
         a.report=std::max(0.f,a.report-dt);

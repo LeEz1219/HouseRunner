@@ -130,7 +130,7 @@ rect(94,57,11,128,accent,10.5)
 label('HOUSERUNNER',137,104,66,accent,barlow,spacing=1.035)
 label('Apartment wildlife',133,185,101,paper)
 label('MODEL REFERENCE',W-96,114,40,accent,bold,'RIGHT',1.14)
-label('40 adversaries    /    v0.1.0',W-96,175,44,paper,regular,'RIGHT')
+label('40 adversaries    /    v0.2.0',W-96,175,44,paper,regular,'RIGHT')
 for j in range(7):rect(84,246+(j+1)*423,2790,1.4,rule)
 for j in range(4):rect(84+(j+1)*558,280,1.5,3321,rule)
 for i,root in enumerate(roots):

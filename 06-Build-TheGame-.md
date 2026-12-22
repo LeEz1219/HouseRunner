@@ -1,10 +1,10 @@
-# HouseRunnerV0.1.0 · Build the game with CMake
+# HouseRunnerV0.2.0 · Build the game with CMake
 
-You can play without installing a development environment. On the [release page](https://github.com/LeEz1219/HouseRunner/releases/tag/v0.1.0), pick the ZIP with your operating system in its name and **extract the entire folder**. The game needs its art, sounds and shaders on disk. If you want to compile it yourself or test a change, use the [current source ZIP](https://github.com/LeEz1219/HouseRunner/archive/refs/heads/main.zip) and follow the instructions for your computer below.
+For **v0.2.0**, download the [current source ZIP](https://github.com/LeEz1219/HouseRunner/archive/refs/heads/main.zip) and follow the compile instructions for your computer. For the earlier [v0.1.0 player downloads](https://github.com/LeEz1219/HouseRunner/releases/tag/v0.1.0), choose the ZIP for your operating system and **extract the entire folder**. The game needs its art, sounds and shaders on disk.
 
 [Ubuntu](#ubuntu) · [Windows](#windows) · [Apple silicon](#apple-silicon) · [Test your copy](#test-your-copy) · [Troubleshooting](#troubleshooting) · [Checks for maintainers](#checks-for-maintainers)
 
-| Computer | Ready-made game | What to open | Source build |
+| Computer | v0.1.0 player download | What to open | Source build |
 |---|---|---|---|
 | Ubuntu PC, 64-bit Intel or AMD | HouseRunnerV0.1.0-Ubuntu-x86_64.zip | HouseRunner | CMake and G++ |
 | Windows 10 or 11, 64-bit Intel or AMD | HouseRunnerV0.1.0-Windows-x64.zip | HouseRunner.exe | MSYS2 UCRT64, Ninja, CMake and G++ |
@@ -204,6 +204,10 @@ python3 Build/package_game.py Ubuntu-x86_64
 ```
 
 The suite includes smoke, graphics and startup tests, navigation bake verification, AI and combat checks, audio, settings, statistical fixtures and single-worker versus multi-worker comparisons. Use `ctest --test-dir Build/Ubuntu -N` to list them. To run only a few, append `-R 'nav|director|climb'` to the CTest command. CMake remembers the option. Configure again with `-DHR_FULL_TESTS=OFF` for just the game and smoke test.
+
+Run the 22 gameplay regression checks alone with `LIBGL_ALWAYS_SOFTWARE=1 SDL_AUDIODRIVER=dummy ctest --test-dir Build/Ubuntu -R '^review$' --output-on-failure`. They use the apartment, temporary profiles and an offscreen SDL window. The full Ubuntu configuration has 36 CTest entries.
+
+CMake supplies the version shown by `--help`, the title and console, Windows resources and the Mac bundle. The packager reads that build’s CMake cache. The v0.2.0 packages use the prefix `HouseRunnerV0.2.0-` followed by `Ubuntu-x86_64`, `Windows-x64` or `macOS-arm64` and `.zip`.
 
 ### Optional Windows cross-build on Ubuntu
 

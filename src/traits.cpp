@@ -15,6 +15,7 @@ void Game::endTrait(){
 
 void Game::useTrait(){
  if(page!=Play||traitCooldown>0)return;
+ qualify();
  const auto& hero=roster[prefs.model];
  const int cls=hero.classId;
  const auto& trait=heroClasses[cls];
@@ -42,6 +43,8 @@ void Game::useTrait(){
  }
  if(cls==MarineClass||cls==GhostClass)fauna.guarded=true;
  if(cls==AlienClass){
+  // The newest input wins. A shot still waiting would break the Veil.
+  secondaryQueued=false;
   fauna.cloaked=true;fauna.noise=0;
   fauna.director.trail={};fauna.director.next=0;
   fauna.director.hasSector=fauna.director.needsScout=false;

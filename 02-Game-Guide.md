@@ -1,4 +1,4 @@
-# HouseRunnerV0.1.0 • Player guide
+# HouseRunnerV0.2.0 • Player guide
 
 You are a few millimetres tall. A coffee table is a cliff, a housefly can dive on you from above and the table itself can give way under your feet. **Exploration** gives you a room to dismantle and rebuild. **Survival** asks how many times you can see the sun come up.
 
@@ -91,7 +91,11 @@ Open **Survival** from the main menu. You can also open **Controls & audio** at 
 - Each slider ranges from **00:30 to 20:00** in 30-second steps. Drag it, click minus or plus, or scroll over it. The shortest complete cycle takes 90 seconds, the longest an hour.
 - **Tab** moves between difficulty and time controls. Use Up and Down for a row, Left and Right to change its value and Enter on a slider to return to difficulty. With a difficulty highlighted, Left and Right change the night-vision tint.
 - Clicking a difficulty, pressing Enter on it, or pressing **1**, **2** or **3** on this screen starts a fresh Easy, Medium or Hard game immediately. Settings carry forward to subsequent attempts. The clock stays fixed during a run.
-- **Personal bests** count whole seconds survived, separately for each difficulty, when a run ends in defeat. Only the original 5 / 3 / 2 split qualifies. Even a 4 / 4 / 2 game shows **Records off**. The hero must also keep 100% body size and 100% hitbox and play at normal speed for the whole run. A different size shows **Custom size** on this screen. Any play at another size or console `timescale` marks the run **UNRANKED** on the results card. Changing a setting while paused and restoring it before you resume does not count. A custom game leaves your earlier records intact.
+- **Personal bests** count whole seconds on defeat, separately for each difficulty. Use the 5 / 3 / 2 split, normal speed, 100% body size and 100% hitbox. A different clock shows **Records off**. Custom play or an ability used with a different body or hitbox makes the run **UNRANKED** even if you switch back immediately. You can preview changes and undo them while paused.
+
+**Watch the roof countdown.** Flyers can follow a breach, even at the kitchen edge. If a gap is too narrow or your perch is unreachable, the HUD shows the seconds left, including while hovering. Return within reach to pause the countdown. Ten seconds out of reach across the whole run ends record eligibility. You can keep playing.
+
+**If you see BEST NOT SAVED**, stay on the results screen while the game retries every two seconds. Restore access to your settings folder before quitting. The game makes a final attempt on exit. When a profile returns, the game keeps the higher time for each difficulty.
 
 ### Surviving a full day
 
@@ -141,6 +145,8 @@ The opening fanfare can cut short if danger reaches you. Calm music alternates 1
 | Trait | Middle click | Class-specific | 16–24 s |
 
 **Aim for the center.** A partly filled charge can enlarge an attack, but the big damage jump requires a full charge. A glancing splash can deal only 40% at the outer edge. A spray, spiral or barrage can hit several enemies. On one enemy a stronger contact can improve a graze from the same cast, up to that cast's normal full hit. Nine projectiles do not mean nine full hits. Solid obstacles can block a shot. Delayed waves can continue after you move or change character.
+
+**Use cover between hits.** A delayed pulse checks the wall when it lands. Break that wall first and the next pulse can get through. Volta’s Chain bolt can jump to another visible object. An intact wall blocks the jump. A fresh secondary consumes any waiting secondary input, and activating Veil cancels a waiting shot.
 
 **Decide whether to dodge or interrupt.** A hit dealing at least 60 actual damage can interrupt a committed strike if the target can still stagger. After flinching, it resists another stagger for about 1.5 seconds. A grazing charge may fall short. Make sideways movement your default defense.
 
@@ -192,7 +198,7 @@ The class numbers above are the keys in Characters. The hero numbers below are t
 | 03 **Mireglass** · venom mantis | Acid spit (0.85 s) · Corrode the impact area in four pulses. | Scythe cross · Cross two sweeping scythes in front of you. | Venom bloom · Open five petals of venom around you. |
 | 04 **Kestrel** · masked hunter | Ricochet (0.65 s) · Bank your shot off nearby surfaces. | Blade orbit · Sweep a blade around your body. | Razor tempest · Unfurl a rotating ring of blades. |
 | 09 **Tidelock** · reef guardian | Sonic ripple (0.86 s) · Send three sonic waves from the target. | Pincer slam · Crush a point between closing pincers. | Tidal crash · Send a broad wall of water ahead. |
-| 10 **Volta** · storm moth | Chain bolt (0.73 s) · Arc between nearby objects. | Tesla cage · Raise an electrified octagonal cage. | Storm front · Fork lightning into a forward fan. |
+| 10 **Volta** · storm moth | Chain bolt (0.73 s) · Arc between visible nearby objects. | Tesla cage · Raise an electrified octagonal cage. | Storm front · Fork lightning into a forward fan. |
 
 ### 2 · Cthulhu Creature
 
@@ -270,6 +276,8 @@ A monster that has seen you can pursue you. One following noise or an approximat
 5. **Use the lull.** When an encounter gets intense, the Director can send some support home. A monster that already sees you can finish an attack. Watch the swing before you cross.
 
 To see this in Survival, press **F2**, type `director on`, press Enter and then Esc. **GRACE** is opening protection, **ROAM** is the quieter stage, **SEARCH** means an investigation, **PURSUIT** means engagement and **RELIEF** means support has eased off. The menace percentage estimates pressure. It sometimes stays high after a close call. **RELIEF** can begin around 76% and ends only after a minimum pause and a drop to 26% or below. The display gives counts without enemy positions. Use `director off` to hide it. [How hunting works](04-GameAI-Deep-Dive.md) goes deeper into the rules.
+
+A wall grip can buy time. A stalled hunter can try another route or call for help. Dropping straight into its reach lets it pursue you again, even after a short fall.
 
 ## All 40 monsters
 
@@ -417,6 +425,7 @@ Press F2 in play, type a command, then press Enter. Up and Down recall commands.
 | My heal fired but I got no HP. | Check your health cap and **AT DAWN**. Dread call also needs an unobstructed living target close enough. |
 | I cannot warp, repair or choose Bright. | Those controls belong to Exploration. The Survival map is still useful to plan a route. |
 | My best time did not change. | Check the exact three phase durations, difficulty and whether the run ended in defeat. F1 on Survival setup restores the qualifying schedule. An **UNRANKED** results card means the run used a custom clock, body size, hitbox or timescale. |
+| I resized the window in the scare guide. | The preview and menus follow the new window size. F11 also works while the console is open. |
 | My settings reset and a notice said the file was unreadable. | Your records were kept. The previous file becomes `demo3.conf.bak` in the settings folder at the next save. Close the game and rename it back to `demo3.conf` only if it came from this version. |
 | Sound is missing. | Check master mute first, then each slider. Compare a character sound, a wildlife clip and a quiet music passage. |
 

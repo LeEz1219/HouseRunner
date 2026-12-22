@@ -127,7 +127,8 @@ def index(pages, documents):
             group = "Release"
         groups[group].append(f"- [{label}]({WIKI}/{name})")
 
-    home = ["# HouseRunnerV0.1.0", "",
+    home = [documents["README.md"].splitlines()[0], "",
+            f"[What changed in this version]({WIKI}/RELEASE) · [Build from source]({WIKI}/06-Build-TheGame)", "",
             "Browse [all 103 models](" + WIKI + "/Release-overview#model-gallery), start with the player guide or follow the CMake instructions in guide 06.",
             "", f"[Repository]({REPO}) · [Downloads]({REPO}/releases) · [Builds]({REPO}/actions)",
             "", "## Guides", "", "| Guide | What you can do |", "|---|---|"]

@@ -51,6 +51,7 @@ void Game::refreshOnKill(int before){
 
 void Game::ultimate(){
  if(run.skills.ultimate)return;
+ qualify();
  if(activeTrait(AlienClass))endTrait();
  const int kills=fauna.kills,serial=d.serial,count=d.impactCount;
  fauna.alarm(m.pose.center);
@@ -130,11 +131,16 @@ void UI::results(Game& g,float x,float y){
   text(i==0?"DAYS SURVIVED":i==1?"FINAL DAY":"KILLS",a,y+28,14,pale);
   text(i==0?std::to_string(g.run.days()):i==1?string(time):std::to_string(g.fauna.kills),a,y+73,40,paper,2);
  }
- if(g.newRecord){
+ if(g.newRecord&&g.saveFailed&&g.prefs.pendingRecord(g.run.difficulty)){
+  // Later attempts continue in the background and restore the usual badge.
+  d.plate(x-41,y-214,x+95,y-186,7,0xff413328,0xff2e241a);
+  text("BEST NOT SAVED",x+27,y-195,14,coral,1,1);
+ }else if(g.newRecord){
   d.plate(x-16,y-214,x+91,y-186,7,0xff29423c,0xff172c29);
   text("NEW BEST",x+37,y-195,14,mint,1,1);
  }else if(!g.run.ranked){
-  // Custom clock, timescale or body size at some point in this run.
+  // Custom clock, timescale or body size at some point in this run, or
+  // too long on the roof where no hunter could follow.
   d.plate(x-16,y-214,x+91,y-186,7,0xff413328,0xff2e241a);
   text("UNRANKED",x+37,y-195,14,pale,1,1);
  }

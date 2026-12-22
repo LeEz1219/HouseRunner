@@ -16,6 +16,8 @@ The 189 × 109 × 80 grid has 4 cm cells and a lower corner at (−1.40, −1.55
 
 The header and record layout live in `src/navgrid.hpp`. Version 1 uses a 48-byte header and 12-byte records sorted by cell and piece ID. The loader checks the room layout fingerprint and record checksum. The fingerprint includes piece bounds, group, flags and index count. Edits inside unchanged bounds can escape that quick check, so run the full bake comparison after any geometry change.
 
+Runtime occupancy uses 55 layers indoors and up to 64 for flights above the roof. The existing bake includes those cells. Breaking a panel refreshes the clear columns through the slab. Player and hunter movement use the same stepped perimeter. Run the `review` test alongside `navigation` to exercise the kitchen roof edge, the narrow opening and the route back indoors.
+
 ## Scope of the checks
 
 The baker tests coordinate boundaries, slab cavities, overlap and flood connectivity near all nine player spawns and forty monster homes. The solver tests trace all 72 directed flight routes and 42 floor routes, including the raised kitchen threshold. They also cover a desk too high to step onto and the loss and restoration of individual and overlapping blockers.

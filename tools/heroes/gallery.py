@@ -111,7 +111,7 @@ for j in range(3):
         stroke(cord,(96+sign*(45-j*8),81+j*25),mint,13)
 text("HOUSERUNNER",172,129,114,white,condensed)
 text("CHARACTER ROSTER",799,128,68,mint,condensed)
-text("V0.1.0    /    33 HEROES    /    8 CLASSES",W-61,88,40,white,bold,right=True)
+text("V0.2.0    /    33 HEROES    /    8 CLASSES",W-61,88,40,white,bold,right=True)
 text("Left click   Primary    +   Right click   Secondary     /     X   Ultimate     /     Middle mouse   Class trait",W-62,139,29,muted,body,right=True)
 for k,row in enumerate(slots):
     top=190+405*k

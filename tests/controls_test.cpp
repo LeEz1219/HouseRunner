@@ -82,7 +82,7 @@ void bufferedSecondary(Game& g){
     require(!s.secondary,"Buffered secondary survived a menu");
 }
 void fullscreenKey(Game& g){
-    for(Page p:{Play,Pause,Map,Cast,Bindings,Graphics,Title,Guide,SurvivalSetup,GameOver,ScareGuide}){
+    for(Page p:{Play,Pause,Map,Cast,Bindings,Graphics,Title,Guide,SurvivalSetup,GameOver,ScareGuide,Console}){
         g.page=p;
         const bool before=g.fullscreen;
         key(g,68);
@@ -159,7 +159,7 @@ int main()try{
     auto state=std::make_unique<Game>(r);
     auto& g=*state;
     heldPrimary(g);bufferedSecondary(g);fullscreenKey(g);refusedGrowth(g);preferenceWrites(g);
-    puts("PASS: held and buffered attacks, F11 on 11 pages, refused growth during Phase walk, grouped saves and menu pacing");
+    puts("PASS: held and buffered attacks, F11 on 12 pages, refused growth during Phase walk, grouped saves and menu pacing");
 }catch(const std::exception& e){
     fprintf(stderr,"FAIL: %s\n",e.what());return 1;
 }

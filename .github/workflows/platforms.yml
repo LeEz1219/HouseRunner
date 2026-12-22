@@ -102,7 +102,9 @@ jobs:
       - name: Test extracted app and hidden OpenGL window
         run: |
           unzip -q Build/dist/*.zip -d Build/check
-          app=Build/check/HouseRunnerV0.1.0-macOS-arm64/HouseRunner.app
+          apps=(Build/check/HouseRunnerV*-macOS-arm64/HouseRunner.app)
+          test "${#apps[@]}" -eq 1
+          app=${apps[0]}
           codesign --verify --strict "$app"
           # The hosted VM uses Apple Software Renderer. Read back the sixth
           # live gameplay frame and verify its dimensions and pixel variation.
@@ -117,4 +119,4 @@ jobs:
       - name: Extended graphical integration
         if: inputs.extended_mac
         timeout-minutes: 285
-        run: Build/check/HouseRunnerV0.1.0-macOS-arm64/HouseRunner.app/Contents/MacOS/HouseRunner --test --size 640x360
+        run: Build/check/HouseRunnerV*-macOS-arm64/HouseRunner.app/Contents/MacOS/HouseRunner --test --size 640x360

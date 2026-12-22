@@ -109,7 +109,7 @@ void UI::title(Game& g,float x,float y){
   line(a,b+7,a+dir*6,b+12,2.5f,accent);
  }
  text("A P A R T M E N T    /    0 1",left+54,b+6,15,soft);
- text("V0.1.0",right,b+6,15,white,1,2,true);
+ text("V" HR_VERSION,right,b+6,15,white,1,2,true);
  auto word=[&](string name,float y0,U c){
   auto start=v.size();text(name,left-3,y0,135,c,2);
   for(size_t j=start;j<v.size();++j)v[j].x+=(y0-v[j].y)*.093f;

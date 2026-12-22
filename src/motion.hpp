@@ -3,6 +3,17 @@
 #include "common.hpp"
 #include <memory>
 
+// One footprint for player collision, creature steering and route planning.
+// In particular the kitchen extends beyond both edges of the living room.
+namespace apartmentBounds {
+inline constexpr float west=-1.35f,east=6.08f;
+inline constexpr float south(float x){return x>3.62f?-1.46f:-1.40f;}
+inline constexpr float north(float x){return x>3.62f?2.71f:x>1.47f?2.41f:x<-.805f?2.186f:1.92f;}
+inline constexpr bool contains(V p){
+    return p.x>=west&&p.x<=east&&p.y>=south(p.x)&&p.y<=north(p.x);
+}
+}
+
 // Distances are in metres. Arm is the requested distance at default size.
 // Nearby obstructions shorten the scaled boom without changing that setting.
 struct Motion {

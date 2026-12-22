@@ -140,12 +140,14 @@ struct Game {
  bool standardBody()const{return prefs.size==100&&prefs.hitbox==100;}
  // Preference writes flush to disk, so group them outside of play. Records,
  // restarts and exit write at once.
- static constexpr float saveQuiet=.5f;
- bool unsaved=false;
+ static constexpr float saveQuiet=.5f,saveRetry=2.f;
+ // unsaved stays set until a write succeeds. saveFailed marks a failed
+ // streak, which the results card shows and later attempts repeat quietly.
+ bool unsaved=false,saveFailed=false;
  float saveDelay=0;
  void saveSettings(){unsaved=persist;saveDelay=saveQuiet;}
  void settleSettings(float dt);
- bool flushSettings();
+ bool flushSettings(bool quiet=false);
  bool equip(int who,int scale,int box,bool start=false);
  bool held(int action,const B* keys,U mouse)const;
  void choose(int index);
@@ -154,6 +156,10 @@ struct Game {
  void click(Window* win,float x,float y);
  bool menuKey(Window* win,int scan,int action);
  void attack(bool secondary);
+ // Clear eligibility for a record at another speed, body or hitbox size.
+ void qualify();
+ // Warn about, then stop ranking, time on the roof without a way to follow.
+ void checkReach();
  // Survival presses made during recovery. Primary waits for as long as it is
  // held, secondary for the last secondaryBuffer ticks.
  bool primaryQueued=false,secondaryQueued=false;

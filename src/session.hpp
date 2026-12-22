@@ -9,6 +9,8 @@
 inline constexpr int tickRate=120, primaryTicks=12, secondaryTicks=120, ultimateTicks=2400;
 // A secondary pressed in the last 150 ms of its recovery fires when it ends.
 inline constexpr int secondaryBuffer=18;
+// Total time a ranked run may spend on the roof where no hunter can follow.
+inline constexpr int outsideTicks=10*tickRate;
 inline constexpr const char* difficultyNames[]={"Easy","Medium","Hard"};
 inline constexpr const char* phaseNames[]={"DAY","AFTERNOON","NIGHT"};
 
@@ -78,6 +80,8 @@ struct Session {
  // Eligible for a personal best. Requires the standard clock at start;
  // Game::tick clears it for good on any step at another speed or body size.
  bool ranked=false;
+ int outside=0;       // ticks spent out of every hunter's reach
+ bool stranded=false; // result of the latest check, twice a second
  int difficulty=1;
  std::int64_t ticks=0;
  Abilities skills;
@@ -101,6 +105,6 @@ struct Session {
  float remainingFraction()const{return float(phaseTicksLeft())/(clock.seconds[phase()]*tickRate);}
  void start(bool live,int tier,uint32_t seed,CycleSettings schedule={}){
   clock=schedule.valid()?schedule:CycleSettings{};
-  survival=live;ranked=live&&clock.standard();difficulty=tier;ticks=0;skills.refresh();scares.reset(seed);
+  survival=live;ranked=live&&clock.standard();difficulty=tier;ticks=0;outside=0;stranded=false;skills.refresh();scares.reset(seed);
  }
 };

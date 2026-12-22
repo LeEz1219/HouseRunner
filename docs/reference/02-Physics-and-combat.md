@@ -61,13 +61,19 @@ Closest contact with independent piece and animal IDs. Both default to −1.
 
 [Read the file](../../src/motion.hpp)
 
-**[`struct Motion`](../../src/motion.hpp#L8)**
+| Definition | Role |
+|---|---|
+| [`inline constexpr float apartmentBounds::south(float x)`](../../src/motion.hpp#L10) | Return the southern edge, including the kitchen step. |
+| [`inline constexpr float apartmentBounds::north(float x)`](../../src/motion.hpp#L11) | Return the northern edge at this position. |
+| [`inline constexpr bool apartmentBounds::contains(V p)`](../../src/motion.hpp#L12) | Test the shared apartment footprint for steering and navigation. |
+
+**[`struct Motion`](../../src/motion.hpp#L19)**
 
 Owns the collision index and keeps the player pose, view, collider size and movement flags together.
 
 | Definition | Role |
 |---|---|
-| [`bool Motion::canJump()const`](../../src/motion.hpp#L37) | Allow a support jump or the single remaining airborne impulse. |
+| [`bool Motion::canJump()const`](../../src/motion.hpp#L48) | Allow a support jump or the single remaining airborne impulse. |
 
 ## motion.cpp
 
@@ -171,12 +177,12 @@ A direct-mapped cache entry stores integer coordinates and candidate piece IDs.
 | [`void Motion::detach(bool jump)`](../../src/motion.cpp#L356) | Leave support, optionally applying a floor jump or wall impulse. |
 | [`void Motion::toggleGrip()`](../../src/motion.cpp#L365) | Toggle adhesion unless flying or phasing, detaching from steep walls on release. |
 | [`void Motion::advance(float dt)`](../../src/motion.cpp#L373) | Resolve one short displacement, choose support, handle wedges and enforce room bounds. |
-| [`void Motion::step(float dt,float forward,float strafe,bool sprint,bool jump,bool boost,bool hover)`](../../src/motion.cpp#L507) | Integrate locomotion, subdivide travel, smooth pose speed and update the camera anchor. |
-| [`void Motion::aim(float dt)`](../../src/motion.cpp#L595) | Probe the camera boom at five offsets, shorten immediately and lengthen gradually. |
-| [`void Motion::beginPhase()`](../../src/motion.cpp#L621) | Remember the first entry point across recasts and disable adhesion. |
-| [`bool Motion::canMaterialize()`](../../src/motion.cpp#L627) | Reject surface penetration and test each enclosing box for odd mesh crossing parity. |
-| [`V Motion::phaseReturn()`](../../src/motion.cpp#L655) | Choose where ending Phase walk now would leave the player. |
-| [`bool Motion::endPhase()`](../../src/motion.cpp#L661) | Choose a reachable exit or return to the saved entry, reporting relocation. |
+| [`void Motion::step(float dt,float forward,float strafe,bool sprint,bool jump,bool boost,bool hover)`](../../src/motion.cpp#L506) | Integrate locomotion, subdivide travel, smooth pose speed and update the camera anchor. |
+| [`void Motion::aim(float dt)`](../../src/motion.cpp#L594) | Probe the camera boom at five offsets, shorten immediately and lengthen gradually. |
+| [`void Motion::beginPhase()`](../../src/motion.cpp#L620) | Remember the first entry point across recasts and disable adhesion. |
+| [`bool Motion::canMaterialize()`](../../src/motion.cpp#L626) | Reject surface penetration and test each enclosing box for odd mesh crossing parity. |
+| [`V Motion::phaseReturn()`](../../src/motion.cpp#L654) | Choose where ending Phase walk now would leave the player. |
+| [`bool Motion::endPhase()`](../../src/motion.cpp#L660) | Choose a reachable exit or return to the saved entry, reporting relocation. |
 
 ## damage.hpp
 
@@ -249,33 +255,34 @@ Short-lived attack builder for hero patterns using the current camera and one vo
 | Definition | Role |
 |---|---|
 | [`Damage::Cast::Cast(Damage& owner,int model,const Camera& cam,const Pose& p,float size, float radius,uint64_t id,int power)`](../../src/damage.cpp#L361) | Build a support-relative aim basis, muzzle, accent, charge and square-root reach scale. |
-| [`V Damage::Cast::radial(float fraction)const`](../../src/damage.cpp#L368) | Rotate forward about local up by a fraction of one revolution. |
-| [`V Damage::Cast::ground(float ahead,float across=0,float lift=0)const`](../../src/damage.cpp#L369) | Map scaled forward, sideways and vertical offsets to world space. |
-| [`static bool Damage::Cast::contact(Hit h)`](../../src/damage.cpp#L372) | Recognize a hit on either a surface or a creature. |
-| [`void Damage::Cast::fx(Shape shape,V a,V b,float r,float life,float delay=0,float white=0)`](../../src/damage.cpp#L373) | Schedule a colored trace using negative initial age for delay. |
-| [`void Damage::Cast::seal(Shape shape,V pos,V axis,float r,float delay=0,float life=.26f)`](../../src/damage.cpp#L376) | Place an oriented mark just above its supporting surface. |
-| [`void Damage::Cast::apply(Hit h,float r,float time,bool area=false)`](../../src/damage.cpp#L379) | Resolve an immediate strike or append a by-value delayed snapshot. |
-| [`void Damage::Cast::patch(V source,V dest,float r,float delay)`](../../src/damage.cpp#L388) | Trace from the parent anchor so a generated impact stops at intervening geometry. |
-| [`void Damage::Cast::zone(V pos,float r,float time)`](../../src/damage.cpp#L395) | Place a scaled area patch from the caster center. |
-| [`Hit Damage::Cast::ray(float x,float y,float range)`](../../src/damage.cpp#L396) | Offset the camera ray in screen-space basis directions. |
-| [`void Damage::Cast::bolt(V origin,Hit h,Shape shape,float width,float r,float start,float travel)`](../../src/damage.cpp#L399) | Pair a visible projectile with a strike due after start delay plus travel. |
-| [`void Damage::Cast::release(bool secondary)`](../../src/damage.cpp#L403) | Dispatch the selected weapon branch. |
-| [`void Damage::Cast::primary()`](../../src/damage.cpp#L404) | Generate hero-specific primary patterns including charge-dependent spread and retraces. |
-| [`void Damage::Cast::alternate()`](../../src/damage.cpp#L621) | Construct secondary footprints and staggered area or projectile actions. |
-| [`void Damage::attack(int model,bool secondary,const Camera& c,const Pose& p,float size,float radius)`](../../src/damage.cpp#L821) | Select base power and cast implementation, cap queues and regenerate visual instances. |
-| [`void Damage::ultimate(int model,const Camera& c,const Pose& p,float size,float radius)`](../../src/damage.cpp#L1072) | Emit an immediate common pulse and any additional hero footprint under one volley budget. |
+| [`V Damage::Cast::radial(float fraction)const`](../../src/damage.cpp#L373) | Rotate forward about local up by a fraction of one revolution. |
+| [`V Damage::Cast::ground(float ahead,float across=0,float lift=0)const`](../../src/damage.cpp#L374) | Map scaled forward, sideways and vertical offsets to world space. |
+| [`static bool Damage::Cast::contact(Hit h)`](../../src/damage.cpp#L377) | Recognize a hit on either a surface or a creature. |
+| [`void Damage::Cast::fx(Shape shape,V a,V b,float r,float life,float delay=0,float white=0)`](../../src/damage.cpp#L378) | Schedule a colored trace using negative initial age for delay. |
+| [`void Damage::Cast::seal(Shape shape,V pos,V axis,float r,float delay=0,float life=.26f)`](../../src/damage.cpp#L381) | Place an oriented mark just above its supporting surface. |
+| [`void Damage::Cast::apply(Hit h,float r,float time,bool area=false)`](../../src/damage.cpp#L384) | Resolve an immediate strike or append a by-value delayed snapshot. |
+| [`void Damage::Cast::patch(V source,V dest,float r,float delay)`](../../src/damage.cpp#L393) | Trace from the parent anchor so a generated impact stops at intervening geometry. |
+| [`void Damage::Cast::zone(V pos,float r,float time)`](../../src/damage.cpp#L400) | Place a scaled area patch from the caster center. |
+| [`Hit Damage::Cast::ray(float x,float y,float range)`](../../src/damage.cpp#L401) | Offset the camera ray in screen-space basis directions. |
+| [`void Damage::Cast::bolt(V origin,Hit h,Shape shape,float width,float r,float start,float travel)`](../../src/damage.cpp#L404) | Pair a visible projectile with a strike due after start delay plus travel. |
+| [`void Damage::Cast::release(bool secondary)`](../../src/damage.cpp#L408) | Dispatch the selected weapon branch. |
+| [`void Damage::Cast::primary()`](../../src/damage.cpp#L409) | Generate hero-specific primary patterns including charge-dependent spread and retraces. |
+| [`void Damage::Cast::alternate()`](../../src/damage.cpp#L626) | Construct secondary footprints and staggered area or projectile actions. |
+| [`void Damage::attack(int model,bool secondary,const Camera& c,const Pose& p,float size,float radius)`](../../src/damage.cpp#L826) | Select base power and cast implementation, cap queues and regenerate visual instances. |
+| [`void Damage::ultimate(int model,const Camera& c,const Pose& p,float size,float radius)`](../../src/damage.cpp#L1071) | Emit an immediate common pulse and any additional hero footprint under one volley budget. |
 
-**[`enum Path`](../../src/damage.cpp#L1090)**
+**[`enum Path`](../../src/damage.cpp#L1089)**
 
 Local ultimate distribution choices such as lanes, paired rails and rings.
 
-**[`struct Form`](../../src/damage.cpp#L1091)**
+**[`struct Form`](../../src/damage.cpp#L1090)**
 
 Per-hero footprint, timing and effect parameters for ultimate placement.
 
 | Definition | Role |
 |---|---|
-| [`void Damage::traitEffect(int classIndex,V center,float scale,V color)`](../../src/damage.cpp#L1210) | Emit the selected class’s visual signature without scheduling damage. |
-| [`void Damage::strike(const Strike& s)`](../../src/damage.cpp#L1266) | Optionally retrace, resolve targets, apply separate creature and section budgets and emit sparks. |
-| [`void Damage::simulateAttacks(float dt)`](../../src/damage.cpp#L1289) | Age effects, dispatch due strikes and compact both lists. |
-| [`void Damage::drawAttacks()`](../../src/damage.cpp#L1302) | Tessellate live shapes into colored streaks according to age and lifetime. |
+| [`void Damage::traitEffect(int classIndex,V center,float scale,V color)`](../../src/damage.cpp#L1209) | Emit the selected class’s visual signature without scheduling damage. |
+| [`bool Damage::nextLink(Strike& s)`](../../src/damage.cpp#L1268) | Select and strike the nearest visible, unvisited assembly at the next Chain bolt hop. |
+| [`void Damage::strike(const Strike& s)`](../../src/damage.cpp#L1294) | Optionally retrace, resolve targets, apply separate creature and section budgets and emit sparks. |
+| [`void Damage::simulateAttacks(float dt)`](../../src/damage.cpp#L1326) | Age effects, dispatch due strikes and compact both lists. |
+| [`void Damage::drawAttacks()`](../../src/damage.cpp#L1341) | Tessellate live shapes into colored streaks according to age and lifetime. |

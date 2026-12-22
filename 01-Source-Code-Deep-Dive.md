@@ -1,4 +1,4 @@
-# HouseRunnerV0.1.0 · Source code deep dive
+# HouseRunnerV0.2.0 · Source code deep dive
 
 A delayed drill shot can remove a shelf after the player has changed characters. The room must lose the shelf, the camera must be able to pass through the gap, the creature standing on it must drop, and the next route request must consider the missing surface. The new hero must get credit if the delayed hit kills a hunter. This is a useful integration test for the entire engine. Follow that shot through the chapters below.
 
@@ -66,6 +66,8 @@ Windows GL calls go through the `HR_GL` macro. Each generated function caches it
 
 Loading works on a temporary `Settings`. A malformed integer, unexpected suffix, duplicate binding, illegal boolean or invalid duration rejects the entire candidate. Saving validates first and writes a temporary file before replacing the destination. POSIX uses a uniquely created temporary file, a complete write loop and `fsync`. Windows uses wide paths, explicit flushing and replacement retries. A shared Windows temporary name means concurrent game processes should not be treated as independent editors of one profile.
 
+`Settings::saveChanges` reads the profile again before a game write. It takes the better time per tier and replays edits since the last successful load or save over recovered values. A recovered hero or key layout stays on disk for the next launch. `Game::flushSettings` keeps failed saves pending, retries in menus at two-second intervals and makes a final attempt at clean exit. The defeat screen distinguishes an unsaved score from a confirmed record.
+
 To extend the format, append the new field behind a version gate, update validation, bump the schema version and add old/new fixtures in [settings_test.cpp](tests/settings_test.cpp). Preserve the order of `Action` and the matching labels because the serialized key names come from that table. Store display order separately in `controlsOrder`.
 
 ## One frame and three clocks
@@ -101,7 +103,7 @@ The normal frame contribution is capped at 0.08333 seconds **before** multiplyin
 2. Advance charge and resolve thrust. Charge uses `ceil(wind × 120)` steps. Overclock adds two charge units per step. Depleted flight disables the current gesture. Apply movement penalties first and let `Motion::step` solve the requested displacement.
 3. Save the kill count and impact serials, advance queued damage and credit delayed kills. An enemy defeated here cannot take a normal live turn later in the same tick.
 4. Step the animals and then the player’s active trait. This order lets protection cover its last active tick. Overclock calls two extra weapon timer updates and can accelerate passive jet recharge when grounded or otherwise not flying.
-5. Evaluate critical health, danger and defeat. A standard-length schedule can update the difficulty’s integer-second record. A custom schedule still has a working countdown and results screen. `GameOver` changes the page so the outer accumulator stops.
+5. Check rooftop reachability, critical health, danger and defeat. A personal best requires the standard clock and a ranked run. `qualify` checks speed, size and hitbox on steps and at ability use, including input events between steps. `checkReach` checks the route twice a second above 2.15 m. A cumulative 1,200 stranded ticks end eligibility. `GameOver` stops the gameplay accumulator.
 
 **Boundary example.** With the standard 300/180/120-second schedule, ticks 35,999 and 36,000 lie on opposite sides of the Afternoon boundary. Night starts at 57,600. Tick 72,000 is Day 2, cycle offset zero. `remaining` uses ceiling division to avoid displaying zero throughout a phase’s last fractional second. The active session keeps a copy of the launch schedule. Changing pre-run sliders cannot shift an ongoing run’s dawn.
 
@@ -182,6 +184,8 @@ A concrete regression fixture can put two independently supported thin plates mo
 
 `indexRoom` groups fragments into assemblies. An authored whole prop or an assembly with maximum extent strictly below `0.21 × 1.32 = 0.2772 m` shares a pool. Larger assemblies normally expose per-piece pools. Only eligible lower assemblies can support an upper one. Each accepted support has a strictly lower base, so traversing ascending base height visits every possible supporting assembly first. There can be no support cycle under that ordering. The fracture pass can propagate arbitrary stack depth without a repeated global solve.
 
+Generated secondary pulses trace from the cast origin when they land. The blast starts slightly back along that segment, and its sight probe checks ceiling clearance. Volta’s Chain bolt chooses each unvisited, visible assembly at the next 68 ms hop. A destroyed blocker can open a path between hops.
+
 When all recorded supports are gone, a dependent assembly drops. A previously damaged larger group also sheds the rest when fewer than 28% of its original pieces remain after a loss. Those pieces leave the authoritative mesh. Visual debris uses bounded lists of up to 84 chip bodies, 216 sparks, 128 pending strikes and 144 effects. Chips have floor probes and bounce animation but never become new player obstacles. When adding an attack, count the simultaneous delayed contacts across sustained fire. Trimming the oldest queued entries changes gameplay if the pending cap is exceeded.
 
 ### Class effects cross subsystem boundaries
@@ -210,7 +214,7 @@ The [AI deep dive](04-GameAI-Deep-Dive.md) contains the mathematical and experim
 - `investigate` consumes an approximate goal and may ask `Navigation::plan` for a route. A single planning request can invoke several weighted searches if the kitchen portal split is attempted. A successful return can mean useful partial progress. It does not authorize combat.
 - `sense` supplies local evidence. Entering Attack locks an aim point and potentially a small velocity lead. The active strike still checks contact and cover. The independent cooldown continues through a hurt reaction. A clear radio route does not imply a hit.
 
-The 4 cm grid stores per-piece contributions. The search uses only the lower 55 layers of the 80-layer bake, with 64-bit column masks for fast occupancy and support lookups. Aerial motion can advance four cells at a time in empty blocks. Ground logic compares surface heights and traversal capabilities. `beginClimb` then tests the actual mesh with floor, foot and shoulder probes. A coarse transition can fail even when both destination cells look legal.
+The 4 cm grid stores per-piece contributions. Searches inside the apartment use only the lower 55 layers of the 80-layer bake. Flyers can use 64 when either end is above the roof, crossing at a column that destruction has opened. Both work with 64-bit column masks for fast occupancy and support lookups. Aerial motion can advance four cells at a time in empty blocks. Ground logic compares surface heights and traversal capabilities. `beginClimb` then tests the actual mesh with floor, foot and shoulder probes. A coarse transition can fail even when both destination cells look legal.
 
 Look first at `pace.stats.remoteOrders`, `routes`, `replans`, `reroutes`, `hunts` and `attacks` when diagnosing a quiet run. Orders with no route progress suggest a geometric issue. Routes with no hunts can reflect cover, distance or an evasive player. A transition from hunting to attacking with few hits can reflect successful dodges. Inspect a trace before changing damage. The `director` console command and `--director` overlay expose a subset of this state without changing sensor policy.
 

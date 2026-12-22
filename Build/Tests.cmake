@@ -12,7 +12,7 @@ function(hr_test name)
 endfunction()
 
 foreach(name accent balance climb combat controls cycle_lighting director event_audio fauna_audio
-             gpu hero_audio minimap motion navigation pacing prints scare_audio score
+             gpu hero_audio minimap motion navigation pacing prints review scare_audio score
              session settings soundtrack trait)
   hr_test(${name})
 endforeach()
