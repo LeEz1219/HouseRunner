@@ -83,6 +83,43 @@ void lighting(Renderer& renderer,Motion& motion,Damage& damage){
     std::puts("PASS 90 lighting frames across three graphics presets and three viewpoints");
 }
 
+// The glass shader and the depth pre-pass save work without changing the look.
+void shortcuts(Renderer& renderer,Motion& motion,Damage& damage){
+    Beast hero;
+    renderer.daylightBlend=-1;renderer.greenNVG=false;
+    const Program glass=renderer.glass;
+    ensure(glass.id!=renderer.world.id,"Glass has no shader of its own");
+    int views=0;
+    for(int tier:{0,1,2})for(int room=0;room<9;room++)for(int mode:{0,2}){
+        renderer.quality=tier;
+        motion.travel(room);motion.step(1.f/120,0,0,false,false);motion.aim(.01f);
+        hero.update(motion.pose,1.f/60);
+        auto frame=[&](bool resolved,const Program& panes){
+            renderer.prepass=resolved;renderer.glass=panes;renderer.seq=0;
+            renderer.render(motion.camera,hero,damage,true,mode,0,width,height);
+            return Sample{};
+        };
+        const std::string view="Quality "+std::to_string(tier)+" travel "+std::to_string(room+1);
+        Sample plain=frame(false,renderer.world);
+        ensure(plain.matches(frame(false,glass)),view+": glass shader changed the image");
+        if(Renderer::canPrepass())
+            ensure(plain.matches(frame(true,glass)),view+": depth pre-pass changed the image");
+        ++views;
+    }
+    renderer.prepass=false;renderer.glass=glass;
+    std::printf("PASS glass shader%s match the full path in %d views\n",
+                Renderer::canPrepass()?" and depth pre-pass":"",views);
+}
+void driverErrors(){
+    glEnable(0xffff);
+    reportGl("Expected test message:"); // Must not throw during live play.
+    checkGl("Drained error");
+    glEnable(0xffff);
+    bool strict=false;
+    try{checkGl("Strict");}catch(const std::runtime_error&){strict=true;}
+    ensure(strict,"Captures and tests must stop on a driver error");
+}
+
 void fieldGuide(Renderer& renderer,Motion& motion,Damage& damage){
     renderer.initFauna();
     for(int species=0;species<speciesCount;species++)for(int clip=0;clip<6;clip++){
@@ -129,7 +166,9 @@ int main(int argc,char** argv)try{
     Context context;context.open();
     Renderer renderer;renderer.init();
     Motion motion(renderer.room);Damage damage(renderer.room);
+    driverErrors();
     lighting(renderer,motion,damage);
+    shortcuts(renderer,motion,damage);
     if(argc==2)fieldGuide(renderer,motion,damage);
     return 0;
 }catch(const std::exception& e){

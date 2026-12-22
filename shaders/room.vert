@@ -13,6 +13,8 @@ out vec2 UV;
 out vec4 irradiance;
 flat out float kind;
 out float rough;
+// The depth pre-pass and the surface shaders must agree to the last bit.
+invariant gl_Position;
 void main(){
  P=pos;N=norm;C=rgb;UV=tex;kind=type;rough=.5;irradiance=energy;
  vec3 t=(P-eye)*basis;

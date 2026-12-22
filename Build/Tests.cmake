@@ -11,7 +11,7 @@ function(hr_test name)
   add_test(NAME ${name} COMMAND ${name}_test ${ARGN})
 endfunction()
 
-foreach(name accent balance climb combat cycle_lighting director event_audio fauna_audio
+foreach(name accent balance climb combat controls cycle_lighting director event_audio fauna_audio
              gpu hero_audio minimap motion navigation pacing prints scare_audio score
              session settings soundtrack trait)
   hr_test(${name})

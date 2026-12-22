@@ -55,8 +55,28 @@ static void checkClock(){
   require(s.dusk()>=0&&s.dusk()<=1,"dimming range");
  }
 }
+// Seeds must replay on every platform, whichever standard library built it.
+static void checkScareSeeds(){
+ constexpr int expected[][2]={{26,10448},{3,15745},{1,19930},{24,24288},{15,31697}};
+ ScareTrack s;s.reset(12345);
+ int n=0;
+ for(int t=0;n<5&&t<40000;t++)if(s.tick()){
+  require(s.id==expected[n][0]&&t==expected[n][1],"Scare schedule changed for a known seed");
+  n++;
+ }
+ require(n==5,"Missing scares");
+#ifdef __GLIBCXX__
+ // Earlier Linux results came from the library's own distribution.
+ std::mt19937 same(77);s.engine.seed(77);
+ for(int i=0;i<2000000;i++){
+  const int lo=i%3?2640:0,hi=i%3?lo+120+i%8281:29;
+  require(s.draw(lo,hi)==std::uniform_int_distribution<int>(lo,hi)(same),"Draws differ from libstdc++");
+ }
+#endif
+}
 int main(){
  checkClock();
+ checkScareSeeds();
  int longest=0,events=0;
  std::set<int> kinds;
  for(int seed=1;seed<=512;seed++){

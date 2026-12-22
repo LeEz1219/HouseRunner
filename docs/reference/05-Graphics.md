@@ -28,45 +28,45 @@ GL program handle with shader loading and uniform helpers.
 
 | Definition | Role |
 |---|---|
-| [`void Program::use()const`](../../src/render.hpp#L25) | Bind this program for drawing. |
-| [`int Program::loc(const char* s)const`](../../src/render.hpp#L26) | Look up a uniform by name on the linked program. |
-| [`void Program::set(const char*s,int v)const`](../../src/render.hpp#L27) | Set an integer or texture unit. |
-| [`void Program::set(const char*s,float v)const`](../../src/render.hpp#L28) | Set a scalar float. |
-| [`void Program::set(const char*s,float a,float b)const`](../../src/render.hpp#L29) | Set a float pair such as viewport dimensions. |
-| [`void Program::set(const char*s,V v)const`](../../src/render.hpp#L30) | Upload a color or direction as three floats. |
-| [`void Program::set(const char*s,const Four& v)const`](../../src/render.hpp#L31) | Upload a packed four-component uniform. |
-| [`void Program::mat(const char*s,V x,V y,V z)const`](../../src/render.hpp#L32) | Supply the three basis columns as a 3×3 matrix. |
-| [`void Program::bind(const char*s,U tex,int slot)const`](../../src/render.hpp#L33) | Activate a texture slot, bind a 2D texture and point the sampler at it. |
+| [`void Program::use()const`](../../src/render.hpp#L26) | Bind this program for drawing. |
+| [`int Program::loc(const char* s)const`](../../src/render.hpp#L27) | Look up a uniform by name on the linked program. |
+| [`void Program::set(const char*s,int v)const`](../../src/render.hpp#L28) | Set an integer or texture unit. |
+| [`void Program::set(const char*s,float v)const`](../../src/render.hpp#L29) | Set a scalar float. |
+| [`void Program::set(const char*s,float a,float b)const`](../../src/render.hpp#L30) | Set a float pair such as viewport dimensions. |
+| [`void Program::set(const char*s,V v)const`](../../src/render.hpp#L31) | Upload a color or direction as three floats. |
+| [`void Program::set(const char*s,const Four& v)const`](../../src/render.hpp#L32) | Upload a packed four-component uniform. |
+| [`void Program::mat(const char*s,V x,V y,V z)const`](../../src/render.hpp#L33) | Supply the three basis columns as a 3×3 matrix. |
+| [`void Program::bind(const char*s,U tex,int slot)const`](../../src/render.hpp#L34) | Activate a texture slot, bind a 2D texture and point the sampler at it. |
 
-**[`struct Target`](../../src/render.hpp#L40)**
+**[`struct Target`](../../src/render.hpp#L43)**
 
 Framebuffer dimensions and up to two colors plus depth, resized as a unit.
 
-**[`struct Batch`](../../src/render.hpp#L46)**
+**[`struct Batch`](../../src/render.hpp#L49)**
 
 One indexed draw range and its signed sort distance.
 
-**[`struct Detail`](../../src/render.hpp#L47)**
+**[`struct Detail`](../../src/render.hpp#L50)**
 
 Three detail levels each with opaque and blended draw ranges.
 
-**[`struct Instances`](../../src/render.hpp#L48)**
+**[`struct Instances`](../../src/render.hpp#L51)**
 
 Shared base geometry and a streamed per-instance buffer.
 
-**[`struct FaunaDraw`](../../src/render.hpp#L56)**
+**[`struct FaunaDraw`](../../src/render.hpp#L59)**
 
 Simulation-to-render packet with species, clip, phase, size, yaw, feet and tilt.
 
-**[`struct FaunaMesh`](../../src/render.hpp#L57)**
+**[`struct FaunaMesh`](../../src/render.hpp#L60)**
 
 GPU animal data plus per-clip bounds and contact samples for shadow placement.
 
-**[`struct FaunaMesh::Box`](../../src/render.hpp#L58)**
+**[`struct FaunaMesh::Box`](../../src/render.hpp#L61)**
 
 An articulated part’s envelope across the samples of a clip.
 
-**[`struct Renderer`](../../src/render.hpp#L66)**
+**[`struct Renderer`](../../src/render.hpp#L69)**
 
 Owns loaded geometry, programs, framebuffers, history and per-frame submission lists.
 
@@ -78,29 +78,31 @@ Owns loaded geometry, programs, framebuffers, history and per-frame submission l
 |---|---|
 | [`ClipControl clipControl()`](../../src/render.cpp#L20) | Discover optional zero-to-one clip control only on supporting drivers. |
 | [`void checkGl(const char* step)`](../../src/render.cpp#L31) | Surface the current GL error with a caller-provided stage name. |
-| [`void Program::load(const char* vert,const char* frag)`](../../src/render.cpp#L35) | Compile and link a shader pair, enabling the fragment-depth fallback when necessary. |
-| [`U vao()`](../../src/render.cpp#L55) | Allocate and bind a vertex array. |
-| [`U buffer(U type,std::ptrdiff_t size,const void*ptr,U usage)`](../../src/render.cpp#L56) | Allocate a buffer of pointer-sized byte length and upload optional data. |
-| [`void attr(int id,int n,U type,bool normal,int stride,int offset,int div)`](../../src/render.cpp#L59) | Specify vertex layout and optional instance advancement rate. |
-| [`static U tex(int w,int h,U depth,bool smooth,const B* pixels=nullptr,bool repeat=false)`](../../src/render.cpp#L64) | Create color or depth storage and configure filtering, wrapping and mipmaps. |
-| [`U image(const char* name,bool repeat)`](../../src/render.cpp#L73) | Validate a packed RGBA texture’s dimensions and upload the payload. |
-| [`void Target::resize(int width,int height,bool full)`](../../src/render.cpp#L78) | Reallocate attachments when dimensions change and check framebuffer completeness. |
-| [`void Target::use()`](../../src/render.cpp#L90) | Bind the target and match the viewport to its dimensions. |
-| [`void Instances::init(bool cube,bool low)`](../../src/render.cpp#L91) | Create a cube or tessellated sphere and configure the 64-byte instance stream. |
-| [`void Instances::draw(const vector<Instance>& data)`](../../src/render.cpp#L113) | Upload the current instances and submit a single indexed instanced draw. |
-| [`void Renderer::init()`](../../src/render.cpp#L120) | Load programs, textures and apartment streams, separating CPU collision from render LODs. |
+| [`void reportGl(const char* step)`](../../src/render.cpp#L35) | Log each kind of GL error once during live play without stopping the game. |
+| [`bool Renderer::canPrepass()`](../../src/render.cpp#L47) | Report whether the driver has the clip control that the depth pre-pass needs. |
+| [`void Program::load(const char* vert,const char* frag,const char* define)`](../../src/render.cpp#L48) | Compile and link a shader pair with an optional fragment symbol, enabling the fragment-depth fallback when necessary. |
+| [`U vao()`](../../src/render.cpp#L69) | Allocate and bind a vertex array. |
+| [`U buffer(U type,std::ptrdiff_t size,const void*ptr,U usage)`](../../src/render.cpp#L70) | Allocate a buffer of pointer-sized byte length and upload optional data. |
+| [`void attr(int id,int n,U type,bool normal,int stride,int offset,int div)`](../../src/render.cpp#L73) | Specify vertex layout and optional instance advancement rate. |
+| [`static U tex(int w,int h,U depth,bool smooth,const B* pixels=nullptr,bool repeat=false)`](../../src/render.cpp#L78) | Create color or depth storage and configure filtering, wrapping and mipmaps. |
+| [`U image(const char* name,bool repeat)`](../../src/render.cpp#L87) | Validate a packed RGBA texture’s dimensions and upload the payload. |
+| [`void Target::resize(int width,int height,bool full)`](../../src/render.cpp#L92) | Reallocate attachments when dimensions change and check framebuffer completeness. |
+| [`void Target::use()`](../../src/render.cpp#L104) | Bind the target and match the viewport to its dimensions. |
+| [`void Instances::init(bool cube,bool low)`](../../src/render.cpp#L105) | Create a cube or tessellated sphere and configure the 64-byte instance stream. |
+| [`void Instances::draw(const vector<Instance>& data)`](../../src/render.cpp#L127) | Upload the current instances and submit a single indexed instanced draw. |
+| [`void Renderer::init()`](../../src/render.cpp#L134) | Load programs, textures and apartment streams, separating CPU collision from render LODs. |
 
-**[`struct Meta`](../../src/render.cpp#L129)**
+**[`struct Meta`](../../src/render.cpp#L145)**
 
 Each 36-byte room entry describes flags, assembly, vertex count and six draw counts.
 
-**[`struct Vertex`](../../src/render.cpp#L130)**
+**[`struct Vertex`](../../src/render.cpp#L146)**
 
 A 28-byte apartment vertex packs position, normal, material, UV and baked lighting.
 
 | Definition | Role |
 |---|---|
-| [`void Renderer::render(const Camera& cam,const Beast& animal,const Damage& damage,bool grounded,int mode,float t,int width,int height,Target* outputFrame)`](../../src/render.cpp#L169) | Select projection, lighting and LODs, submit geometry and composite temporal, glow and post passes. |
+| [`void Renderer::render(const Camera& cam,const Beast& animal,const Damage& damage,bool grounded,int mode,float t,int width,int height,Target* outputFrame)`](../../src/render.cpp#L185) | Select projection, lighting and LODs, submit geometry and composite temporal, glow and post passes. |
 
 ## showcase.cpp
 

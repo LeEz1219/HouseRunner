@@ -326,6 +326,7 @@ Each lab row checks `damage = 100 + actual healing − final HP`. A row ending a
 | Screen flickers or a marker drifts | [prints_test.cpp](tests/prints_test.cpp), [cycle_lighting_test.cpp](tests/cycle_lighting_test.cpp), [minimap_test.cpp](tests/minimap_test.cpp) | Inspect depth convention, history sequence, viewport, lens warp and submitted UI coordinates. |
 | Character assets drift after export | [validate.cpp](tools/heroes/validate.cpp), [actions.cpp](tools/heroes/actions.cpp), [validate_fauna.py](tools/fauna/validate_fauna.py) | Compare roster names, target part indices, profiles, sample counts and unit conversion. |
 | A menu cue interrupts a scare or score | [event_audio_test.cpp](tests/event_audio_test.cpp), [scare_audio_test.cpp](tests/scare_audio_test.cpp), [soundtrack_test.cpp](tests/soundtrack_test.cpp) | Separate command publication, voice selection, playback cursors and gain envelopes. |
+| A click, F11 or a saved preference is lost | [controls_test.cpp](tests/controls_test.cpp) | Compare `run.skills`, `primaryQueued`, `secondaryQueued`, `page` and `unsaved`. |
 | Preferences reset or a driver switch loops | [settings_test.cpp](tests/settings_test.cpp), [gpu_test.cpp](tests/gpu_test.cpp), [startup_test.cpp](tests/startup_test.cpp) | Compare the temporary profile, inherited environment, requested adapter and actual renderer. |
 
 ### Extension checklist for a new playable character

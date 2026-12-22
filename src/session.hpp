@@ -7,6 +7,8 @@
 
 // All timers count 120 Hz simulation steps. Menu frames never advance them.
 inline constexpr int tickRate=120, primaryTicks=12, secondaryTicks=120, ultimateTicks=2400;
+// A secondary pressed in the last 150 ms of its recovery fires when it ends.
+inline constexpr int secondaryBuffer=18;
 inline constexpr const char* difficultyNames[]={"Easy","Medium","Hard"};
 inline constexpr const char* phaseNames[]={"DAY","AFTERNOON","NIGHT"};
 
@@ -40,7 +42,18 @@ struct ScareTrack {
  std::mt19937 engine{};
  int id=-1,remaining=0,until=0;
  std::array<int,3> gaps{};
- int draw(int lo,int hi){return std::uniform_int_distribution<int>(lo,hi)(engine);}
+ // The standard leaves uniform_int_distribution's algorithm to each library.
+ // Spell out multiply-and-reject, which matches libstdc++ draw for draw, so
+ // a seed schedules the same scares on Linux, Windows and macOS.
+ int draw(int lo,int hi){
+  const uint32_t range=uint32_t(hi-lo)+1;
+  uint64_t product=uint64_t(engine())*range;
+  if(uint32_t(product)<range){
+   const uint32_t reject=(0u-range)%range;
+   while(uint32_t(product)<reject)product=uint64_t(engine())*range;
+  }
+  return lo+int(product>>32);
+ }
  void schedule(){
   // Any four consecutive intervals span at most 299 s, including the
   // initial delay. A 92 s ceiling leaves at least 23 s for a fourth draw.

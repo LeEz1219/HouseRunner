@@ -5,6 +5,7 @@ using std::string;
 void Game::resetGesture(){
  aimDrag=-1;
  jump=jumpDown=allowThrust=queuedJump=tapPrimed=hoverDown=false;
+ primaryQueued=secondaryQueued=false;
  lastTap=0;pressedFor=0;
 }
 void Game::jumpKey(bool down,U now){
@@ -32,7 +33,7 @@ void Game::cycleHero(int delta){
 }
 void Game::relaunch(){
  if(!pendingGpu())return;
- if(saveSettings()){restart=true;playing=false;}
+ if(flushSettings()){restart=true;playing=false;}
 }
 
 bool Game::held(int action,const B* keys,U mouse)const{
@@ -166,6 +167,8 @@ void Game::click(Window* win,float x,float y){
  }else if(page==Cast)selectClick(x,y);
 }
 bool Game::menuKey(Window* win,int k,int action){
+ // F11 works on every page, including those that return early below.
+ if(k==68){video(win,1,1);return true;}
  if(page==ScareGuide){
   if(k==41&&auditionAge>=0){previewScare(-1);return true;}
   if(k==41||k==43){change(Guide);return true;}
@@ -203,7 +206,6 @@ bool Game::menuKey(Window* win,int k,int action){
   if(page!=Title)change(front?Title:(page==Play||page==Guide)?Pause:Play);
   return true;
  }
- if(k==68){video(win,1,1);return true;}
  if(page==Guide){
   if(k==43){change(ScareGuide);return true;}
   if(k==75||k==78)guideStep(k==78?20:-20);
@@ -414,10 +416,19 @@ void Game::handleInput(Window* win,Event e){
   if(action==Grip&&!m.flying){m.toggleGrip();audio.grip(prefs.model,m.grip);}
   if(action==Ultimate)ultimate();
   if(action==ClassTrait)useTrait();
-  if((action==Secondary||k==515)&&!run.skills.secondary)attack(true);
+  if(action==Secondary||k==515){
+   if(!run.skills.secondary)attack(true);
+   else secondaryQueued=run.skills.secondary<=secondaryBuffer;
+  }
  }
  if(action==Primary||k==513){
-  if(down&&!run.skills.primary&&!charging){charging=true;windTicks=0;}
-  if(!down&&charging)attack(false);
+  if(down&&!charging){
+   if(run.skills.primary)primaryQueued=true;
+   else{charging=true;windTicks=0;}
+  }
+  if(!down){
+   primaryQueued=false;
+   if(charging)attack(false);
+  }
  }
 }

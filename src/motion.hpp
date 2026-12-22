@@ -17,12 +17,16 @@ struct Motion {
     void beginPhase();
     bool endPhase();
     bool canMaterialize();
+    // Where ending Phase walk now would leave the player.
+    V phaseReturn();
     int location=1;
     float arm=.036f;
     float size=1.f, radius=.00345f;
     // The spherical collider's centre is one radius above the feet. Returns
     // false without changing pose if the requested radius would clip geometry.
     bool resize(float newSize,float newRadius);
+    // The same test for a player centred elsewhere, without resizing.
+    bool fits(float newSize,float newRadius,V center);
     void travel(int zeroBased);
     void teleport(V playerCenter);
     void look(float rightRad,float upRad);

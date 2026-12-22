@@ -110,9 +110,15 @@ void Game::attack(bool secondary){
  refreshOnKill(kills);
  p.attack=1;p.charge=0;charging=false;
 }
+void Game::queuedAttacks(){
+ // Runs ahead of the step, where an exactly timed press would take effect.
+ if(secondaryQueued&&!run.skills.secondary){secondaryQueued=false;attack(true);}
+ if(primaryQueued&&!run.skills.primary){primaryQueued=false;charging=true;windTicks=0;}
+}
 void Game::tick(float dt,float walk,float strafe,bool sprint){
  auto& p=m.pose;
  if(page!=Play)return;
+ queuedAttacks();
  // A single simulated step at another speed or body size disqualifies the
  // run. Settings changed and restored while paused leave it eligible.
  if(rate!=1||!standardBody())run.ranked=false;
@@ -158,7 +164,7 @@ void Game::tick(float dt,float walk,float strafe,bool sprint){
  if(fauna.health<=0&&run.survival){
   int& best=prefs.records[run.difficulty];
   newRecord=run.ranked&&run.ticks/tickRate>best;
-  if(newRecord){best=int(run.ticks/tickRate);saveSettings();}
+  if(newRecord){best=int(run.ticks/tickRate);flushSettings();}
   audio.scare(-1);change(GameOver);
  }else if(fauna.health<=0){
   const string threat=fauna.slayer>=0?wildlife[fauna.slayer].name:"Wildlife";
@@ -174,7 +180,13 @@ void Game::animate(float dt){
  applyTraitArt();
  r.flare={p.center+(p.up+p.facing)*(.0045f*m.size),.37f*p.charge+.14f*p.attack};
 }
-bool Game::saveSettings(){
+void Game::settleSettings(float dt){
+ if(!unsaved||page==Play)return;
+ saveDelay-=dt;
+ if(saveDelay<=0)flushSettings();
+}
+bool Game::flushSettings(){
+ unsaved=false;
  if(!persist)return true;
  prefs.quality=r.quality;prefs.fullscreen=fullscreen;prefs.vsync=vsync;prefs.stats=stats;
  prefs.mute=muted.load();prefs.blur=r.aperture!=0;
@@ -183,14 +195,18 @@ bool Game::saveSettings(){
 }
 bool Game::equip(int who,int scale,int box,bool start){
  if(who<0||who>=heroCount||scale<50||scale>200||box<75||box>125)return false;
- if(m.phasing&&(!start||who!=prefs.model))endTrait();
- if(!m.resize(scale*.01f,.00345f*scale*.01f*box*.01f)){
+ const float body=scale*.01f,reach=.00345f*scale*.01f*box*.01f;
+ const bool leave=m.phasing&&(!start||who!=prefs.model);
+ // Test the spot Phase walk would return to before giving up the trait.
+ if(!m.fits(body,reach,leave?m.phaseReturn():m.pose.center)){
   popup("Too little clearance. Move into open space to grow.");return false;
  }
+ if(leave)endTrait();
+ if(!m.resize(body,reach))return false;
  if(who!=prefs.model){endTrait();calmTime=0;}
  prefs.model=who;prefs.size=scale;prefs.hitbox=box;
  beast.size=m.size;beast.radius=m.radius;beast.model=who;
- ultimatePose=0;m.pose.attack=m.pose.charge=vertical=0;beast.secondary=charging=false;r.seq=0;
+ ultimatePose=0;m.pose.attack=m.pose.charge=vertical=0;beast.secondary=charging=primaryQueued=secondaryQueued=false;r.seq=0;
  if(!start){
   change(front?Title:Play);popup(roster[who].name);saveSettings();
  }
