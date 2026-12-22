@@ -34,7 +34,7 @@ struct Options : Settings {
  int specimen=1,animation=2,level=-1,startAt=0,scareId=-1;
  uint32_t seed=0;
  int travel=2,mode=1,benchmark=0;
- bool directorHud=false,hud=true,test=false,hidden=false,showHitbox=false;
+ bool directorHud=false,hud=true,test=false,hidden=false,showHitbox=false,prepass=false;
  string capture;
  bool explicitGpu=false,recovery=false,previewFlight=false;
  Page page=Title;
@@ -42,12 +42,15 @@ struct Options : Settings {
   for(int i=1;i<argc;i++){
    string arg=argv[i];
    auto next=[&](){require(i+1<argc,"Missing value for "+arg);return string(argv[++i]);};
-   auto number=[&](){int n=-1;std::istringstream in(next());require(bool(in>>n),"Expected number");return n;};
+   auto number=[&](){
+    int n=-1;const string s=next();std::istringstream in(s);
+    require(bool(in>>n)&&in.eof(),"Expected a number for "+arg+", got "+s);return n;
+   };
    if(arg=="--help"){
     puts("HouseRunnerV0.1.0  |  HouseRunner [options]\n"
          " --quality performance|balanced|high    --size 1280x720\n"
          " --fullscreen   --windowed   --no-vsync   --mute   --stats   --director   --no-hud\n"
-         " --travel 1..9   --light 1..3   --benchmark FRAMES\n"
+         " --travel 1..9   --light 1..3   --benchmark FRAMES   --prepass (experimental depth pre-pass)\n"
          " --gpu auto|nvidia|intel|system (Linux)\n"
          " --character 1..33   --roster   --show-hitbox\n"
          " --survival easy|medium|hard   --setup   --phosphor white|green    --seed N\n"
@@ -59,7 +62,7 @@ struct Options : Settings {
     std::exit(0);
    }else if(arg=="--size"){
     std::istringstream in(next());char x;
-    require((in>>width>>x>>height)&&x=='x'&&width>=320&&height>=180&&width<=7680&&height<=4320,"Invalid size");
+    require((in>>width>>x>>height)&&in.eof()&&x=='x'&&width>=320&&height>=180&&width<=7680&&height<=4320,"Invalid size");
    }else if(arg=="--quality"){
     string s=next();quality=s=="performance"?0:s=="balanced"?1:s=="high"?2:-1;
     require(quality>=0,"Use performance, balanced or high");
@@ -67,6 +70,7 @@ struct Options : Settings {
    else if(arg=="--light"){mode=number();require(mode>0&&mode<4,"Light must be 1..3");}
    else if(arg=="--benchmark"){benchmark=number();require(benchmark>=1&&benchmark<=1000000,"Invalid frame count");vsync=false;}
    else if(arg=="--no-vsync")vsync=false;
+   else if(arg=="--prepass")prepass=true;
    else if(arg=="--mute")mute=true;
    else if(arg=="--no-hud")hud=false;
    else if(arg=="--stats")stats=true;
@@ -183,6 +187,8 @@ struct Platform {
 };
 static void tests(Game& g,UI& ui,int w,int h){
  auto& r=g.r;
+ require(r.faunaRig.id&&r.specimenRig.id&&r.specimenStudio.id&&g.fauna.navigation.ready(),
+         "Animals, portrait or navigation left to load during play");
  g.equip(0,100,100,true);
  auto draw=[&](){
   g.paint(ui,1.f/60,w,h);checkGl("Smoke test");
@@ -225,12 +231,16 @@ static bool run(const Options& o,const GpuChoice& deviceChoice){
  Platform platform;
  try{platform.open(o,deviceChoice);}
  catch(const std::exception& error){throw DisplayError(error.what());}
- double start=now();renderer.init();ui.init();Insignia::load();
+ // Load the animals and the navigation grid here, not in the first hunt.
+ double start=now();renderer.init();renderer.initFauna();ui.init();Insignia::load();
+ renderer.prepass=o.prepass&&Renderer::canPrepass();
+ if(o.prepass&&!renderer.prepass)fputs("This driver lacks clip control. Running without the depth pre-pass.\n",stderr);
  state=std::make_unique<Game>(renderer);Game& g=*state;
  g.prefs=o;g.showBox=o.showHitbox;g.activeGpu=o.recovery?3:o.gpu;
  if(o.recovery)g.warning=string(o.gpu==0?"NVIDIA":GpuChoice::label(o.gpu))+" unavailable. Using the system GPU. Check Graphics.";
  g.persist=!o.hidden&&!o.benchmark;
  g.gpu=reinterpret_cast<const char*>(glGetString(0x1f01));
+ g.fauna.navigation.prepare(renderer.room);
  g.horror.init();g.initialLocation=o.travel-1;g.explorationLight=o.mode-1;
  g.m.travel(g.initialLocation);g.fauna.onTravel();g.specimenId=o.specimen-1;g.clip=o.animation-1;g.mode=g.explorationLight;g.hud=o.hud;g.stats=o.stats;g.directorHud=o.directorHud;
  g.fullscreen=o.fullscreen;g.vsync=SDL_GL_GetSwapInterval()!=0;g.muted=o.mute;renderer.quality=o.quality;
@@ -241,10 +251,12 @@ static bool run(const Options& o,const GpuChoice& deviceChoice){
  if(!g.audio.openScares("assets/horror/sounds"))fprintf(stderr,"Missing or invalid jump scare audio.\n");
  g.audio.levels(g.prefs.sfx,g.prefs.scares);
  if(g.persist)platform.sound(g);
- printf("Ready in %.2fs  |  %zu pieces, %zu full-detail triangles  |  %s\n",now()-start,renderer.room.pieces.size(),renderer.room.idx.size()/3,tiers[o.quality]);
- printf("Render target %d x %d  |  %s  |  body %d%%, hitbox %d%%\n",g.prefs.width,g.prefs.height,roster[g.prefs.model].name,g.prefs.size,g.prefs.hitbox);
- fflush(stdout);
  int w,h;SDL_GL_GetDrawableSize(platform.win,&w,&h);
+ // Compile the strike portrait's shaders now, not at the moment of defeat.
+ renderer.specimen(0,4,.45f,.83f,w,h);checkGl("Portrait warm-up");
+ printf("Ready in %.2fs  |  %zu pieces, %zu full-detail triangles  |  %s\n",now()-start,renderer.room.pieces.size(),renderer.room.idx.size()/3,tiers[o.quality]);
+ printf("Render target %d x %d  |  %s  |  body %d%%, hitbox %d%%%s\n",g.prefs.width,g.prefs.height,roster[g.prefs.model].name,g.prefs.size,g.prefs.hitbox,renderer.prepass?"  |  depth pre-pass":"");
+ fflush(stdout);
  if(!o.test&&o.page==Play){
   g.beginRun(o.level>=0,o.level<0?1:o.level,o.seed);
   if(o.startAt&&g.run.survival){
@@ -284,11 +296,13 @@ static bool run(const Options& o,const GpuChoice& deviceChoice){
    if(!suspended&&platform.device)SDL_PauseAudioDevice(platform.device,1);
    suspended=true;
    if(g.page==Play)g.change(Pause);
+   if(g.unsaved)g.flushSettings();
    SDL_Delay(80);then=now();continue;
   }
   double current=now();float actual=float(current-then);then=current;
   float dt=std::min(.08333f,actual);
   if(o.hidden||o.benchmark)dt=1.f/60;
+  g.settleSettings(actual);
   g.elapsed+=actual;++g.frames;
   if(g.elapsed>.4f){g.fps=g.frames/g.elapsed;g.frames=0;g.elapsed=0;}
   const B* keys=SDL_GetKeyboardState(nullptr);
@@ -311,7 +325,8 @@ static bool run(const Options& o,const GpuChoice& deviceChoice){
   g.audio.update(pose.speed,pose.grounded,pose.charge,g.mode,g.page!=Play);
   if(suspended&&platform.device)SDL_PauseAudioDevice(platform.device,0);
   suspended=false;
-  g.paint(ui,dt,w,h);checkGl("Frame");
+  g.paint(ui,dt,w,h);
+  if(o.hidden||o.benchmark)checkGl("Frame");else reportGl("Frame");
   if(!o.capture.empty()&&frame>=5){save(o.capture,w,h);break;}
   SDL_GL_SwapWindow(platform.win);
   if(o.benchmark&&frame>=8){
@@ -323,9 +338,12 @@ static bool run(const Options& o,const GpuChoice& deviceChoice){
       o.benchmark,renderer.main.w,renderer.main.h,o.benchmark/total,total*1000/o.benchmark,timings[(timings.size()-1)*95/100]);break;
    }
   }
-  if(g.page!=Play&&!o.hidden&&!o.benchmark)SDL_Delay(15);
+  if(g.page!=Play&&!o.hidden&&!o.benchmark){
+   if(const U rest=menuDelay(g.vsync,now()-current))SDL_Delay(rest);
+  }
   frame++;
  }
+ if(g.unsaved)g.flushSettings();
  return g.restart;
 }
 

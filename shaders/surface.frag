@@ -89,7 +89,11 @@ void main(){
  // viewport mapping can round adjacent layers to the same value.
  gl_FragDepth=projection.z+projection.w*gl_FragCoord.w;
 #endif
+#ifdef HR_GLASS
+ const int k=6; // The compiler drops every other material.
+#else
  int k=int(kind+.5);
+#endif
  vec3 V=safeUnit(eye-P);
  float dist=length(eye-P);
  vec3 dx=dFdx(P),dy=dFdy(P);

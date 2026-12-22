@@ -67,7 +67,7 @@ Owns the collision index and keeps the player pose, view, collider size and move
 
 | Definition | Role |
 |---|---|
-| [`bool Motion::canJump()const`](../../src/motion.hpp#L33) | Allow a support jump or the single remaining airborne impulse. |
+| [`bool Motion::canJump()const`](../../src/motion.hpp#L37) | Allow a support jump or the single remaining airborne impulse. |
 
 ## motion.cpp
 
@@ -162,19 +162,21 @@ A direct-mapped cache entry stores integer coordinates and candidate piece IDs.
 | [`Hit Motion::ray(V origin,V dir,float maxDistance)`](../../src/motion.cpp#L278) | Return the closest triangle crossing or the requested endpoint on a miss. |
 | [`Motion::Motion(Room& r)`](../../src/motion.cpp#L302) | Build collision data and place the player at the second travel pad. |
 | [`Motion::~Motion()`](../../src/motion.cpp#L303) | Destroy the private collision implementation where its type is complete. |
-| [`bool Motion::resize(float newSize,float newRadius)`](../../src/motion.cpp#L304) | Anchor the feet, test final fit and adjust jump, pivot and camera only on success. |
-| [`void Motion::travel(int index)`](../../src/motion.cpp#L327) | Load a travel pad’s view and place the collider slightly above it. |
-| [`void Motion::teleport(V p)`](../../src/motion.cpp#L335) | Clear velocity, jump, grip and flight state and rebuild the camera. |
-| [`void Motion::look(float rightRad,float upRad)`](../../src/motion.cpp#L342) | Rotate horizontal and local headings and clamp pitch. |
-| [`void Motion::orient(V n)`](../../src/motion.cpp#L347) | Transport heading and facing onto the new surface. |
-| [`void Motion::detach(bool jump)`](../../src/motion.cpp#L353) | Leave support, optionally applying a floor jump or wall impulse. |
-| [`void Motion::toggleGrip()`](../../src/motion.cpp#L362) | Toggle adhesion unless flying or phasing, detaching from steep walls on release. |
-| [`void Motion::advance(float dt)`](../../src/motion.cpp#L370) | Resolve one short displacement, choose support, handle wedges and enforce room bounds. |
-| [`void Motion::step(float dt,float forward,float strafe,bool sprint,bool jump,bool boost,bool hover)`](../../src/motion.cpp#L504) | Integrate locomotion, subdivide travel, smooth pose speed and update the camera anchor. |
-| [`void Motion::aim(float dt)`](../../src/motion.cpp#L592) | Probe the camera boom at five offsets, shorten immediately and lengthen gradually. |
-| [`void Motion::beginPhase()`](../../src/motion.cpp#L618) | Remember the first entry point across recasts and disable adhesion. |
-| [`bool Motion::canMaterialize()`](../../src/motion.cpp#L624) | Reject surface penetration and test each enclosing box for odd mesh crossing parity. |
-| [`bool Motion::endPhase()`](../../src/motion.cpp#L652) | Choose a reachable exit or return to the saved entry, reporting relocation. |
+| [`bool Motion::fits(float newSize,float newRadius,V center)`](../../src/motion.cpp#L304) | Test a body size at a given center without changing any state. |
+| [`bool Motion::resize(float newSize,float newRadius)`](../../src/motion.cpp#L316) | Anchor the feet, test final fit and adjust jump, pivot and camera only on success. |
+| [`void Motion::travel(int index)`](../../src/motion.cpp#L330) | Load a travel pad’s view and place the collider slightly above it. |
+| [`void Motion::teleport(V p)`](../../src/motion.cpp#L338) | Clear velocity, jump, grip and flight state and rebuild the camera. |
+| [`void Motion::look(float rightRad,float upRad)`](../../src/motion.cpp#L345) | Rotate horizontal and local headings and clamp pitch. |
+| [`void Motion::orient(V n)`](../../src/motion.cpp#L350) | Transport heading and facing onto the new surface. |
+| [`void Motion::detach(bool jump)`](../../src/motion.cpp#L356) | Leave support, optionally applying a floor jump or wall impulse. |
+| [`void Motion::toggleGrip()`](../../src/motion.cpp#L365) | Toggle adhesion unless flying or phasing, detaching from steep walls on release. |
+| [`void Motion::advance(float dt)`](../../src/motion.cpp#L373) | Resolve one short displacement, choose support, handle wedges and enforce room bounds. |
+| [`void Motion::step(float dt,float forward,float strafe,bool sprint,bool jump,bool boost,bool hover)`](../../src/motion.cpp#L507) | Integrate locomotion, subdivide travel, smooth pose speed and update the camera anchor. |
+| [`void Motion::aim(float dt)`](../../src/motion.cpp#L595) | Probe the camera boom at five offsets, shorten immediately and lengthen gradually. |
+| [`void Motion::beginPhase()`](../../src/motion.cpp#L621) | Remember the first entry point across recasts and disable adhesion. |
+| [`bool Motion::canMaterialize()`](../../src/motion.cpp#L627) | Reject surface penetration and test each enclosing box for odd mesh crossing parity. |
+| [`V Motion::phaseReturn()`](../../src/motion.cpp#L655) | Choose where ending Phase walk now would leave the player. |
+| [`bool Motion::endPhase()`](../../src/motion.cpp#L661) | Choose a reachable exit or return to the saved entry, reporting relocation. |
 
 ## damage.hpp
 

@@ -301,7 +301,7 @@ Hit Motion::ray(V origin,V dir,float maxDistance){
 
 Motion::Motion(Room& r):geometry(r),world(new Collision(r)){ travel(1); }
 Motion::~Motion()=default;
-bool Motion::resize(float newSize,float newRadius){
+bool Motion::fits(float newSize,float newRadius,V center){
     const float natural=defaultRadius*newSize;
     if(!std::isfinite(newSize)||!std::isfinite(newRadius)||
        newSize<.5f||newSize>2.f||newRadius<natural*.75f-1.e-8f||
@@ -310,12 +310,15 @@ bool Motion::resize(float newSize,float newRadius){
     // All intermediate spheres are nested when their foot point is shared,
     // so a single fit probe also covers the entire growth path. Leave a
     // 12-micrometre allowance for coplanar seams and solver roundoff.
+    world->contacts(center+pose.up*(newRadius-radius),newRadius-.000012f);
+    return world->hits.empty();
+}
+bool Motion::resize(float newSize,float newRadius){
+    if(!fits(newSize,newRadius,pose.center))return false;
+    if(newSize==size&&newRadius==radius)return true;
     const V delta=pose.up*(newRadius-radius);
-    const V centre=pose.center+delta;
-    world->contacts(centre,newRadius-.000012f);
-    if(!world->hits.empty())return false;
     if(ballistic)velocity.z*=newSize/size;
-    pose.center=centre;
+    pose.center+=delta;
     pivot+=delta.z;
     takeoff+=delta.z;
     radius=newRadius;
@@ -649,12 +652,15 @@ bool Motion::canMaterialize(){
     });
     return safe;
 }
-bool Motion::endPhase(){
-    if(!phasing)return false;
+V Motion::phaseReturn(){
     // The hollow interior of a cabinet can fit the entire collider yet
     // leave no way out. Keep the pre-cast position even across recasts.
-    V candidate=canMaterialize()?pose.center:safePhase;
-    if(!world->phaseExit(candidate,radius))candidate=world->phaseEntry;
+    const V candidate=canMaterialize()?pose.center:safePhase;
+    return world->phaseExit(candidate,radius)?candidate:world->phaseEntry;
+}
+bool Motion::endPhase(){
+    if(!phasing)return false;
+    const V candidate=phaseReturn();
     safePhase=candidate;
     const bool back=size2(candidate-pose.center)>0;
     if(back){pose.center=candidate;pivot=candidate.z;velocity={};boom=1;}

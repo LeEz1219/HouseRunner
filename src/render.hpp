@@ -21,7 +21,8 @@ struct File {
 struct Four {V xyz;float w=0;};
 struct Program {
  U id=0;
- void load(const char*vert,const char*frag);
+ // An optional symbol is defined for the fragment stage only.
+ void load(const char*vert,const char*frag,const char* define=nullptr);
  void use()const{glUseProgram(id);}
  int loc(const char* s)const{return glGetUniformLocation(id,s);}
  void set(const char*s,int v)const{glUniform1i(loc(s),v);}
@@ -37,6 +38,8 @@ U buffer(U type,std::ptrdiff_t size,const void*ptr,U usage=GL::Static);
 void attr(int id,int n,U type,bool normalized,int stride,int offset,int div=0);
 U image(const char* file,bool repeat=false);
 void checkGl(const char* step);
+// Live play survives a driver error. Log each kind once and carry on.
+void reportGl(const char* step);
 struct Target {
  U fbo=0,tex[3]{},depthFormat=GL::Depth24;
  int w=0,h=0;
@@ -81,7 +84,12 @@ struct Renderer {
  void initFauna();
  void drawFauna(const Camera&,V right,V up,const Four& projection,V modes);
  std::vector<Detail> pieces;
- Program world,fast,rig,shards,glow,temporal,post;
+ Program world,glass,fast,rig,shards,depthOnly,glow,temporal,post;
+ // Resolve room depth first, then shade only the nearest opaque surfaces.
+ // Needs clip control, because fast.frag and surface.frag otherwise write
+ // their own depth and the driver cannot reject a pixel before shading it.
+ bool prepass=false;
+ static bool canPrepass();
  U vaoRoom,empty,grain,atlas,floorMap,desks;
  Target main,a,b,hist[2];
  Instances beast,smallBeast,debris;

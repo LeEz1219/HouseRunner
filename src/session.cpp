@@ -58,7 +58,7 @@ void Game::ultimate(){
  impacts(count,serial);
  audio.ultimate(prefs.model);
  ultimatePose=tickRate;beast.secondary=true;m.pose.attack=1;
- charging=false;m.pose.charge=0;
+ charging=primaryQueued=false;m.pose.charge=0;
  if(run.survival)run.skills.ultimate=ultimateTicks;
  refreshOnKill(kills);
 }

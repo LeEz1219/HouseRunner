@@ -10,7 +10,7 @@ All four world mesh paths publish position `P`, normal `N`, color `C`, UV, irrad
 
 | Stage | Function contract |
 |---|---|
-| [room.vert](../../shaders/room.vert) | `main` passes packed room attributes into the common surface interface. Lighting and material tags originate in the asset stream. |
+| [room.vert](../../shaders/room.vert) | `main` passes packed room attributes into the common surface interface. Lighting and material tags originate in the asset stream. The position is `invariant` so the depth pre-pass and surface programs agree exactly. |
 | [beast.vert](../../shaders/beast.vert) | `main` decodes the coat, deforms a sphere into one of seven profiles, corrects the normal and constructs local UVs. Each basis contribution to the normal is divided by its squared axis length, the inverse-transpose result for orthogonal scaled axes. Zero axes will cause problems here. |
 | [shards.vert](../../shaders/shards.vert) | `main` transforms cube instances for debris and attack effects. It supplies a zero normal and material ID 17 so the shared surface stage can recover a face normal and use the effect’s coat. |
 | [fauna.vert](../../shaders/fauna.vert) | `spin` evaluates a quaternion rotation using two cross products. `main` loads adjacent pose pairs, aligns their signs, blends rotation and dual displacement, normalizes both by the real quaternion length, recovers translation and applies the species orientation and length. |
@@ -33,6 +33,8 @@ For wildlife, `q` and `−q` encode the same rotation. If two nearly opposite en
 | `perturb` | Use screen derivatives to reconstruct a surface gradient, then limit excessive slopes that can become unstable at shallow angles. |
 | `pulse` | Accumulate a local cyan flash using the diffuse and specular response of the receiving material. |
 | `main` | Resolve geometric normals and material tags, apply textures and relief, integrate room and actor lighting, and publish scene color and the auxiliary geometry buffer. The optional depth branch keeps older GL drivers on the same reversed depth convention. |
+
+[depth.frag](../../shaders/depth.frag) has an empty `main` for the optional depth pre-pass. `HR_GLASS` fixes the material tag of `surface.frag` to glass so the compiler removes the others.
 
 `Program::load` injects `HR_FRAGMENT_DEPTH` after the version line when zero-to-one clip control is unavailable. The material, fast and silk fragment paths then reconstruct `gl_FragDepth = A + B × gl_FragCoord.w`. Any additional depth-tested world shader must implement the matching convention. A forward-depth material in this pass can occlude much closer objects.
 

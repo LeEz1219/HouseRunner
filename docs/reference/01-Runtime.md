@@ -20,32 +20,32 @@ Extends saved preferences with ephemeral launch, capture, seed and diagnostic ch
 | Definition | Role |
 |---|---|
 | [`void Options::parse(int argc,char** argv)`](../../src/main.cpp#L41) | Consume arguments in order, validate ranges and enforce capture-only combinations. |
-| [`void save(const string& name,int w,int h)`](../../src/main.cpp#L123) | Read RGBA pixels, discard alpha and reverse scanlines for binary PPM. |
+| [`void save(const string& name,int w,int h)`](../../src/main.cpp#L127) | Read RGBA pixels, discard alpha and reverse scanlines for binary PPM. |
 
-**[`struct DisplayError`](../../src/main.cpp#L135)**
+**[`struct DisplayError`](../../src/main.cpp#L139)**
 
 Separates display startup failures from later asset or simulation errors.
 
-**[`struct Platform`](../../src/main.cpp#L136)**
+**[`struct Platform`](../../src/main.cpp#L140)**
 
 Owns the SDL window, GL context and optional audio device.
 
 | Definition | Role |
 |---|---|
-| [`void Platform::open(const Options& o,const GpuChoice& deviceChoice)`](../../src/main.cpp#L138) | Request the platform context, apply swap timing and verify the selected renderer. |
-| [`void Platform::sound(Game& g)`](../../src/main.cpp#L165) | Install the stereo float callback against the live Game. Missing audio is recoverable. |
-| [`Platform::~Platform()`](../../src/main.cpp#L177) | Close the callback before destroying the context, window and SDL. |
-| [`static void tests(Game& g,UI& ui,int w,int h)`](../../src/main.cpp#L184) | Drive real input, read back images and invoke the integrated gameplay checks. |
-| [`static bool run(const Options& o,const GpuChoice& deviceChoice)`](../../src/main.cpp#L222) | Construct state, pump events, simulate fixed steps, submit sound and paint until exit. |
-| [`static void useAssetDirectory()`](../../src/main.cpp#L327) | Windows places asset lookups beside the executable using a wide path. |
-| [`static void quote(std::wstring& line,const std::wstring& arg)`](../../src/main.cpp#L337) | Quote one Windows argument, preserving runs of backslashes before quotes. |
-| [`static void reopen(GpuChoice& gpu,vector<char*> args)`](../../src/main.cpp#L350) | Relaunch with CreateProcessW and close the old process after successful startup. |
-| [`static std::filesystem::path executablePath()`](../../src/main.cpp#L377) | Obtain and canonicalize the macOS executable path using the dynamic loader. |
-| [`static void useAssetDirectory()`](../../src/main.cpp#L384) | Use bundle Resources when available, otherwise the executable’s directory on macOS. |
-| [`static void reopen(GpuChoice& gpu,vector<char*> args)`](../../src/main.cpp#L390) | Replace the macOS process image after restoring driver preferences. |
-| [`static void useAssetDirectory()`](../../src/main.cpp#L397) | Resolve the Linux executable through /proc/self/exe and switch to its directory. |
-| [`static void reopen(GpuChoice& gpu,vector<char*> args)`](../../src/main.cpp#L406) | Restart Linux with execv to discard cached GL vendor and display state. |
-| [`int main(int argc,char** argv)`](../../src/main.cpp#L416) | Dispatch headless trials early, overlay preferences and command flags, then handle startup errors. |
+| [`void Platform::open(const Options& o,const GpuChoice& deviceChoice)`](../../src/main.cpp#L142) | Request the platform context, apply swap timing and verify the selected renderer. |
+| [`void Platform::sound(Game& g)`](../../src/main.cpp#L169) | Install the stereo float callback against the live Game. Missing audio is recoverable. |
+| [`Platform::~Platform()`](../../src/main.cpp#L181) | Close the callback before destroying the context, window and SDL. |
+| [`static void tests(Game& g,UI& ui,int w,int h)`](../../src/main.cpp#L188) | Drive real input, read back images and invoke the integrated gameplay checks. |
+| [`static bool run(const Options& o,const GpuChoice& deviceChoice)`](../../src/main.cpp#L228) | Construct state, pump events, simulate fixed steps, submit sound and paint until exit. |
+| [`static void useAssetDirectory()`](../../src/main.cpp#L351) | Windows places asset lookups beside the executable using a wide path. |
+| [`static void quote(std::wstring& line,const std::wstring& arg)`](../../src/main.cpp#L361) | Quote one Windows argument, preserving runs of backslashes before quotes. |
+| [`static void reopen(GpuChoice& gpu,vector<char*> args)`](../../src/main.cpp#L374) | Relaunch with CreateProcessW and close the old process after successful startup. |
+| [`static std::filesystem::path executablePath()`](../../src/main.cpp#L401) | Obtain and canonicalize the macOS executable path using the dynamic loader. |
+| [`static void useAssetDirectory()`](../../src/main.cpp#L408) | Use bundle Resources when available, otherwise the executable’s directory on macOS. |
+| [`static void reopen(GpuChoice& gpu,vector<char*> args)`](../../src/main.cpp#L414) | Replace the macOS process image after restoring driver preferences. |
+| [`static void useAssetDirectory()`](../../src/main.cpp#L421) | Resolve the Linux executable through /proc/self/exe and switch to its directory. |
+| [`static void reopen(GpuChoice& gpu,vector<char*> args)`](../../src/main.cpp#L430) | Restart Linux with execv to discard cached GL vendor and display state. |
+| [`int main(int argc,char** argv)`](../../src/main.cpp#L440) | Dispatch headless trials early, overlay preferences and command flags, then handle startup errors. |
 
 ## win32_gl.cpp
 
@@ -135,14 +135,14 @@ Pair an action label with its factory scancode or mouse code.
 | [`std::string path()`](../../src/settings.cpp#L70) | Find the Windows profile under roaming AppData. |
 | [`std::string path()`](../../src/settings.cpp#L82) | Use an absolute XDG configuration root or fall back to the user’s .config directory. |
 | [`template<class State,class Field> bool visit(State& s,Field field,int version=configVersion)`](../../src/settings.cpp#L95) | Traverse the ordered schema for both serialization and version-specific decoding. |
-| [`const char* actionName(int id)`](../../src/settings.cpp#L117) | Get a binding label with an invalid-index fallback. |
-| [`std::string keyName(int code)`](../../src/settings.cpp#L121) | Shorten SDL key descriptions to fit HUD badges. |
-| [`Settings::Settings()`](../../src/settings.cpp#L140) | Seed a new profile with valid controls. |
-| [`void Settings::defaults()`](../../src/settings.cpp#L141) | Restore factory keys while leaving graphics, audio and records alone. |
-| [`int Settings::action(int code) const`](../../src/settings.cpp#L145) | Scan for the action owning a physical code. |
-| [`int Settings::assign(int id,int code)`](../../src/settings.cpp#L150) | Reject a reserved input or swap occupied keys, reporting the displaced action. |
-| [`bool Settings::load()`](../../src/settings.cpp#L159) | Parse a bounded file into a candidate, migrate legacy profiles and commit on full validation. |
-| [`bool Settings::save() const`](../../src/settings.cpp#L226) | Serialize a validated profile to temporary storage and replace the old file after writing. |
+| [`const char* actionName(int id)`](../../src/settings.cpp#L198) | Get a binding label with an invalid-index fallback. |
+| [`std::string keyName(int code)`](../../src/settings.cpp#L202) | Shorten SDL key descriptions to fit HUD badges. |
+| [`Settings::Settings()`](../../src/settings.cpp#L221) | Seed a new profile with valid controls. |
+| [`void Settings::defaults()`](../../src/settings.cpp#L222) | Restore factory keys while leaving graphics, audio and records alone. |
+| [`int Settings::action(int code) const`](../../src/settings.cpp#L226) | Scan for the action owning a physical code. |
+| [`int Settings::assign(int id,int code)`](../../src/settings.cpp#L231) | Reject a reserved input or swap occupied keys, reporting the displaced action. |
+| [`bool Settings::load()`](../../src/settings.cpp#L240) | Parse a bounded file into a candidate, migrate legacy profiles and commit on full validation. |
+| [`bool Settings::save()`](../../src/settings.cpp#L270) | Serialize a validated profile to temporary storage and replace the old file after writing. |
 
 ## game.hpp
 
@@ -156,31 +156,32 @@ Screen state shared by input dispatch, cursor capture, simulation and drawing.
 |---|---|
 | [`inline constexpr float sliderStart(int i)`](../../src/game.hpp#L31) | Locate a controls slider in the logical menu coordinate system. |
 | [`inline float sliderPosition(const Settings& prefs,int i)`](../../src/game.hpp#L33) | Invert the logarithmic sensitivity curve or normalize a volume to the unit interval. |
-| [`inline int menuHit(float x,float y)`](../../src/game.hpp#L38) | Reject gaps outside the title menu and return the hovered row. |
-| [`inline constexpr float cycleUI::knobY(int i)`](../../src/game.hpp#L47) | Compute a phase knob’s vertical hit position. |
-| [`inline float cycleUI::position(int seconds)`](../../src/game.hpp#L49) | Map a valid duration into a normalized slider position. |
-| [`inline bool cycleUI::reset(float x,float y)`](../../src/game.hpp#L52) | Test the schedule reset target. |
-| [`inline int setupHit(float x,float y)`](../../src/game.hpp#L54) | Translate setup pointer coordinates to shared difficulty, phosphor or clock row indices. |
+| [`inline U menuDelay(bool vsync,double elapsed)`](../../src/game.hpp#L41) | Give the milliseconds a menu frame may sleep, leaving pacing to the display when vsync is on. |
+| [`inline int menuHit(float x,float y)`](../../src/game.hpp#L45) | Reject gaps outside the title menu and return the hovered row. |
+| [`inline constexpr float cycleUI::knobY(int i)`](../../src/game.hpp#L54) | Compute a phase knob’s vertical hit position. |
+| [`inline float cycleUI::position(int seconds)`](../../src/game.hpp#L56) | Map a valid duration into a normalized slider position. |
+| [`inline bool cycleUI::reset(float x,float y)`](../../src/game.hpp#L59) | Test the schedule reset target. |
+| [`inline int setupHit(float x,float y)`](../../src/game.hpp#L61) | Translate setup pointer coordinates to shared difficulty, phosphor or clock row indices. |
 
-**[`struct Game`](../../src/game.hpp#L69)**
+**[`struct Game`](../../src/game.hpp#L76)**
 
 Composes the live simulation, UI state, previews and audio with an external renderer.
 
 | Definition | Role |
 |---|---|
-| [`bool Game::activeTrait(int cls)const`](../../src/game.hpp#L85) | Check class membership and remaining effect time together. |
-| [`int Game::pendingTier() const`](../../src/game.hpp#L94) | Keep the selected difficulty when focus moves into clock controls. |
-| [`void Game::setupFocus(int next)`](../../src/game.hpp#L95) | Preserve the previous tier before assigning the next focus row. |
-| [`bool Game::pendingGpu()const`](../../src/game.hpp#L120) | Compare requested and running adapter IDs. |
-| [`std::string Game::key(int a)const`](../../src/game.hpp#L131) | Resolve the current binding to a HUD label. |
-| [`explicit Game::Game(Renderer& r)`](../../src/game.hpp#L162) | Wire movement and damage to the same room, fauna to motion, and emitters to audio. |
-| [`void Game::popup(std::string s)`](../../src/game.hpp#L163) | Replace the transient message and restart its two-second countdown. |
+| [`bool Game::activeTrait(int cls)const`](../../src/game.hpp#L92) | Check class membership and remaining effect time together. |
+| [`int Game::pendingTier() const`](../../src/game.hpp#L101) | Keep the selected difficulty when focus moves into clock controls. |
+| [`void Game::setupFocus(int next)`](../../src/game.hpp#L102) | Preserve the previous tier before assigning the next focus row. |
+| [`bool Game::pendingGpu()const`](../../src/game.hpp#L127) | Compare requested and running adapter IDs. |
+| [`std::string Game::key(int a)const`](../../src/game.hpp#L138) | Resolve the current binding to a HUD label. |
+| [`explicit Game::Game(Renderer& r)`](../../src/game.hpp#L182) | Wire movement and damage to the same room, fauna to motion, and emitters to audio. |
+| [`void Game::popup(std::string s)`](../../src/game.hpp#L183) | Replace the transient message and restart its two-second countdown. |
 
-**[`struct UI`](../../src/game.hpp#L176)**
+**[`struct UI`](../../src/game.hpp#L196)**
 
 Accumulates colored textured vertices and owns the interface atlas and stream.
 
-**[`struct UI::Point`](../../src/game.hpp#L184)**
+**[`struct UI::Point`](../../src/game.hpp#L204)**
 
 One UI vertex with logical position, texture selectors and packed color.
 
@@ -200,16 +201,19 @@ One UI vertex with logical position, texture selectors and packed color.
 | [`void Game::fire(float radius,bool stomp)`](../../src/game.cpp#L76) | Invoke a diagnostic blast or stomp, then update impact lighting and feedback. |
 | [`void Game::impacts(int count,int serial)`](../../src/game.cpp#L90) | Translate changed impact and break counters into breach lights and sound. |
 | [`void Game::attack(bool secondary)`](../../src/game.cpp#L99) | Break concealment, notify wildlife, cast, arm the cooldown and credit immediate kills. |
-| [`void Game::tick(float dt,float walk,float strafe,bool sprint)`](../../src/game.cpp#L113) | Advance one gameplay step in dependency order, including dawn, motion, damage, AI and defeat. |
-| [`void Game::animate(float dt)`](../../src/game.cpp#L166) | Use rear clearance and vertical speed to construct the live pose and muzzle light. |
-| [`bool Game::saveSettings()`](../../src/game.cpp#L174) | Copy mutable display and audio state into preferences unless persistence is disabled. |
-| [`bool Game::equip(int who,int scale,int box,bool start)`](../../src/game.cpp#L181) | Check scale and collider clearance before committing hero state and resetting pose. |
-| [`void Game::choose(int index)`](../../src/game.cpp#L196) | Replace only the browser candidate and clear stale preview animation. |
-| [`void Game::sampleHero(int action)`](../../src/game.cpp#L201) | Pair an audition action with its pose and flight presentation. |
-| [`void Game::togglePreviewFlight()`](../../src/game.cpp#L209) | Switch flight preview and start or stop the matching sample. |
-| [`void Game::posePreview(float dt)`](../../src/game.cpp#L214) | Build a synthetic grounded or airborne pose and layer authored edits. |
-| [`void Game::paint(UI& ui,float dt,int width,int height)`](../../src/game.cpp#L227) | Select world, title, guide or portrait passes and draw the UI last. |
-| [`void Game::command(string s)`](../../src/game.cpp#L282) | Parse console text, constrain numeric edits and guard Survival-only restrictions. |
+| [`void Game::queuedAttacks()`](../../src/game.cpp#L113) | Start a held primary or fire a buffered secondary on the step its recovery ends. |
+| [`void Game::tick(float dt,float walk,float strafe,bool sprint)`](../../src/game.cpp#L118) | Advance one gameplay step in dependency order, including dawn, motion, damage, AI and defeat. |
+| [`void Game::animate(float dt)`](../../src/game.cpp#L175) | Use rear clearance and vertical speed to construct the live pose and muzzle light. |
+| [`void Game::saveSettings()`](../../src/game.hpp#L146) | Mark preferences as changed and restart the half-second quiet period. |
+| [`void Game::settleSettings(float dt)`](../../src/game.cpp#L183) | Write changed preferences after the quiet period, never during play. |
+| [`bool Game::flushSettings()`](../../src/game.cpp#L188) | Copy mutable display and audio state into preferences and write them now unless persistence is disabled. |
+| [`bool Game::equip(int who,int scale,int box,bool start)`](../../src/game.cpp#L196) | Check scale and collider clearance before committing hero state and resetting pose. |
+| [`void Game::choose(int index)`](../../src/game.cpp#L215) | Replace only the browser candidate and clear stale preview animation. |
+| [`void Game::sampleHero(int action)`](../../src/game.cpp#L220) | Pair an audition action with its pose and flight presentation. |
+| [`void Game::togglePreviewFlight()`](../../src/game.cpp#L228) | Switch flight preview and start or stop the matching sample. |
+| [`void Game::posePreview(float dt)`](../../src/game.cpp#L233) | Build a synthetic grounded or airborne pose and layer authored edits. |
+| [`void Game::paint(UI& ui,float dt,int width,int height)`](../../src/game.cpp#L246) | Select world, title, guide or portrait passes and draw the UI last. |
+| [`void Game::command(string s)`](../../src/game.cpp#L301) | Parse console text, constrain numeric edits and guard Survival-only restrictions. |
 
 ## input.cpp
 
@@ -218,19 +222,19 @@ One UI vertex with logical position, texture selectors and packed color.
 | Definition | Role |
 |---|---|
 | [`void Game::resetGesture()`](../../src/input.cpp#L5) | Clear tap, hover, queued impulse and fallback aiming state. |
-| [`void Game::jumpKey(bool down,U now)`](../../src/input.cpp#L10) | Recognize a second press within 320 ms and retain two impulses batched in one frame. |
-| [`void Game::selectMain(int item)`](../../src/input.cpp#L22) | Route title actions to a new run, a submenu or shutdown. |
-| [`void Game::cycleHero(int delta)`](../../src/input.cpp#L27) | Wrap the title carousel and save the hero only after fitting it. |
-| [`void Game::relaunch()`](../../src/input.cpp#L33) | Request restart once a pending GPU choice is saved. |
-| [`bool Game::held(int action,const B* keys,U mouse)const`](../../src/input.cpp#L38) | Poll held key or mouse state, including the unbound right-Shift sprint alias. |
-| [`void Game::resizeDisplay(Window* win)`](../../src/input.cpp#L43) | Set internal resolution and fit the window to available desktop space. |
-| [`void Game::video(Window* win,int option,int delta)`](../../src/input.cpp#L56) | Dispatch display changes and report rejected driver operations. |
-| [`void Game::slide(int i,float x)`](../../src/input.cpp#L92) | Quantize cycle durations or translate pointer distance to sensitivity and volume. |
-| [`void Game::endSlide()`](../../src/input.cpp#L104) | Commit one settings write at the end of a drag. |
-| [`void Game::click(Window* win,float x,float y)`](../../src/input.cpp#L109) | Route logical clicks to the active page and its controls. |
-| [`bool Game::menuKey(Window* win,int k,int action)`](../../src/input.cpp#L168) | Consume keyboard shortcuts according to focus, page and binding. |
-| [`void Game::input(Window* win,Event e)`](../../src/input.cpp#L304) | Compare resolved UI state around dispatch to select navigation and adjustment cues. |
-| [`void Game::handleInput(Window* win,Event e)`](../../src/input.cpp#L319) | Decode SDL events, route modal input first, then translate gameplay press and release edges. |
+| [`void Game::jumpKey(bool down,U now)`](../../src/input.cpp#L11) | Recognize a second press within 320 ms and retain two impulses batched in one frame. |
+| [`void Game::selectMain(int item)`](../../src/input.cpp#L23) | Route title actions to a new run, a submenu or shutdown. |
+| [`void Game::cycleHero(int delta)`](../../src/input.cpp#L28) | Wrap the title carousel and save the hero only after fitting it. |
+| [`void Game::relaunch()`](../../src/input.cpp#L34) | Request restart once a pending GPU choice is saved. |
+| [`bool Game::held(int action,const B* keys,U mouse)const`](../../src/input.cpp#L39) | Poll held key or mouse state, including the unbound right-Shift sprint alias. |
+| [`void Game::resizeDisplay(Window* win)`](../../src/input.cpp#L44) | Set internal resolution and fit the window to available desktop space. |
+| [`void Game::video(Window* win,int option,int delta)`](../../src/input.cpp#L57) | Dispatch display changes and report rejected driver operations. |
+| [`void Game::slide(int i,float x)`](../../src/input.cpp#L93) | Quantize cycle durations or translate pointer distance to sensitivity and volume. |
+| [`void Game::endSlide()`](../../src/input.cpp#L105) | Commit one settings write at the end of a drag. |
+| [`void Game::click(Window* win,float x,float y)`](../../src/input.cpp#L110) | Route logical clicks to the active page and its controls. |
+| [`bool Game::menuKey(Window* win,int k,int action)`](../../src/input.cpp#L169) | Consume keyboard shortcuts according to focus, page and binding. |
+| [`void Game::input(Window* win,Event e)`](../../src/input.cpp#L306) | Compare resolved UI state around dispatch to select navigation and adjustment cues. |
+| [`void Game::handleInput(Window* win,Event e)`](../../src/input.cpp#L321) | Decode SDL events, route modal input first, then translate gameplay press and release edges. |
 
 ## clock.hpp
 
@@ -250,45 +254,45 @@ Three phase lengths in seconds, with common bounds and step size.
 
 [Read the file](../../src/session.hpp)
 
-**[`struct Abilities`](../../src/session.hpp#L13)**
+**[`struct Abilities`](../../src/session.hpp#L15)**
 
 Weapon timers and the finite thrust tank, expressed in integer simulation units.
 
 | Definition | Role |
 |---|---|
-| [`void Abilities::refresh()`](../../src/session.hpp#L20) | Reset weapon timers and restore full fuel. |
-| [`void Abilities::tick()`](../../src/session.hpp#L21) | Decrement each nonzero recovery counter once. |
-| [`bool Abilities::power(bool request,bool sprint,bool hover)`](../../src/session.hpp#L26) | Spend thrust fuel or recharge. A dry tank latches until completely full. |
+| [`void Abilities::refresh()`](../../src/session.hpp#L22) | Reset weapon timers and restore full fuel. |
+| [`void Abilities::tick()`](../../src/session.hpp#L23) | Decrement each nonzero recovery counter once. |
+| [`bool Abilities::power(bool request,bool sprint,bool hover)`](../../src/session.hpp#L28) | Spend thrust fuel or recharge. A dry tank latches until completely full. |
 
-**[`struct ScareTrack`](../../src/session.hpp#L38)**
+**[`struct ScareTrack`](../../src/session.hpp#L40)**
 
 Independent random stream, last three delays, active creature and countdown.
 
 | Definition | Role |
 |---|---|
-| [`int ScareTrack::draw(int lo,int hi)`](../../src/session.hpp#L43) | Sample an inclusive integer range from the scare engine. |
-| [`void ScareTrack::schedule()`](../../src/session.hpp#L44) | Bound the new gap using the previous three so four span at most 299 seconds. |
-| [`void ScareTrack::reset(uint32_t seed)`](../../src/session.hpp#L51) | Seed the generator and schedule the first appearance. |
-| [`float ScareTrack::phase()const`](../../src/session.hpp#L54) | Normalize elapsed scare animation time. |
-| [`bool ScareTrack::tick()`](../../src/session.hpp#L55) | Expire the active scare and report a new start when its delay reaches zero. |
+| [`int ScareTrack::draw(int lo,int hi)`](../../src/session.hpp#L48) | Sample an inclusive integer range from the scare engine with a mapping that is identical on every platform. |
+| [`void ScareTrack::schedule()`](../../src/session.hpp#L57) | Bound the new gap using the previous three so four span at most 299 seconds. |
+| [`void ScareTrack::reset(uint32_t seed)`](../../src/session.hpp#L64) | Seed the generator and schedule the first appearance. |
+| [`float ScareTrack::phase()const`](../../src/session.hpp#L67) | Normalize elapsed scare animation time. |
+| [`bool ScareTrack::tick()`](../../src/session.hpp#L68) | Expire the active scare and report a new start when its delay reaches zero. |
 
-**[`struct Session`](../../src/session.hpp#L63)**
+**[`struct Session`](../../src/session.hpp#L76)**
 
 Owns run mode, schedule, difficulty, total ticks, skills and scare state.
 
 | Definition | Role |
 |---|---|
-| [`int Session::afternoonAt()const`](../../src/session.hpp#L70) | Convert the first phase length to ticks. |
-| [`int Session::nightAt()const`](../../src/session.hpp#L71) | Convert the first two phase lengths to ticks. |
-| [`int Session::dayTicks()const`](../../src/session.hpp#L72) | Compute ticks per complete cycle. |
-| [`int Session::cycle()const`](../../src/session.hpp#L73) | Reduce total ticks to the offset since dawn. |
-| [`int Session::phase()const`](../../src/session.hpp#L74) | Use half-open intervals to select Day, Afternoon or Night. |
-| [`int Session::days()const`](../../src/session.hpp#L78) | Count complete cycles survived. |
-| [`float Session::dusk()const`](../../src/session.hpp#L79) | Compute the daylight interpolation factor, saturating at the end of Day. |
-| [`int Session::phaseTicksLeft()const`](../../src/session.hpp#L80) | Subtract the current offset from the next boundary. |
-| [`int Session::remaining()const`](../../src/session.hpp#L84) | Round remaining seconds upward for the countdown. |
-| [`float Session::remainingFraction()const`](../../src/session.hpp#L85) | Normalize the time left to the active phase length. |
-| [`void Session::start(bool live,int tier,uint32_t seed,CycleSettings schedule={})`](../../src/session.hpp#L86) | Snapshot a valid schedule and reset timers, skills and the scare stream. |
+| [`int Session::afternoonAt()const`](../../src/session.hpp#L86) | Convert the first phase length to ticks. |
+| [`int Session::nightAt()const`](../../src/session.hpp#L87) | Convert the first two phase lengths to ticks. |
+| [`int Session::dayTicks()const`](../../src/session.hpp#L88) | Compute ticks per complete cycle. |
+| [`int Session::cycle()const`](../../src/session.hpp#L89) | Reduce total ticks to the offset since dawn. |
+| [`int Session::phase()const`](../../src/session.hpp#L90) | Use half-open intervals to select Day, Afternoon or Night. |
+| [`int Session::days()const`](../../src/session.hpp#L94) | Count complete cycles survived. |
+| [`float Session::dusk()const`](../../src/session.hpp#L95) | Compute the daylight interpolation factor, saturating at the end of Day. |
+| [`int Session::phaseTicksLeft()const`](../../src/session.hpp#L96) | Subtract the current offset from the next boundary. |
+| [`int Session::remaining()const`](../../src/session.hpp#L100) | Round remaining seconds upward for the countdown. |
+| [`float Session::remainingFraction()const`](../../src/session.hpp#L101) | Normalize the time left to the active phase length. |
+| [`void Session::start(bool live,int tier,uint32_t seed,CycleSettings schedule={})`](../../src/session.hpp#L102) | Snapshot a valid schedule and reset timers, skills and the scare stream. |
 
 ## session.cpp
 

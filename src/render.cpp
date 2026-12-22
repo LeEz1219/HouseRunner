@@ -15,7 +15,7 @@ extern "C" {
 }
 namespace {
 constexpr U depth32f=0x8cac, lowerLeft=0x8ca1, zeroToOne=0x935f, minusOneToOne=0x935e;
-constexpr U greater=0x0204, less=0x0201;
+constexpr U greater=0x0204, greaterEqual=0x0206, less=0x0201;
 using ClipControl=void(*)(U,U);
 ClipControl clipControl(){
  static const auto fn=[]()->ClipControl{
@@ -32,7 +32,20 @@ void checkGl(const char* step){
  U error=glGetError();
  if(error)throw std::runtime_error(string(step)+" GL error "+std::to_string(error));
 }
-void Program::load(const char* vert,const char* frag){
+void reportGl(const char* step){
+ static unsigned seen=0;
+ // A lost context may never report a clear state, so bound the drain.
+ for(int i=0;i<8;++i){
+  const U error=glGetError();
+  if(!error)return;
+  const unsigned bit=1u<<(error&31);
+  if(seen&bit)continue;
+  seen|=bit;
+  std::fprintf(stderr,"%s GL error %u. Continuing. Further errors of this kind are not logged.\n",step,error);
+ }
+}
+bool Renderer::canPrepass(){return clipControl()!=nullptr;}
+void Program::load(const char* vert,const char* frag,const char* define){
  id=glCreateProgram(); char log[8192]={};int ok=0;
  for(const char* name:{vert,frag}){
   std::ifstream input(string("shaders/")+name);
@@ -43,6 +56,7 @@ void Program::load(const char* vert,const char* frag){
    // world fragment shaders opt into the older driver path.
    code.insert(code.find('\n')+1,"#define HR_FRAGMENT_DEPTH\n");
   }
+  if(name==frag&&define)code.insert(code.find('\n')+1,string("#define ")+define+'\n');
   const char* src=code.c_str();
   U shader=glCreateShader(name==vert?0x8b31:0x8b30);
   glShaderSource(shader,1,&src,nullptr);glCompileShader(shader);glGetShaderiv(shader,0x8b81,&ok);
@@ -119,7 +133,9 @@ void Instances::draw(const vector<Instance>& data){
 
 void Renderer::init(){
  main.depthFormat=depth32f;
- fast.load("room.vert","fast.frag");world.load("room.vert","surface.frag");rig.load("beast.vert","surface.frag");
+ fast.load("room.vert","fast.frag");world.load("room.vert","surface.frag");
+ glass.load("room.vert","surface.frag","HR_GLASS");depthOnly.load("room.vert","depth.frag");
+ rig.load("beast.vert","surface.frag");
  shards.load("shards.vert","surface.frag");
  glow.load("fullscreen.vert","glow.frag");post.load("fullscreen.vert","post.frag");
  temporal.load("fullscreen.vert","temporal.frag");
@@ -243,11 +259,18 @@ void Renderer::render(const Camera& cam,const Beast& animal,const Damage& damage
  };
  if(!strikes.empty()&&!outputFrame){setup(shards);debris.draw(strikes);tris+=strikes.size()*12;}
  if(!damage.parts.empty()){setup(shards);debris.draw(damage.parts);tris+=damage.parts.size()*12;}
- setup(quality?world:fast);draw(batches[0]);
- if(!fauna.empty()&&!outputFrame){
-  drawFauna(c,rx,uy,projection,modes);
-  setup(quality?world:fast);
+ const bool resolved=prepass&&clipControl();
+ if(resolved){
+  const auto& s=depthOnly;
+  s.use();s.set("eye",c.eye);s.mat("basis",rx,uy,f);s.set("projection",projection);
+  glColorMask(0,0,0,0);draw(batches[0]);glColorMask(1,1,1,1);
+  glDepthFunc(greaterEqual);
  }
+ setup(quality?world:fast);draw(batches[0]);
+ if(resolved)glDepthFunc(greater);
+ if(!fauna.empty()&&!outputFrame)drawFauna(c,rx,uy,projection,modes);
+ // Every blended room batch is glass, so its shader omits other materials.
+ if(!batches[1].empty())setup(quality?glass:fast);
  glDepthMask(false);glEnable(Blend);glBlendFunc(SrcAlpha,OneMinus);draw(batches[1]);
  glDepthMask(true);glDisable(Blend);glDisable(Test);glBindVertexArray(empty);
  // The inspection studio, title portrait and scares retain normal Z.

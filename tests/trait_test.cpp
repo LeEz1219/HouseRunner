@@ -198,9 +198,11 @@ void veil(Game& g,int id){
             check(f.actors[0].visible,"Monsters could not see after Veil expired");
             continue;
         }
-        g.run.skills.primary=g.run.skills.secondary=g.run.skills.ultimate=1;
+        g.run.skills.primary=g.run.skills.ultimate=1;
+        g.run.skills.secondary=secondaryBuffer+1;
         click(g,1);click(g,3);g.ultimate();
         check(f.cloaked,"A rejected attack broke Veil");
+        g.run.skills.secondary=1;
         ticks(g,1);
         if(attack==1){button(g,1,true);ticks(g,1);check(f.cloaked,"Charging broke Veil");button(g,1,false);}
         if(attack==2)click(g,3);

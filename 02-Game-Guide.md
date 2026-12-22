@@ -42,7 +42,7 @@ For installation or launch problems see [Build and run](06-Build-TheGame-.md). T
 
 **Menu shortcuts.** Use arrows and Enter or click a row. From title or pause, **G** opens the Field guide. From pause, **Tab** opens Characters, **Backspace** ends the run and **K** quits the game. **Esc** backs out. On compact keyboards, use the laptop's function-key modifier if your first press adjusts brightness or sound. There is a mouse route to the setup controls too.
 
-**Pause before changing settings.** A map, menu or console stops the simulation, including enemy attacks, fuel recovery and the scare clock. Leaving play also clears a held charge and the flight gesture. After unpausing, start a fresh charge or tap-and-hold again. Music can continue while the simulation is paused.
+**Pause before changing settings.** A map, menu or console stops the simulation, including enemy attacks, fuel recovery and the scare clock. Leaving play also clears a held charge and the flight gesture. After unpausing, start a fresh charge or tap-and-hold again. During play you can press early. Hold primary through its recovery to begin the next charge at once, or press secondary just before it is ready. Music can continue while the simulation is paused.
 
 ## Movement
 

@@ -35,6 +35,13 @@ inline float sliderPosition(const Settings& prefs,int i){
 }
 inline constexpr const char* heroSounds[]={"Charged shot","Secondary","Ultimate","Jump","Double jump","Wall grip","Flight","Hover","Charge","Footsteps","Quick shot","Class trait"};
 static_assert(std::size(heroSounds)==HeroAudio::Trait+1);
+// Whole milliseconds a menu frame should still sleep after presenting. With
+// vsync the display sets the pace, and sleeping on top of it skips refreshes.
+// Its 250 fps bound only matters if a driver returns without waiting.
+inline U menuDelay(bool vsync,double elapsed){
+ const double left=1./(vsync?250:60)-elapsed;
+ return left>.001?U(left*1000):0;
+}
 inline int menuHit(float x,float y){
  if(x< -531||x> -170||y<menuTop||y>=menuTop+mainCount*menuPitch)return -1;
  return int((y-menuTop)/menuPitch);
@@ -131,7 +138,14 @@ struct Game {
  std::string key(int a)const{return keyName(prefs.keys[a]);}
  // Personal bests compare the default 100% body and hitbox only.
  bool standardBody()const{return prefs.size==100&&prefs.hitbox==100;}
- bool saveSettings();
+ // Preference writes flush to disk, so group them outside of play. Records,
+ // restarts and exit write at once.
+ static constexpr float saveQuiet=.5f;
+ bool unsaved=false;
+ float saveDelay=0;
+ void saveSettings(){unsaved=persist;saveDelay=saveQuiet;}
+ void settleSettings(float dt);
+ bool flushSettings();
  bool equip(int who,int scale,int box,bool start=false);
  bool held(int action,const B* keys,U mouse)const;
  void choose(int index);
@@ -140,6 +154,10 @@ struct Game {
  void click(Window* win,float x,float y);
  bool menuKey(Window* win,int scan,int action);
  void attack(bool secondary);
+ // Survival presses made during recovery. Primary waits for as long as it is
+ // held, secondary for the last secondaryBuffer ticks.
+ bool primaryQueued=false,secondaryQueued=false;
+ void queuedAttacks();
  void impacts(int count,int serial);
  void posePreview(float dt);
  void paint(UI& ui,float dt,int width,int height);
