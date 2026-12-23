@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>HouseRunner · Historical comparison · Director and navigation study</title>
+<style>
+:root{--ink:#edf5f9;--muted:#aac1d0;--slate:#102130;--edge:#2c4250;--gold:#ffc479;--aqua:#56e9d9;--bg:#07131e}
+*{box-sizing:border-box}
+body{margin:0 auto;max-width:1180px;background:var(--bg);color:var(--ink);padding:32px clamp(16px,4vw,52px) 64px;font:16px/1.55 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+header,.between,.legend,.controls{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}
+header{font-size:14px;color:var(--muted);border-bottom:1px solid var(--edge);padding-bottom:16px}
+.brand{font-size:17px;letter-spacing:.025em;color:var(--ink)}
+.brand strong{letter-spacing:.13em;font-weight:900}.brand span{color:var(--aqua)}
+h1{font-size:clamp(33px,4.4vw,58px);max-width:21ch;line-height:1.05;letter-spacing:-.05em;margin:36px 0 16px}
+h2{font-size:clamp(21px,3vw,27px);letter-spacing:-.03em;line-height:1.2;margin:36px 0 12px}
+h3{font-size:18px;margin:0}p{max-width:87ch;color:var(--muted);margin:10px 0 18px}
+b{color:var(--ink)}.intro{font-size:18px;max-width:79ch}
+.legend{font-size:14px;color:var(--muted);justify-content:flex-start;margin:19px 0 12px;gap:20px}
+.legend b{display:inline-flex;align-items:center;gap:6px}
+.legend b:before{content:"";width:20px;border-top:3px dashed var(--gold)}
+.legend b+b:before{border-top:3px solid var(--aqua)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,284px),1fr));gap:14px}
+article{background:var(--slate);border:1px solid var(--edge);border-radius:14px;padding:16px}
+article span{font:14px system-ui,sans-serif;color:var(--muted)}
+.values{display:flex;align-items:center;gap:13px;margin:10px 0 0;font-size:clamp(20px,2vw,25px);font-weight:750}
+.values span{font-size:19px}.values b:first-child{color:var(--gold)}.values b:last-child{color:var(--aqua)}
+svg{width:100%;display:block;max-width:590px;margin:auto;overflow:visible}
+svg text{fill:var(--muted);font:12px system-ui,sans-serif}
+svg path{fill:none;stroke-width:1;stroke:var(--edge)}
+svg .marker{stroke:#e4f4ff;stroke-width:1.3;stroke-dasharray:3 3}
+svg .before,svg .after{stroke-width:2.5;stroke:var(--aqua);stroke-linejoin:round}
+svg .before{stroke:var(--gold);stroke-dasharray:5 3}
+.controls{margin:20px 0 14px;border-left:3px solid var(--aqua);padding-left:11px;gap:18px}
+.controls label{font-weight:600;min-width:194px}
+input{flex:1 1 140px;min-width:100px;accent-color:var(--aqua);cursor:pointer}
+output{color:var(--aqua)}
+button{font:600 14px system-ui,sans-serif;color:var(--ink);border-radius:24px;border:1px solid #557182;background:none;padding:6px 13px;cursor:pointer}
+button[aria-pressed="true"],button:hover{background:var(--aqua);border-color:transparent;color:var(--bg)}
+:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+.wrap{overflow-x:auto;padding-bottom:3px}
+table{border-collapse:collapse;width:100%;font-size:15px;text-align:right;white-space:nowrap}
+tr{border-bottom:1px solid var(--edge)}
+th,td{padding:10px 12px}
+th{color:var(--muted);font-weight:550;font-size:13px}
+td:first-child,th:first-child{text-align:left;padding-left:3px;font-weight:650}
+tbody tr:hover{background:var(--slate)}
+.paired tr:nth-child(2n-1) td:nth-child(2){color:var(--gold)}
+.paired tr:nth-child(2n) td:nth-child(2){color:var(--aqua)}
+.note{border-left:2px solid var(--gold);padding-left:14px;font-size:15px}
+footer{border-top:1px solid var(--edge);margin-top:34px;font-size:14px}footer h2{font-size:20px;margin-top:18px}
+[hidden]{display:none}
+@media(max-width:660px){body{padding-top:18px}.controls,.legend{gap:10px}th,td{padding:8px}.intro{font-size:16px}}
+@media print{body{--bg:white;--ink:#0d2333;--muted:#364959;--gold:#935200;--aqua:#066258;--edge:#b8c7cc;--slate:#fff;color-scheme:light;padding:0;font-size:11pt}.controls input,.controls div{display:none}.cards{grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}.cards,article,.wrap{break-inside:avoid}table,th,td{font-size:8pt;padding:5px 4px}h1,h2,h3{break-after:avoid}.wrap{overflow:visible}}
+</style>
+</head>
+<body>
+<header><div class="brand"><strong>HOUSE<span>RUNNER</span></strong> &nbsp; Historical comparison</div><span>Survival &nbsp; / &nbsp; Director and navigation</span></header>
+<main>
+<h1>How long did players go without a close threat?</h1>
+<p class="intro">Each of the <b>@@count@@ matched pairs</b> used the same hero and world seed in the baseline and Director trials. A close threat means an enemy committed to an attack or saw the player from within 38 cm while alert or chasing.</p>
+
+<div class="controls">
+<label for="threshold">Gaps of at least <output for="threshold" id="duration">180 s</output></label>
+<input id="threshold" type="range" min="0" max="600" step="1" value="180" hidden>
+<div id="shortcuts" hidden><button data-s="60">1 min</button> <button data-s="120">2 min</button> <button data-s="180" aria-pressed="true">3 min</button> <button data-s="300">5 min</button></div>
+</div>
+<div class="cards" aria-live="polite">@@charts@@</div>
+<div class="legend"><b>baseline</b><b>Director</b><span>Share of runs with a gap at least as long as the time on the horizontal axis</span></div>
+<p>Each run contributes one observation, its longest quiet stretch within any single day. The timer resets at dawn and includes the opening grace period. A lower line means fewer runs reached a given gap length. Counts above follow the selected threshold. The tables below stay fixed.</p>
+<section class="paired">
+<h2>Quiet time by difficulty</h2>
+@@gaps@@
+<p>The 90th percentile is the smallest time that covers at least 90% of observed run maxima. Each count includes a run once even if the lull repeated.</p>
+</section>
+<h2>Which pairs crossed three minutes?</h2>
+<p>“Baseline only” counts pairs where just the earlier build recorded a gap of 180 seconds or more. “Director only” counts the reverse. The last three columns keep only pairs in which <b>both</b> runs lasted at least 180 seconds and recount long gaps within that subset.</p>
+@@shifts@@
+<p class="note"><b>Longer runs have more opportunities for long gaps.</b> The subset still has unequal playtime and selects for survival. Read the survival and combat results alongside the lull counts.</p>
+
+@@cases@@
+@@first@@
+
+<section class="paired">
+<h2>Did runs end sooner?</h2>
+<p>First dawn is the estimated share still alive after ten minutes. The goal is the design range for median days survived. Median survival uses Kaplan–Meier estimates, with capped runs treated as right-censored. “Not reached” means the observed survival curve stayed above 50%. The mean counts minutes alive through a common 30-minute window.</p>
+@@survival@@
+<h2>Matched playtime</h2>
+<p>“Dawn lost” counts pairs that reached first dawn only in the baseline. “Dawn gained” counts the reverse. The change in minutes alive averages the paired differences over the first 30 minutes, with positive values favoring the Director trials.</p>
+@@matched@@
+<p>The last three columns isolate pairs that survived to the same time limit in both builds. Counts show how many recorded gaps of at least 180 seconds. These pairs had equal time for a lull to occur, but represent the longest survivors only.</p>
+<h2>Chases and strikes per minute</h2>
+<p>Minutes shows total time played. Each remaining column divides its total by those minutes. Chases count transitions into pursuit, strikes count committed attacks, and hits count attacks that dealt damage. The same monster can begin several chases.</p>
+@@combat@@
+</section>
+<h2>From a location report to a search</h2>
+<p>These counters show how the Director operated. Calls count global search packets that assigned or refreshed at least one investigator. No detection is the share sent when no active monster saw or heard the player. Orders count individual recipients including refreshes. All event counts below are <b>per minute</b>.</p>
+@@nav@@
+<p>Plans count successful routes. Replans count retries after a blockage or stall. Reassignments count stalled agents released for another job. A successful plan can still end before the investigator arrives.</p>
+<h2>How the pressure changed</h2>
+<p>Searching, contact and relief are shares of all observed time in the Director trials. They can overlap. Searching requires at least one monster following a live report. Relief tracks the Director’s backstage state. Peak menace is the median of the run peaks on a 0–100 scale.</p>
+@@activity@@
+<p>These last two columns use the longest continuous quiet stretch per run, including gaps across dawn. Only the Director trials measured this duration.</p>
+</main>
+<footer>
+<h2>How to read this study</h2>
+<p>The ordinary bot started at the coffee table with traits enabled. Each cycle used five minutes of day, three of afternoon and two of night. Every 33 runs covered the full roster. Seeds start at 83003 and advance by 7919. Each tier uses the matching subset of historical trials, with the same time limit in both builds.</p>
+<p>Both versions cap within-day gaps at 600 seconds for display. The older timer could accumulate about 0.2 seconds of rounding error over a full day. A dash means no denominator was available.</p>
+<p>These controlled runs describe automated behavior in this apartment. Repeated seeds across difficulties, differing lifetimes and paths that diverge immediately after a changed decision limit the conclusions. Human playtests are needed to judge fairness, suspense and whether escape still feels possible.</p>
+</footer>
+<script>
+'use strict';
+const input = document.querySelector('#threshold');
+const shortcuts = Array.from(document.querySelectorAll('[data-s]'));
+const cards = Array.from(document.querySelectorAll('article')).map(card => ({
+  marker: card.querySelector('.marker'),
+  counts: card.querySelectorAll('.values b'),
+  samples: Array.from(card.querySelectorAll('[data-gaps]'), path => path.dataset.gaps.split(',').map(Number))
+}));
+function inspect() {
+  const seconds = Number(input.value);
+  document.querySelector('#duration').textContent = seconds + ' s';
+  input.setAttribute('aria-valuetext', seconds + ' seconds');
+  shortcuts.forEach(button => button.setAttribute('aria-pressed', String(seconds === Number(button.dataset.s))));
+  cards.forEach(({marker, counts, samples}) => {
+    marker.setAttribute('d', 'M' + (38 + 280*seconds/600) + ' 13V144');
+    samples.forEach((times, index) => {
+      counts[index].textContent = times.filter(t => t >= seconds).length + ' / ' + times.length;
+    });
+  });
+}
+shortcuts.forEach(button => button.addEventListener('click', () => { input.value = button.dataset.s; inspect(); }));
+input.addEventListener('input', inspect);
+inspect();
+input.hidden = document.querySelector('#shortcuts').hidden = false;
+</script>
+</body>
+</html>

@@ -1,0 +1,16 @@
+/.build*/
+/Build/Ubuntu/
+/Build/Windows/
+/Build/Apple/
+/Build/dist/
+/Build/work/
+/Build/check/
+/Build/check-smoke.csv
+/assets/room.d3
+/assets/room.d3.tmp*
+*.exe
+*.blend[0-9]
+__pycache__/
+*.pyc
+*.ppm
+.DS_Store

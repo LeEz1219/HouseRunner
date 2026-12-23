@@ -1,0 +1,11 @@
+* text=auto eol=lf
+*.blend binary
+*.zip binary
+*.rgba binary
+*.wav binary
+*.nav binary
+*.bin binary
+*.ico binary
+*.jpg binary
+*.png binary
+*.ttf binary

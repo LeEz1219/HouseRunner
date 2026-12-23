@@ -1,0 +1,78 @@
+HouseRunner simulation reference    |    Native x86-64 Linux
+GCC 14, Debian, Mesa llvmpipe OpenGL 3.3 core, SDL offscreen and dummy audio.
+Runtime checks used the bundled apartment, controls, shaders and asset banks.
+Physical GPU presentation, desktop hardware input and speaker output remain untested.
+
+Regression suite, lighting and ABI inspection    [exit 0]
+Validated 40 species, 240 distinct clips, 3840 poses, 128301 vertices, 238590 triangles, 990 parts
+PASS 33 hero palettes, 1056 ordered switches in flight and at rest, steady poses and button contrast
+PASS: 120 Hz clock, all 64000 cycles, snapshot and extended ticks, exact cooldowns and flight. 16219 scares over 512 half-hour runs, all 30 IDs, max four-gap span 298.992 s.
+Fauna audio OK: 160 renders, stereo tracking, attenuation, pause, overflow and invalid input
+PASS: 132 weapon profiles, delayed hits, debris, repair, support loss, protected surfaces and console blast
+PASS: two X hits on real tabletop and partition in Exploration and Survival
+Scare audio OK: 30 unique stereo stingers, exact timing, pause, cancellation and limiter
+PASS: tier rosters, Medium first, 384 seeds, 9 territories, airborne minimum, HP, dawn and volley accounting
+PASS: moving-only coarse reports, local evidence precedence, cooldown through interruption
+PASS: Bright, Theater and night detection boundaries, 300 brightness steps, occluded and fading scent
+PASS: pressure gate, heading adaptation and distributed pack search
+PASS: apartment patrols for one 600-second day per difficulty, 216000 simulation steps
+PASS: all 40 home positions and encounters in room.d3, 416 attacks landed from 428 valid player positions
+PASS: all 40 species, patrol, support, three lighting modes, aim, cover, detection, pursuit, attacks, dodge, escape, defeat and reset
+Hero audio OK: 462 live signatures, 396 previews, rapid switches, music, ducking, spam peak 0.376
+PASS 99 unique attacks and 8 shared class icons at five radii and three scales
+PASS 150 minimap frames, five sizes, nine spawns, motion, heading, scale, NVG, hidden HUD, Survival and pause
+PASS 99 combat frames with all four skill icons, ready, cooling and active traits, NVG, warnings and refill
+PASS: 33 heroes, 165 standard and 132 trait damage checks, 99 skill and 8 trait geometries, overlapping casts, stagger, simultaneous kills and cover
+PASS: 84 distinct event renders, paused controls, 100 shuffle bags
+PASS: input rejection, cooldowns, defeat priority, pause release, mixed stress peak 0.422
+PASS independent score, SFX and scare levels, saved silence, clip time, live ramps and gallery
+PASS all 11 music routes and 33 character themes, cover, grace, flank geometry, hysteresis, pause, reset and live Medium pursuit (38 s)
+PASS wall prints, stationary and moving cameras, destruction and repair on all three presets
+PASS 33 independent Blender trait sets, 7953 frames, loop closure, orientation, size and visibility
+PASS three tiers, short-day ramp, bite attribution, kill and dawn recovery, trait refresh, search-only leads, safe nest refill and late-day caps
+Ran 10 tests in 0.015s
+OK
+PASS 630304 air cells in main component, 18942 exposed supports, 9 spawns and 40 nests
+PASS 33 heroes / 8 traits, MMB and rebinding, cooldowns, class changes, combat, stealth, flight, speed, solid recovery and 9 apartment spawns
+PASS navigation, 72 directed flights, 42 ground paths, threshold, overlapping pieces and repair
+PASS 33 unique ultimate motions, 7986 grounded and airborne samples, trait composition, 1s recovery
+GLIBC_2.35
+GLIBCXX_3.4.32
+CXXABI_1.3.9
+Climbs, hops, clearance, destruction and kitchen slopes passed
+PASS 25 occluded crossings at 120 Hz, one movement report, longest time to hit 29.63 s
+PASS unsensed movement, radio schedule, stationary silence, cloak, retasking, retries, local evidence, menace, withdrawal, reset and overlay
+Ran 13 tests in 0.079s
+OK
+PASS: 11 scene cues and 33 hero themes, roster order, rapid carousel, level ramps, headroom, mute and synchronized pursuit
+Passed four stepped perimeter limits and retreat.
+Passed Phase exit, recast, live destruction and radius-aware escape checks.
+Passed flight corner, tabletop collision and retreat under a slanted obstruction.
+Passed double jump, hover, floor to table, ceiling approach, roof breach, midair recovery and landing.
+Passed collider fit, 21 size and hitbox combinations, all spawns, jump, wall, ceiling, damage and lens clearance.
+PASS v1-v6 profile migration, retired slot, entire roster, MMB and key swaps, four control sliders, three independent Survival timings, corrupt files and XDG fallback
+PASS: GPU modes, hybrid PRIME, Intel PCI selection, software overrides, validation and environment restoration
+PASS 90 lighting frames across three graphics presets and three viewpoints
+PASS 240 framed guide clips and nine apartment views with 40 species
+PASS 30 HUD-free OpenGL draws, 30/60/90s, standard and 60-minute cycles, warm fade 107.9 to 45.8, stable Theater, lights off, both phosphors, live toggles and dawn
+PASS: title navigation, GPU apply, double tap, hold, remapped hover, release and landing on 33 characters
+PASS: duration sliders, steppers, wheel, keyboard, reset, custom phase changes, NVG, retry and records
+PASS: consecutive primary, secondary, ultimate and class trait inputs on 33 heroes, 30 s hover and unlimited ascent
+PASS: survival menus, populations, pause, phases, phosphor, dawn, records, retry, 30 jump scares, cooldowns, kill refresh and floor-to-ceiling fuel
+PASS: 40 guide entries, clip selector, live model bank, title and pause return, defeat, respawn, web and wildlife reset
+PASS: bindings, middle mouse, four isolated sliders, aim gain, console, render resolution and hitbox
+PASS: 8 classes, 396 hero sound selections, 33 playable rigs and themes, 99 attack animations and strikes, trait previews, protected geometry, repair and exit
+PASS: 9 spawns and jumps, 3 lighting modes, map and console, charge, repeated Shockwave, protected geometry, repair, quality switches
+PASS seven SDL slider drags, trait remap, 4:3 coordinates, GUI GPU restart, renderer mismatch recovery, environment and profile reload
+
+The paired report in Director-study.html includes 99 standard
+runs per difficulty per build, and separately 99 first-day replays of
+Medium per build. It uses the frozen baseline standard-run exports in lab/.
+The Medium first-day pairs were replayed in both native builds. Each replay
+was checked against its full-run seed, hero, clock, settings and elapsed
+time up to dawn. The development set was used for tuning.
+
+The independent custom clock check used Medium, 33 runs, seed 1441301,
+stride 7919, 12-minute cap and 90/30/60-second phases. See encounters/short-cycle.csv.
+The same observer program in tools/director_trace.cpp was compiled in both
+builds for Hollow and Taiga. See encounters/replays-baseline.csv and replays-release.csv.
