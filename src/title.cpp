@@ -21,6 +21,34 @@ void Game::titleScene(float dt,int width,int height){
 }
 
 namespace {
+constexpr const char* mainLabels[]={"Exploration","Survival","Characters","Graphics","Controls & audio","Field guide","Quit"};
+constexpr Page mainPages[]={Play,SurvivalSetup,Cast,Graphics,Bindings,Guide};
+constexpr int mainCount=std::size(mainLabels),survivalRow=1;
+static_assert(std::size(mainPages)==mainCount-1); // Quit opens no page
+
+constexpr float leftEdge=-531,rightEdge=532;
+constexpr Rows menu{leftEdge,menuTop,361,menuPitch,mainCount};
+// The hero below the portrait. The middle opens the character browser and
+// the sides step through the heroes.
+constexpr float heroX=283;
+constexpr Box carousel{42,168,483,84};
+constexpr float previousEnd=133,nextStart=434;
+
+constexpr Rows difficulties{leftEdge,-70,446,62,3},phosphor{leftEdge,141,446,54,1};
+constexpr Box back{leftEdge,206,151,47},resetClock{398,-75,113,35};
+
+// The row of the setup screen under the pointer, or -1.
+int setupRow(float x,float y){
+ using namespace cycleUI;
+ const int tier=difficulties.at(x,y);
+ if(tier>=0)return tier;
+ if(phosphor.at(x,y)==0)return phosphorRow;
+ if(x>=4&&x<=517&&y>=top&&y<top+3*pitch){
+  int phase=int((y-top)/pitch);
+  if(y<top+pitch*phase+height)return firstRow+phase;
+ }
+ return -1;
+}
 std::string durationText(int seconds){
  char stamp[16];
  snprintf(stamp,sizeof stamp,"%02d:%02d",seconds/60,seconds%60);
@@ -40,7 +68,7 @@ void cyclePanel(UI& u,Game& g,float x,float y){
  u.text("LIGHT CYCLE",x+13,y-51,25,paper,2);
  u.text(durationText(clock.total()),x+188,y-51,24,paper,1);
  u.text("TOTAL",x+268,y-52,14,pale);
- d.plate(x+398,y-75,x+511,y-40,6,0xff44382a,0xff382d22);
+ d.plate(x+resetClock.x,y+resetClock.y,x+resetClock.x+resetClock.w,y+resetClock.y+resetClock.h,6,0xff44382a,0xff382d22);
  d.key("F1",x+423,y-58,paper);
  u.text("Reset",x+447,y-52,16,paper);
  // The strip shows the exact time share. Each track below has the
@@ -68,137 +96,244 @@ void cyclePanel(UI& u,Game& g,float x,float y){
   d.orb(knob,cy,9,selected?paper:tint,selected?paper:tint);
   d.orb(knob,cy,3.5f,ink,ink);
   for(int sign:{-1,1}){
-   const float center=sign==-1?bar-29:bar+width+29;
+   const float center=sign==-1?bar-stepper:bar+width+stepper;
    d.plate(center-15,cy-14,center+15,cy+14,5,0xff473e33,0xff392e25);
    u.rect(center-6,cy-1,12,2,paper);
    if(sign>0)u.rect(center-1,cy-6,2,12,paper);
   }
  }
 }
+constexpr U white=0xfff6fbff,base=0xff1c140c,soft=0xffe0d8cb;
+string uc(string s){for(char& c:s)c=char(std::toupper((unsigned char)c));return s;}
+void arrow(UI& ui,float x,float y,int sign,U color){
+ ui.line(x-4*sign,y-8,x+4*sign,y,2.7f,color);
+ ui.line(x-4*sign,y+8,x+4*sign,y,2.7f,color);
 }
-
-void UI::title(Game& g,float x,float y){
- constexpr U white=0xfff6fbff,base=0xff1c140c,soft=0xffe0d8cb;
- const float left=x-531,right=x+532,mid=x+283;
- auto uc=[](string s){for(char& c:s)c=char(std::toupper((unsigned char)c));return s;};
- auto arrow=[&](float X,float Y,int sign,U color){
-  line(X-4*sign,Y-8,X+4*sign,Y,2.7f,color);
-  line(X-4*sign,Y+8,X+4*sign,Y,2.7f,color);
- };
+// What both pages show: the room, the hero in a square of this size, the
+// crest and the rule above the footer.
+void backdrop(UI& ui,Game& g,float x,float y,float centre,float top,float side){
+ const float left=x+leftEdge,right=x+rightEdge;
  // Centre-crop the background at the native image aspect.
- float su=std::min(1.f,w/(h*16.f/9)),sv=std::min(1.f,h/(w*9.f/16));
+ float su=std::min(1.f,ui.w/(ui.h*16.f/9)),sv=std::min(1.f,ui.h/(ui.w*9.f/16));
  float u=4.5f-.5f*su,t=.5f-.5f*sv;
- quad({0,0,u,t,white},{w,0,u+su,t,white},{w,h,u+su,t+sv,white},{0,h,u,t+sv,white});
- const auto& hero=roster[g.preview.model];
+ ui.quad({0,0,u,t,white},{ui.w,0,u+su,t,white},{ui.w,ui.h,u+su,t+sv,white},{0,ui.h,u,t+sv,white});
  // Floating motes in the foreground of the apartment.
  for(int j=0;j<44;j++){
   float a=x-120+std::fmod(j*279.13f,740.f);
   float b=y+192-std::fmod(725.3f*j+g.previewAge*(9+float(j%9)),488.f);
   float f=1.0f+.55f*(j%4);
-  rect(a,b,f,f,(accent&0xffffffu)|0x62000000u);
+  ui.rect(a,b,f,f,(ui.accent&0xffffffu)|0x62000000u);
  }
  float bob=std::sin(g.previewAge*2.35f)*5;
- const bool setup=g.page==SurvivalSetup;
- float side=setup?256.f:571.f,top=y+(setup?-321.f:-306.f)+bob,l=(setup?x+396:mid)-.5f*side;
- quad({l,top,2,1,0xffffffff},{l+side,top,3,1,0xffffffff},{l+side,top+side,3,0,0xffffffff},{l,top+side,2,0,0xffffffff});
+ const float t0=y+top+bob,l=x+centre-.5f*side;
+ ui.quad({l,t0,2,1,0xffffffff},{l+side,t0,3,1,0xffffffff},{l+side,t0+side,3,0,0xffffffff},{l,t0+side,2,0,0xffffffff});
  // Flight crest and stacked wordmark.
  float a=left+18,b=y-302;
  for(int dir:{-1,1}){
-  line(a,b-10,a+dir*18,b+3,4,accent);
-  line(a,b-1,a+dir*12,b+8,3,accent);
-  line(a,b+7,a+dir*6,b+12,2.5f,accent);
+  ui.line(a,b-10,a+dir*18,b+3,4,ui.accent);
+  ui.line(a,b-1,a+dir*12,b+8,3,ui.accent);
+  ui.line(a,b+7,a+dir*6,b+12,2.5f,ui.accent);
  }
- text("A P A R T M E N T    /    0 1",left+54,b+6,15,soft);
- text("V" HR_VERSION,right,b+6,15,white,1,2,true);
+ ui.text("A P A R T M E N T    /    0 1",left+54,b+6,15,soft);
+ ui.text("V" HR_VERSION,right,b+6,15,white,1,2,true);
+}
+void footerRule(UI& ui,float x,float y){ui.rect(x+leftEdge,y+273,rightEdge-leftEdge,1,0x4affffff);}
+}
+
+void TitleScreen::select(Game& g,int item){
+ if(item==mainCount-1)g.playing=false;
+ else if(item==0)g.beginRun(false,g.run.difficulty);
+ else if(item>0&&item<mainCount)g.change(mainPages[item]);
+}
+void TitleScreen::cycleHero(Game& g,int delta){
+ int next=(g.prefs.model+delta+heroCount)%heroCount;
+ if(g.equip(next,g.prefs.size,g.prefs.hitbox,true)){
+  g.choose(next);g.preview.flight=1;g.saveSettings();
+ }
+}
+void TitleScreen::enter(Game& g,Page from){
+ g.front=true;g.choose(g.prefs.model);g.previewFlight=true;
+ if(from!=Title)g.titleSeconds=g.titleSeconds<g.titleA?0.f:g.titleA;
+}
+void TitleScreen::key(Game& g,Window*,int k,int action){
+ if(k==Key::Escape)return;
+ if(k==Key::G)g.change(Guide);
+ else if(const int d=Key::along(k))g.row=(g.row+d+mainCount)%mainCount;
+ else if(const int d=Key::across(k))cycleHero(g,d);
+ else if(Key::confirm(k))select(g,g.row);
+ else if(action==Characters)g.change(Cast);
+}
+void TitleScreen::click(Game& g,Window*,float x,float y){
+ if(!carousel.holds(x,y))select(g,menu.at(x,y));
+ else if(x<previousEnd)cycleHero(g,-1);
+ else if(x>nextStart)cycleHero(g,1);
+ else g.change(Cast);
+}
+void TitleScreen::motion(Game& g,Window* win,const Event& e){
+ float x,y;
+ if(!g.pointer(win,e.motion.x,e.motion.y,x,y))return;
+ const int item=menu.at(x,y);
+ if(item>=0)g.row=item;
+}
+void TitleScreen::scene(Game& g,float dt,int width,int height){g.titleScene(dt,width,height);}
+void TitleScreen::draw(UI& ui,Game& g,float x,float y){
+ const float left=x+leftEdge,right=x+rightEdge,mid=x+heroX;
+ const auto& hero=roster[g.preview.model];
+ backdrop(ui,g,x,y,heroX,-306,571);
  auto word=[&](string name,float y0,U c){
-  auto start=v.size();text(name,left-3,y0,135,c,2);
-  for(size_t j=start;j<v.size();++j)v[j].x+=(y0-v[j].y)*.093f;
+  auto start=ui.v.size();ui.text(name,left-3,y0,135,c,2);
+  for(size_t j=start;j<ui.v.size();++j)ui.v[j].x+=(y0-ui.v[j].y)*.093f;
  };
- if(g.page==SurvivalSetup){
-  text("SURVIVAL",left-3,y-191,103,accent,2);
-  text("Stay alive. Each dawn brings the fallen back.",left,y-151,20,white);
-  text("Set the light cycle before choosing a difficulty.",left,y-120,17,soft,0);
-  text("PLAYING AS",x+13,y-235,14,soft,1,0,true);
-  hud::instruments d{*this};
-  d.label(uc(hero.name),x+11,y-188,45,246,white,2);
-  text(uc(heroClasses[hero.classId].name),x+13,y-160,16,accent,1,0,true);
-  cyclePanel(*this,g,x,y);
-  text("SELECT TO START",left,y-86,14,accent);
-  for(int j=0;j<3;j++){
-   const float topY=y-70+j*62;
-   const bool on=g.row==j;
-   rect(left,topY,446,55,on?accent:0xbb201912);
-   if(on)rect(left-9,topY,4,55,accent);
-   text(difficultyNames[j],left+18,topY+36,23,on?base:white);
-   text(std::to_string(Fauna::tierCount(j))+" adversaries",left+165,topY+34,17,on?base:soft);
-   arrow(left+419,topY+27,1,on?base:accent);
-  }
-  rect(left,y+141,446,54,g.row==3?accent:0xbb201912);
-  text("NVG phosphor",left+18,y+175,20,g.row==3?base:white);
-  text(g.prefs.greenNVG?"Green":"White",left+353,y+175,20,g.row==3?base:accent,1,1);
-  for(int j:{-1,1})arrow(left+353+j*65,y+168,j,g.row==3?base:accent);
-  text("Esc    Back",left,y+237,17,white);
-  if(g.prefs.cycle.standard()&&g.standardBody()){
-   const int best=g.prefs.records[g.pendingTier()],period=g.prefs.cycle.total();
-   char score[80];
-   snprintf(score,sizeof score,"%s best    %d d    %02d:%02d",difficultyNames[g.pendingTier()],
-            best/period,(best%period)/60,best%60);
-   text(score,left+446,y+237,16,soft,1,2);
-  }else text(g.prefs.cycle.standard()?"Custom size    /    Records off":"Custom cycle    /    Records off",
-             left+446,y+237,16,soft,1,2);
- }else{
  word("HOUSE",y-180,white);
- word("RUNNER",y-76,accent);
- const float rowHeight=menuPitch-7;
+ word("RUNNER",y-76,ui.accent);
+ const float rowHeight=menu.pitch-7;
  for(int j=0;j<mainCount;j++){
   bool on=g.row==j;
-  float topY=y+menuTop+menuPitch*j;
+  float topY=y+menu.top(j);
   if(on){
-   rect(left,topY,361,rowHeight,accent);
-   rect(left-9,topY,4,rowHeight,accent);
-   arrow(left+335,topY+rowHeight*.5f,1,base);
-  }else rect(left+2,topY+rowHeight-1,357,1,0x33ffffff);
-  text(mainLabels[j],left+20,topY+rowHeight*.5f+8,23,on?base:white);
+   ui.rect(left,topY,menu.w,rowHeight,ui.accent);
+   ui.rect(left-9,topY,4,rowHeight,ui.accent);
+   arrow(ui,left+335,topY+rowHeight*.5f,1,base);
+  }else ui.rect(left+2,topY+rowHeight-1,menu.w-4,1,0x33ffffff);
+  ui.text(mainLabels[j],left+20,topY+rowHeight*.5f+8,23,on?base:white);
  }
  // Hero carousel, with explicit previous / next targets.
  float y0=y+207;
  for(int dir:{-1,1}){
   float X=mid+dir*192;
-  rect(X-22,y0-21,44,42,0x7b322b22);arrow(X,y0,dir,accent);
+  ui.rect(X-22,y0-21,44,42,0x7b322b22);arrow(ui,X,y0,dir,ui.accent);
  }
- text(uc(hero.name),mid,y0+5,42,white,2,1,true);
+ ui.text(uc(hero.name),mid,y0+5,42,white,2,1,true);
  const int cls=hero.classId;
- text(uc(heroClasses[cls].name)+"    /    "+uc(hero.type),mid,y0+30,15,accent,1,1,true);
- text(std::to_string(g.preview.model+1)+"    /    "+std::to_string(heroCount),mid,y0+53,14,white,1,1,true);
- for(int s:{-1,1})rect(mid+(s<0?-106:41),y0+47,65,1,0x7cffffff);
- }
- rect(left,y+273,right-left,1,0x4affffff);
- if(g.page==SurvivalSetup){
-  hud::instruments d{*this};
-  bool focused=g.row>=cycleUI::firstRow;
-  d.key("Tab",left+18,y+304,accent);
-  text(focused?"Difficulty":"Light cycle",left+48,y+310,16,white);
-  d.key("Up / Down",left+207,y+304,soft);
-  text("Select",left+266,y+310,16,white,0);
-  d.key("Left / Right",left+396,y+304,soft);
-  text(focused?"Adjust "+std::to_string(CycleSettings::stepSeconds)+"s":"NVG filter",left+456,y+310,16,white,0);
-  d.key("Enter",left+596,y+304,soft);
-  text(focused?"Done":g.row==3?"Switch":"Start",left+630,y+310,16,white,0);
-  text(durationText(CycleSettings::minSeconds)+"   to   "+durationText(CycleSettings::maxSeconds)+" per phase",
-       right,y+310,16,soft,1,2);
-  return;
- }
- else if(!g.warning.empty())text(g.warning,left,y+310,17,accent);
- else if(g.noticeTime>0)text(g.note,left,y+310,17,accent);
+ ui.text(uc(heroClasses[cls].name)+"    /    "+uc(hero.type),mid,y0+30,15,ui.accent,1,1,true);
+ ui.text(std::to_string(g.preview.model+1)+"    /    "+std::to_string(heroCount),mid,y0+53,14,white,1,1,true);
+ for(int s:{-1,1})ui.rect(mid+(s<0?-106:41),y0+47,65,1,0x7cffffff);
+ footerRule(ui,x,y);
+ if(!g.warning.empty())ui.text(g.warning,left,y+310,17,ui.accent);
+ else if(g.noticeTime>0)ui.text(g.note,left,y+310,17,ui.accent);
  else if(g.row==0||g.row==1){
-  text(g.row?"SURVIVAL":"EXPLORATION",left,y+310,16,accent,1,0,true);
-  text(g.row?"Set the light cycle and survive as many days as you can.":"Unlimited flight and attacks. Watch for jump scares.",left+133,y+310,16,white,0);
+  ui.text(g.row?"SURVIVAL":"EXPLORATION",left,y+310,16,ui.accent,1,0,true);
+  ui.text(g.row?"Set the light cycle and survive as many days as you can.":"Unlimited flight and attacks. Watch for jump scares.",left+133,y+310,16,white,0);
  }
  else{
-  text("FLIGHT",left,y+310,16,accent,1,0,true);
-  text("Double-tap "+g.key(Jump)+" and hold to climb. Hold "+g.key(Hover)+" to hover.",left+77,y+310,16,white,0);
+  ui.text("FLIGHT",left,y+310,16,ui.accent,1,0,true);
+  ui.text("Double-tap "+g.key(Jump)+" and hold to climb. Hold "+g.key(Hover)+" to hover.",left+77,y+310,16,white,0);
  }
- string gpu=g.gpu;while(!gpu.empty()&&length(gpu,15,1)>377.f)gpu.pop_back();
+ string gpu=g.gpu;while(!gpu.empty()&&ui.length(gpu,15,1)>377.f)gpu.pop_back();
  if(gpu!=g.gpu)gpu+="...";
- text(gpu,right,y+310,15,soft,1,2);
+ ui.text(gpu,right,y+310,15,soft,1,2);
+}
+
+int SetupScreen::pendingTier(const Game& g)const{return g.row<3?g.row:tier;}
+void SetupScreen::focus(Game& g,int row){tier=pendingTier(g);g.row=row;}
+void SetupScreen::step(Game& g,int phase,int delta){
+ auto& clock=g.prefs.cycle;
+ if(phase<0)clock=CycleSettings{};
+ else if(phase<3){
+  int& value=clock.seconds[phase];
+  value=std::clamp(value+delta*CycleSettings::stepSeconds,
+                   CycleSettings::minSeconds,CycleSettings::maxSeconds);
+ }
+ g.saveSettings();
+}
+void SetupScreen::enter(Game& g,Page){
+ g.front=true;g.row=g.run.difficulty;
+ if(g.candidate!=g.prefs.model)g.choose(g.prefs.model);
+}
+void SetupScreen::key(Game& g,Window*,int k,int){
+ using namespace cycleUI;
+ const bool onClock=g.row>=firstRow;
+ g.endSlide();
+ if(k==Key::Escape){g.change(Title);g.row=survivalRow;}
+ else if(k==Key::Tab)focus(g,onClock?pendingTier(g):firstRow);
+ else if(const int d=Key::along(k))focus(g,(g.row+d+rows)%rows);
+ else if(const int d=Key::across(k)){
+  if(onClock)step(g,g.row-firstRow,d);
+  else g.toggleNVG();
+ }else if(Key::confirm(k)){
+  if(g.row<phosphorRow)g.beginRun(true,g.row);
+  else if(g.row==phosphorRow)g.toggleNVG();
+  else focus(g,pendingTier(g));
+ }else if(k==Key::F1)step(g,-1,0);
+ else if(k>=Key::One&&k<=Key::Three)g.beginRun(true,k-Key::One);
+}
+void SetupScreen::click(Game& g,Window*,float x,float y){
+ using namespace cycleUI;
+ const int row=setupRow(x,y);
+ if(row>=0)focus(g,row);
+ if(row>=firstRow){
+  const int phase=row-firstRow;
+  if(std::abs(y-knobY(phase))>20)return;
+  if(x>=track-15&&x<=track+width+15){
+   g.sliderDrag=phase;slide(g,phase,x);
+  }else if(x>=track-55&&x<=track+width+55)step(g,phase,x<track?-1:1);
+ }else if(row==phosphorRow)g.toggleNVG();
+ else if(row>=0)g.beginRun(true,row);
+ else if(resetClock.holds(x,y))step(g,-1,0);
+ else if(back.holds(x,y)){g.change(Title);g.row=survivalRow;}
+}
+void SetupScreen::motion(Game& g,Window* win,const Event& e){
+ float x,y;
+ if(!g.pointer(win,e.motion.x,e.motion.y,x,y))return;
+ const int row=setupRow(x,y);
+ if(row>=0)focus(g,row);
+}
+void SetupScreen::wheel(Game& g,int turn){
+ if(g.row<cycleUI::firstRow||!turn)return;
+ g.endSlide();step(g,g.row-cycleUI::firstRow,turn>0?1:-1);
+}
+void SetupScreen::slide(Game& g,int phase,float x){
+ float amount=clamp((x-cycleUI::track)/cycleUI::width,0,1);
+ g.prefs.cycle.seconds[phase]=CycleSettings::minSeconds+
+       int(std::lround(cycleUI::steps*amount))*CycleSettings::stepSeconds;
+}
+bool SetupScreen::repeats(const Game& g,int k)const{return g.row>=cycleUI::firstRow&&Key::across(k);}
+void SetupScreen::scene(Game& g,float dt,int width,int height){g.titleScene(dt,width,height);}
+void SetupScreen::draw(UI& ui,Game& g,float x,float y){
+ const float left=x+leftEdge,right=x+rightEdge;
+ const auto& hero=roster[g.preview.model];
+ backdrop(ui,g,x,y,396,-321,256);
+ ui.text("SURVIVAL",left-3,y-191,103,ui.accent,2);
+ ui.text("Stay alive. Each dawn brings the fallen back.",left,y-151,20,white);
+ ui.text("Set the light cycle before choosing a difficulty.",left,y-120,17,soft,0);
+ ui.text("PLAYING AS",x+13,y-235,14,soft,1,0,true);
+ hud::instruments d{ui};
+ d.label(uc(hero.name),x+11,y-188,45,246,white,2);
+ ui.text(uc(heroClasses[hero.classId].name),x+13,y-160,16,ui.accent,1,0,true);
+ cyclePanel(ui,g,x,y);
+ ui.text("SELECT TO START",left,y-86,14,ui.accent);
+ for(int j=0;j<3;j++){
+  const float topY=y+difficulties.top(j);
+  const bool on=g.row==j;
+  ui.rect(left,topY,difficulties.w,difficulties.pitch-7,on?ui.accent:0xbb201912);
+  if(on)ui.rect(left-9,topY,4,55,ui.accent);
+  ui.text(difficultyNames[j],left+18,topY+36,23,on?base:white);
+  ui.text(std::to_string(Fauna::tierCount(j))+" adversaries",left+165,topY+34,17,on?base:soft);
+  arrow(ui,left+419,topY+27,1,on?base:ui.accent);
+ }
+ ui.rect(left,y+phosphor.y,phosphor.w,phosphor.pitch,g.row==cycleUI::phosphorRow?ui.accent:0xbb201912);
+ ui.text("NVG phosphor",left+18,y+175,20,g.row==cycleUI::phosphorRow?base:white);
+ ui.text(g.prefs.greenNVG?"Green":"White",left+353,y+175,20,g.row==cycleUI::phosphorRow?base:ui.accent,1,1);
+ for(int j:{-1,1})arrow(ui,left+353+j*65,y+168,j,g.row==cycleUI::phosphorRow?base:ui.accent);
+ ui.text("Esc    Back",left,y+237,17,white);
+ if(g.prefs.cycle.standard()&&g.standardBody()){
+  const int best=g.prefs.records[pendingTier(g)],period=g.prefs.cycle.total();
+  char score[80];
+  snprintf(score,sizeof score,"%s best    %d d    %02d:%02d",difficultyNames[pendingTier(g)],
+           best/period,(best%period)/60,best%60);
+  ui.text(score,left+446,y+237,16,soft,1,2);
+ }else ui.text(g.prefs.cycle.standard()?"Custom size    /    Records off":"Custom cycle    /    Records off",
+            left+446,y+237,16,soft,1,2);
+ footerRule(ui,x,y);
+ bool focused=g.row>=cycleUI::firstRow;
+ d.key("Tab",left+18,y+304,ui.accent);
+ ui.text(focused?"Difficulty":"Light cycle",left+48,y+310,16,white);
+ d.key("Up / Down",left+207,y+304,soft);
+ ui.text("Select",left+266,y+310,16,white,0);
+ d.key("Left / Right",left+396,y+304,soft);
+ ui.text(focused?"Adjust "+std::to_string(CycleSettings::stepSeconds)+"s":"NVG filter",left+456,y+310,16,white,0);
+ d.key("Enter",left+596,y+304,soft);
+ ui.text(focused?"Done":g.row==cycleUI::phosphorRow?"Switch":"Start",left+630,y+310,16,white,0);
+ ui.text(durationText(CycleSettings::minSeconds)+"   to   "+durationText(CycleSettings::maxSeconds)+" per phase",
+      right,y+310,16,soft,1,2);
 }

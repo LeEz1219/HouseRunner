@@ -81,6 +81,14 @@ void bufferedSecondary(Game& g){
     g.change(Pause);g.change(Play);ticks(g,20);
     require(!s.secondary,"Buffered secondary survived a menu");
 }
+// Game::screens is indexed by Page, so its order must follow the enumeration.
+void screenOrder(Game& g){
+    const std::pair<Page,Screen*> pages[]={{Play,&g.play},{Pause,&g.pause},{Map,&g.map},{Console,&g.console},
+        {Cast,&g.cast},{Bindings,&g.bindings},{Graphics,&g.graphics},{Title,&g.title},{Guide,&g.guide},
+        {SurvivalSetup,&g.setup},{GameOver,&g.results},{ScareGuide,&g.scareGuide}};
+    static_assert(std::size(pages)==PageCount);
+    for(auto [page,screen]:pages)require(g.screens[page]==screen,"A page opens the wrong screen");
+}
 void fullscreenKey(Game& g){
     for(Page p:{Play,Pause,Map,Cast,Bindings,Graphics,Title,Guide,SurvivalSetup,GameOver,ScareGuide,Console}){
         g.page=p;
@@ -124,14 +132,14 @@ void refusedGrowth(Game& g){
 void resultsCard(Game& g){
     auto defeat=[&]{
         begin(g);g.fauna.health=0;ticks(g,1);
-        require(g.page==GameOver&&!g.resultsReady(),"Results card opened ready to confirm");
+        require(g.page==GameOver&&!g.results.ready(),"Results card opened ready to confirm");
     };
     defeat();
     for(int scan:{44,40}){key(g,scan);require(g.page==GameOver,"Stray key skipped the results card");}
     for(float x:{-140.f,140.f}){g.click(nullptr,x,130);require(g.page==GameOver,"Stray click skipped the results card");}
-    g.resultAge=Game::resultGuard;
+    g.results.age=ResultsScreen::guard;
     key(g,44);require(g.page==Play&&g.run.ticks==0,"Space no longer retries");
-    defeat();g.resultAge=Game::resultGuard;
+    defeat();g.results.age=ResultsScreen::guard;
     g.click(nullptr,140,130);require(g.page==Title,"Main menu button no longer works");
     defeat();key(g,41);require(g.page==Title,"Esc must leave at once");
     g.front=false;
@@ -210,7 +218,7 @@ int main()try{
     Renderer r;r.room=arena();
     auto state=std::make_unique<Game>(r);
     auto& g=*state;
-    heldPrimary(g);bufferedSecondary(g);fullscreenKey(g);refusedGrowth(g);
+    screenOrder(g);heldPrimary(g);bufferedSecondary(g);fullscreenKey(g);refusedGrowth(g);
     resultsCard(g);sharedPrimary(g);blastUnits(g);preferenceWrites(g);
     puts("PASS: held and buffered attacks, F11 on 12 pages, refused growth during Phase walk, results card, shared primary, blast units, grouped saves and menu pacing");
 }catch(const std::exception& e){

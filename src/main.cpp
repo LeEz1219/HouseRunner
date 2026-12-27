@@ -145,16 +145,19 @@ struct Platform {
 #ifdef __linux__
   if(o.hidden)setenv("SDL_VIDEODRIVER","offscreen",1);
 #endif
-  if(SDL_Init(32)!=0)throw std::runtime_error(SDL_GetError());
+  if(SDL_Init(Sdl::Video)!=0)throw std::runtime_error(SDL_GetError());
 #ifdef __APPLE__
   // Cocoa offers a 4.1 core profile for our GLSL 330 shaders.
-  SDL_GL_SetAttribute(17,4);SDL_GL_SetAttribute(18,1);SDL_GL_SetAttribute(20,2);
+  SDL_GL_SetAttribute(Sdl::ContextMajor,4);SDL_GL_SetAttribute(Sdl::ContextMinor,1);
+  SDL_GL_SetAttribute(Sdl::ContextFlags,Sdl::ForwardCompatible);
 #else
-  SDL_GL_SetAttribute(17,3);SDL_GL_SetAttribute(18,3);
+  SDL_GL_SetAttribute(Sdl::ContextMajor,3);SDL_GL_SetAttribute(Sdl::ContextMinor,3);
 #endif
-  SDL_GL_SetAttribute(21,1);
-  SDL_GL_SetAttribute(5,1);SDL_GL_SetAttribute(6,24);
-  win=SDL_CreateWindow("HouseRunnerV" HR_VERSION,0x2fff0000,0x2fff0000,o.width,o.height,2|(o.hidden?8:0x2024)|(o.fullscreen&&!o.hidden?0x1001:0));
+  SDL_GL_SetAttribute(Sdl::ContextProfile,Sdl::CoreProfile);
+  SDL_GL_SetAttribute(Sdl::DoubleBuffer,1);SDL_GL_SetAttribute(Sdl::DepthBits,24);
+  const U shown=Sdl::Shown|Sdl::Resizable|Sdl::HighDpi;
+  win=SDL_CreateWindow("HouseRunnerV" HR_VERSION,Sdl::Centered,Sdl::Centered,o.width,o.height,
+       Sdl::OpenGL|(o.hidden?U(Sdl::Hidden):shown)|(o.fullscreen&&!o.hidden?U(Sdl::DesktopFullscreen):0));
   if(!win)throw std::runtime_error(string("SDL window creation failed. ")+SDL_GetError());
   context=SDL_GL_CreateContext(win);
   if(!context)throw std::runtime_error(string("OpenGL 3.3 core required. ")+SDL_GetError());
@@ -168,8 +171,8 @@ struct Platform {
   }
  }
  void sound(Game& g){
-  if(SDL_InitSubSystem(16)==0){
-   SoundSpec spec{48000,0x8120,2,0,512,0,0,[](void* data,B* dst,int n){
+  if(SDL_InitSubSystem(Sdl::Audio)==0){
+   SoundSpec spec{48000,Sdl::FloatSamples,2,0,512,0,0,[](void* data,B* dst,int n){
     auto& game=*static_cast<Game*>(data);
     game.audio.render(reinterpret_cast<float*>(dst),n/8);
     if(game.muted.load())memset(dst,0,n);
@@ -199,7 +202,7 @@ static void tests(Game& g,UI& ui,int w,int h){
   require(hi-lo>20&&r.tris>20000,"Empty frame");return hash;
  };
  auto key=[&](int k,bool down=true){
-  Event ev{};ev.type=down?0x300:0x301;ev.key.scan=k;g.input(nullptr,ev);
+  Event ev{};ev.type=down?EventType::KeyDown:EventType::KeyUp;ev.key.scan=k;g.input(nullptr,ev);
  };
  for(int i=0;i<9;i++){
   g.travel(i);g.tick(1.f/120,0,0,false);draw();
@@ -237,13 +240,13 @@ static bool run(const Options& o,const GpuChoice& deviceChoice){
  renderer.prepass=o.prepass&&Renderer::canPrepass();
  if(o.prepass&&!renderer.prepass)fputs("This driver lacks clip control. Running without the depth pre-pass.\n",stderr);
  state=std::make_unique<Game>(renderer);Game& g=*state;
- g.prefs=o;g.showBox=o.showHitbox;g.activeGpu=o.recovery?3:o.gpu;
+ g.prefs=o;g.cast.showBox=o.showHitbox;g.activeGpu=o.recovery?3:o.gpu;
  if(o.recovery)g.warning=string(o.gpu==0?"NVIDIA":GpuChoice::label(o.gpu))+" unavailable. Using the system GPU. Check Graphics.";
  g.persist=!o.hidden&&!o.benchmark;
  g.gpu=reinterpret_cast<const char*>(glGetString(0x1f01));
  g.fauna.navigation.prepare(renderer.room);
  g.horror.init();g.initialLocation=o.travel-1;g.explorationLight=o.mode-1;
- g.m.travel(g.initialLocation);g.fauna.onTravel();g.specimenId=o.specimen-1;g.clip=o.animation-1;g.mode=g.explorationLight;g.hud=o.hud;g.stats=o.stats;g.directorHud=o.directorHud;
+ g.m.travel(g.initialLocation);g.fauna.onTravel();g.guide.specimen=o.specimen-1;g.guide.clip=o.animation-1;g.mode=g.explorationLight;g.hud=o.hud;g.stats=o.stats;g.directorHud=o.directorHud;
  g.fullscreen=o.fullscreen;g.vsync=SDL_GL_GetSwapInterval()!=0;g.muted=o.mute;renderer.quality=o.quality;
  renderer.aperture=o.blur?.65f:0;
  if(!g.equip(o.model,o.size,o.hitbox,true))g.equip(o.model,100,100,true);
@@ -293,7 +296,7 @@ static bool run(const Options& o,const GpuChoice& deviceChoice){
   Event event{};while(g.playing&&SDL_PollEvent(&event))g.input(platform.win,event);
   if(!g.playing)break;
   SDL_GL_GetDrawableSize(platform.win,&w,&h);
-  if(w<=0||h<=0||(!o.hidden&&(SDL_GetWindowFlags(platform.win)&0x40))){
+  if(w<=0||h<=0||(!o.hidden&&(SDL_GetWindowFlags(platform.win)&Sdl::Minimized))){
    if(!suspended&&platform.device)SDL_PauseAudioDevice(platform.device,1);
    suspended=true;
    if(g.page==Play)g.change(Pause);
@@ -316,7 +319,7 @@ static bool run(const Options& o,const GpuChoice& deviceChoice){
    if(frame==8){glFinish();benchStart=current=now();}
   }
   if(g.page==Play){
-   g.m.look((keys[79]-keys[80])*dt*2.05f,(keys[82]-keys[81])*dt*1.32f);
+   g.m.look((keys[Key::Right]-keys[Key::Left])*dt*2.05f,(keys[Key::Up]-keys[Key::Down])*dt*1.32f);
    g.dtBank+=dt*g.rate;
    while(g.page==Play&&g.dtBank>=tick){g.tick(tick,walk,strafe,run);g.dtBank-=tick;}
   }
@@ -477,7 +480,7 @@ int main(int argc,char** argv){
  }catch(const std::exception& e){
   fprintf(stderr,"HouseRunner: %s\n",e.what());
   if(argc==1||(argc==2&&string(argv[1])=="--safe-display"))
-   SDL_ShowSimpleMessageBox(0x10,"HouseRunner could not start",e.what(),nullptr);
+   SDL_ShowSimpleMessageBox(Sdl::ErrorBox,"HouseRunner could not start",e.what(),nullptr);
   return 1;
  }
 }

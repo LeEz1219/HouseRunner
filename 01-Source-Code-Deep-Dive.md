@@ -40,6 +40,7 @@ run
 │   ├── Damage ──── mutates Room, queries Motion and Fauna
 │   ├── Session ─── owns clock, cooldowns and scare schedule
 │   ├── Beast × 2 ─ live player and independent browser preview
+│   ├── Screen × 12 page state, input and drawing, borrowing Game per call
 │   └── Audio ───── owns mixer, sample banks and control mailboxes
 └── Platform ── owns device, window and context, borrows Game for audio
 ```
@@ -56,7 +57,7 @@ run
 | Save root | Absolute `XDG_CONFIG_HOME` or `$HOME/.config` | Roaming `APPDATA` | Same XDG and home fallback as Ubuntu |
 | Lab workers | POSIX child processes | Sequential trials | POSIX child processes |
 
-[platform.hpp](src/platform.hpp) declares the subset of the SDL2 and GL binary interfaces used by this game. Its `Event` payload uses eight-byte alignment and 56 bytes of storage. The device descriptor is 32 bytes on the supported 64-bit targets. These assertions catch some layout errors. They cannot detect a changed field offset or calling convention. When adding an SDL field, compare offsets with the target SDL2 headers in a separate translation unit and test an actual delivered event. An SDL major-version upgrade requires a fresh ABI review.
+[sdl.hpp](src/sdl.hpp) names the SDL2 types, scancodes, event types and flags used by this game, and [platform.hpp](src/platform.hpp) declares the functions, along with the GL subset. They are written by hand so that a build needs only the SDL2 runtime. The `Event` payload uses eight-byte alignment and 56 bytes of storage. The device descriptor is 32 bytes on the supported 64-bit targets. Those two sizes are asserted in every build. [platform_test.cpp](tests/platform_test.cpp) goes further and compares the values, field offsets and sizes with the real headers at compile time. It is skipped where the SDL2 development headers are missing, so install them (`libsdl2-dev` on Ubuntu) before changing `sdl.hpp`. It does not cover function prototypes or calling conventions. An SDL major-version upgrade still requires a fresh ABI review.
 
 Windows GL calls go through the `HR_GL` macro. Each generated function caches its driver address on first use. `resolve` tries the system module and SDL and filters out invalid sentinel pointers. Keep this table, the declarations in `platform.hpp` and any extra imports in [render.cpp](src/render.cpp) synchronized. The byte count of `glBufferData` uses `std::ptrdiff_t` because a Windows `long` can be narrower than a pointer. The cache assumes the normal single-context process lifetime. A future in-process context switch would need to revisit that assumption.
 
@@ -111,15 +112,23 @@ The [scare scheduler](src/session.hpp) has its own `std::mt19937` seeded from th
 
 ## Input and interface
 
-[input.cpp](src/input.cpp) separates continuous state from edges. Walking and strafing poll held keys. A jump, trait use or primary release is an event. Keyboard scancodes are stored directly. Mouse buttons use 512 plus the SDL button ID. Fixed mouse aliases make left and right attacks available alongside key bindings. `Settings::assign` swaps an occupied binding, preventing two normal actions from owning one code.
+[input.cpp](src/input.cpp) separates continuous state from edges. Walking and strafing poll held keys. A jump, trait use or primary release is an event. Keyboard scancodes are stored directly and named in `Key`. Mouse buttons use `Mouse::Base`, 512, plus the SDL button ID. Fixed mouse aliases make left and right attacks available alongside key bindings. `Settings::assign` swaps an occupied binding, preventing two normal actions from owning one code.
 
 A double tap can arrive entirely within a single rendered frame. `jumpKey` compares unsigned event timestamps with a 320 ms window and preserves a queued second impulse. Holding the second press for 0.14 seconds requests continuous thrust. That interval uses `dt / rate` inside a scaled simulation, approximating wall time even when the game runs slowly. On a system without relative mouse capture, middle-button motion aims and a short release can trigger the class trait. The fallback distinguishes a tap from a drag by accumulated displacement.
 
-`Game::change` is the normal transition boundary. It ends active slider drags, clears inapplicable gestures, starts or stops console text entry, updates capture and handles preview cleanup. Assigning `page` alone bypasses those effects. The title’s character carousel can immediately equip a new model after a fit check. The dedicated browser edits a `candidate` and drives an independent `preview`. The two paths intentionally have different commitment points.
+`Game::change` is the normal transition boundary. It ends active slider drags, calls `leave` on the old screen, clears inapplicable gestures, calls `enter` on the new one and updates capture. Console text entry and preview cleanup belong to the screens that need them. Assigning `page` alone bypasses those effects. The title’s character carousel can immediately equip a new model after a fit check. The dedicated browser edits a `candidate` and drives an independent `preview`. The two paths intentionally have different commitment points.
+
+### One object per screen
+
+Each value of `Page` has a [Screen](src/screen.hpp), declared in [screens.hpp](src/screens.hpp). `Game::handleInput` decodes an event and hands it to the open screen. `capture` has first refusal on every press and release: play keeps them all, the console keeps them for its input line, and Controls keeps one while it waits for a new binding. What `capture` declines becomes a `click` or a `key`. `scene` advances and renders what lies behind the interface, and `draw` paints the interface over it. No `draw` changes the game. Keep it that way, and put anything that advances with time in `scene`.
+
+State used by one screen lives in that screen, such as the guide’s specimen or the age of the defeat card. State shared by several stays in `Game`: the menu cursor `row`, the browser `candidate` with its preview, the drag state and the notice line.
+
+To add a page, append it to `Page` before `PageCount`, declare its screen, then add the member and its entry in `Game::screens` in the same order. [controls_test.cpp](tests/controls_test.cpp) checks that order. To add a control, define one `Box` or `Rows` beside the others in that screen’s file, paint from it and test clicks with `holds` or `at`.
 
 ### Logical layout and a shared draw stream
 
-[UI::draw](src/ui.cpp) uses resolution-independent dimensions. Menu hit tests invert a centered scale based on the 1200 × 720 layout, with `min(width / 1200, height / 720)`. Input uses the SDL window dimensions while the renderer sees drawable pixels. When changing a menu, update the hit tests and drawing from the same constants. Test an ordinary display, a high-density display and a 4:3 window.
+[UI::draw](src/ui.cpp) uses resolution-independent dimensions. Menu hit tests invert a centered scale based on the 1200 × 720 layout, with `min(width / 1200, height / 720)`. Input uses the SDL window dimensions while the renderer sees drawable pixels. `Game::pointer` does that conversion for every screen. The hit tests and the drawing of a menu read the same `Box` and `Rows` values. Test an ordinary display, a high-density display and a 4:3 window.
 
 The interface builds vertices on the CPU. A `UI::Point` holds logical XY, UV and packed color. `quad` emits triangles, text uses atlas widths, and [ui.frag](shaders/ui.frag) chooses among font coverage, portrait, map, title, disc and halo paths using reserved UV bands. The [icon pen](src/skill_icons.hpp) draws on a 40-unit local grid. A polygon is ear-clipped with a 32-point limit and only its outside edges are feathered. Self-intersecting paths can stall triangulation. Split them into simple contours.
 

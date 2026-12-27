@@ -39,14 +39,14 @@ template<class Key,class Draw> static void exerciseMenus(Game& g,Key key,Draw dr
  // The final entry in the shorter column must be reachable with the mouse.
  require(g.prefs.keys[ClassTrait]==514,"Middle mouse default");
  g.click(nullptr,294,bindTop+(ActionCount-1-bindRows)*bindPitch+13);
- require(g.binding==ClassTrait,"Trait capture missing");
+ require(g.bindings.binding==ClassTrait,"Trait capture missing");
  press(9);require(g.prefs.action(9)==ClassTrait,"Trait binding failed");
  press(40);button(2,true);button(2,false);
- require(g.prefs.action(514)==ClassTrait&&g.binding<0,"Restore middle mouse by click");
+ require(g.prefs.action(514)==ClassTrait&&g.bindings.binding<0,"Restore middle mouse by click");
  g.click(nullptr,-366,bindTop+(Repair+1)*bindPitch+13);
- require(g.binding==Repair,"Repair capture missing");
- press(79);require(g.binding==Repair,"Aim key was consumed");
- press(41);require(g.binding<0&&g.page==Bindings,"Escape did not cancel capture");
+ require(g.bindings.binding==Repair,"Repair capture missing");
+ press(79);require(g.bindings.binding==Repair,"Aim key was consumed");
+ press(41);require(g.bindings.binding<0&&g.page==Bindings,"Escape did not cancel capture");
  press(40);press(21);require(g.prefs.keys[Repair]==21&&g.prefs.keys[Respawn]==23,"Key conflict swap failed");
  g.click(nullptr,-400,bindTop+13);button(4,true);button(4,false);
  B keys[512]{};keys[26]=1;

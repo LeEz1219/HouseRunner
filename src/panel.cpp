@@ -7,6 +7,36 @@ constexpr U white=0xfffaffff,ink=0xff171815,soft=0xffc2caca,mint=0xffc2f36a;
 constexpr U tile=0xff2d2620,stripe=0xff28221c,quiet=0xffb3a79a,rule=0xff453c34,keyFill=0xff443b32;
 constexpr U danger=0xff9f99ff;
 
+// The pages in the order of the tabs and of the pause menu. A sixth entry
+// quits in both.
+constexpr Page tabs[]={Play,Cast,Bindings,Graphics,Map};
+constexpr int tabCount=int(std::size(tabs))+1,quitTab=tabCount-1;
+constexpr float tabWidth=180;
+constexpr Box tabStrip{-540,-301,tabWidth*tabCount,48};
+
+constexpr Rows pauseMenu{86,-205,454,74,tabCount};
+constexpr Box mainMenu{-540,263,235,44},fieldGuide{259,263,281,44};
+
+constexpr int controlsOrder[]={Forward,Left,Back,Right,Sprint,Jump,Hover,Grip,Primary,Secondary,Respawn,Repair,TravelMap,Characters,
+    Light1,Light2,Light3,ToggleHUD,Fullscreen,ToggleFPS,CycleQuality,ToggleSound,ToggleVSync,ToggleBlur,OpenConsole,PauseMenu,QuitGame,Ultimate,ClassTrait};
+static_assert(std::size(controlsOrder)==ActionCount);
+constexpr int sliderCount=4;
+constexpr Rows sliderCard(int i){return {-540.f+275*i,rowTop,255,67,1};}
+constexpr Rows bindColumn(int i){return {i?10.f:-540.f,bindTop,530,bindPitch,bindRows};}
+// The free place at the end of the second column.
+constexpr Rows cycleLink{10,bindTop+14*bindPitch,530,bindPitch,1};
+constexpr Box resetKeys{296,264,244,42};
+float sliderPosition(const Settings& prefs,int i){
+    return i==0?std::log(prefs.sensitivity/10.f)/std::log(40.f):prefs.slider(i)*.01f;
+}
+
+constexpr int graphicsOrder[]={8,0,1,2,3,4,5,6,7,9};
+constexpr const char* graphicsLabels[]={"Render resolution","Display mode","Detail preset","Vertical sync","Lens blur","FPS and timing","Sound","Room lighting","Graphics processor","NVG phosphor"};
+constexpr int videoRows=int(std::size(graphicsOrder));
+static_assert(videoRows==std::size(graphicsLabels));
+constexpr Rows videoOptions{-540,rowTop,640,videoPitch,videoRows};
+constexpr Box restartButton{146,183,394,57};
+
 void chevron(UI& u,float x,float y,float size,int direction,U c){
     u.line(x-size*.5f*direction,y-size,x+size*.5f*direction,y,2.3f,c);
     u.line(x+size*.5f*direction,y,x-size*.5f*direction,y+size,2.3f,c);
@@ -53,111 +83,6 @@ float keycap(UI& u,const string& key,float x,float y,U fill=keyFill,U fg=white){
     return w;
 }
 
-void pausePage(UI& u,Game& g,float x,float y){
-    const U accent=u.accent;
-    float l=x-540;
-    const auto& actor=roster[g.prefs.model];
-    u.rect(l,y-197,5,17,accent);u.rect(l+9,y-197,5,17,accent);
-    u.text("PAUSED",l+27,y-182,16,accent);
-    float next=u.text("HOUSE ",l-2,y-92,90,white,2);
-    u.text("RUNNER",next,y-92,90,accent,2);
-    u.rect(l,y-62,545,1,rule);
-    u.text("CHARACTER",l,y-23,15,quiet);
-    u.text(actor.name,l,y+20,37,white);
-    u.text(heroClasses[actor.classId].name,l,y+51,20,soft,0);
-    u.text("SIZE",l+320,y-23,15,quiet);
-    u.text(to_string(g.prefs.size)+"%",l+320,y+17,29,white);
-    u.text("HITBOX",l+440,y-23,15,quiet);
-    u.text(to_string(g.prefs.hitbox)+"%",l+440,y+17,29,white);
-    u.rect(l,y+84,545,1,rule);
-    for(int i=0;i<2;i++){
-        float a=l+i*282;
-        u.text(i?"SECONDARY":"PRIMARY",a,y+126,15,quiet);
-        u.text(i?actor.secondary:actor.primary,a,y+158,22,white);
-        float w=keycap(u,g.key(i?Secondary:Primary),a,y+196);
-        u.text(i?"or right click":"or hold left click",a+w+13,y+202,17,soft,0);
-    }
-
-    u.rect(x-540,y+263,235,44,tile);
-    keycap(u,"Bksp",x-528,y+285);u.text("Main menu",x-452,y+292,18,white);
-    u.text(g.key(Ultimate)+"   "+actor.ultimate,x-282,y+292,16,mint);
-    u.text(g.key(ClassTrait)+"   "+heroClasses[actor.classId].trait,x+232,y+292,16,accent,1,2);
-    u.rect(x+259,y+263,281,44,tile);
-    keycap(u,"G",x+271,y+285);
-    u.text("Field guide",x+321,y+292,19,white);
-    chevron(u,x+516,y+285,6,1,mint);
-    const char* names[]={"Resume","Characters","Controls & audio","Graphics",g.run.survival?"Apartment map":"Travel map","Quit"};
-    for(int i=0;i<6;i++){
-        float a=x+86,b=y-205+74*i;
-        bool on=g.row==i;
-        U mark=on?ink:i==5?danger:accent;
-        u.rect(a,b,454,64,on?accent:tile);
-        pauseIcon(u,i,a+33,b+32,mark);
-        u.text(names[i],a+67,b+40,23,on?ink:white);
-        string key;
-        if(i==0)key="Esc";
-        if(i==1)key=g.key(Characters);
-        if(i==4)key=g.key(TravelMap);
-        if(i==5)key=g.key(QuitGame);
-        if(!key.empty())u.text(key,a+394,b+38,17,on?ink:soft,1,2);
-        chevron(u,a+424,b+32,6,1,on?ink:quiet);
-    }
-}
-
-void bindingsPage(UI& u,Game& g,float x,float y){
-    const U accent=u.accent;
-    constexpr const char* labels[]={"Mouse speed","Music","Sound FX","Jump scares"};
-    for(int i=0;i<4;++i){
-        float a=x-540+275*i,b=y+rowTop;
-        bool focus=g.row==i-4&&g.binding<0;
-        u.rect(a,b,255,63,focus?0xff3a3026:tile);
-        if(focus)u.rect(a,b,3,63,accent);
-        const float left=x+sliderStart(i),right=left+sliderWidth;
-        char value[32];
-        if(i)snprintf(value,sizeof value,"%d%%",g.prefs.slider(i));
-        else snprintf(value,sizeof value,"%.2fx",g.prefs.sensitivity*.01);
-        u.text(labels[i],left,b+25,17,white);
-        u.text(value,right,b+25,18,accent,1,2);
-        if(i&&g.muted)u.text("OFF",right-61,b+24,12,danger,1,2);
-        const float knob=left+sliderWidth*sliderPosition(g.prefs,i);
-        u.rect(left,b+43,sliderWidth,4,0xff675749);
-        u.rect(left,b+43,knob-left,4,accent);
-        u.disc({knob,b+45},10,ink,u.logicalScale);
-        u.disc({knob,b+45},8,focus?white:accent,u.logicalScale);
-        u.disc({knob,b+45},3.25f,ink,u.logicalScale);
-    }
-    for(int n=0;n<ActionCount;n++){
-        int i=controlsOrder[n],row=n%bindRows;
-        float a=x-540+(n/bindRows)*550,b=y+bindTop+bindPitch*row;
-        bool capture=g.binding==i,on=capture||g.row==n;
-        U fill=capture?mint:on?accent:row%2?stripe:tile;
-        u.rect(a,b,530,25.5f,fill);
-        u.text(i==Jump?"Jump / Fly":i==Hover?"Hover while flying":actionName(i),a+16,b+19.5f,17,on?ink:white,0);
-        if(capture){
-            u.text("Press a key...",a+510,b+19,16,ink,1,2);
-            continue;
-        }
-        u.rect(a+403,b+2.5f,119,21.5f,on?ink:keyFill);
-        u.text(g.key(i),a+462.5f,b+18.5f,15,on?accent:white,1,1);
-        if(i==Primary||i==Secondary)
-            u.text(i==Primary?"Left click":"Right click",a+387,b+18.5f,15,on?ink:quiet,0,2);
-    }
-    
-    if(g.front&&g.binding<0){
-        float l=x+10,t=y+bindTop+14*bindPitch;
-        u.rect(l,t,530,25.5f,keyFill);
-        u.text("Survival settings",l+16,t+19,16,white);
-        u.text("Day, afternoon and night",l+180,t+19,15,soft,0);
-        u.text("F6",l+477,t+19,15,accent,1,2);
-        chevron(u,l+505,t+13,5,1,accent);
-    }
-    if(g.binding==-1){
-        u.rect(x+296,y+264,244,42,tile);
-        keycap(u,"F1",x+336,y+285);
-        u.text("Reset keys",x+389,y+292,18,white);
-    }
-}
-
 // Wrap driver names and contextual notes by their actual font metrics.
 // Some Mesa renderer strings include a lengthy driver description.
 void paragraph(UI& u,string words,float x,float y,float maxWidth,int lines,float size,U c,int face=0){
@@ -179,8 +104,278 @@ void paragraph(UI& u,string words,float x,float y,float maxWidth,int lines,float
     }
 }
 
-void graphicsPage(UI& u,Game& g,float x,float y){
-    const U accent=u.accent;
+// Key hints along the bottom, from left to right.
+struct Hints {
+    UI& ui;
+    float cursor,y;
+    void operator()(const string& key,const string& label){
+        cursor+=keycap(ui,key,cursor,y)+11;
+        cursor=ui.text(label,cursor,y+6,17,soft,0)+29;
+    }
+};
+} // namespace
+
+bool PanelScreen::clickTab(Game& g,float x,float y){
+    if(!tabStrip.holds(x,y)||x>=tabStrip.x+tabStrip.w)return false;
+    const int tab=int((x-tabStrip.x)/tabWidth);
+    if(tab==quitTab)g.playing=false;
+    else if(g.front&&tabs[tab]==Map)g.beginRun(false,g.run.difficulty);
+    else if(g.front&&tabs[tab]==Play)g.change(Title);
+    else g.change(tabs[tab]);
+    return true;
+}
+void PanelScreen::heading(UI& ui,Game& g,float x,float y){
+    const char* names[tabCount]={g.front?"MAIN MENU":"RESUME","CHARACTERS","CONTROLS & AUDIO","GRAPHICS",
+        g.front?"EXPLORATION":g.run.survival?"APARTMENT MAP":"TRAVEL MAP","QUIT"};
+    for(int i=0;i<tabCount;i++){
+        const bool on=i!=quitTab&&g.page==tabs[i];
+        const float a=x+tabStrip.x+i*tabWidth,b=y+tabStrip.y;
+        if(on){
+            ui.rect(a,b,tabWidth,tabStrip.h,0xff393023);
+            ui.rect(a,b+46,tabWidth,3,ui.accent);
+        }
+        ui.text(names[i],a+tabWidth*.5f,y-271,tabs[std::min(i,quitTab-1)]==Bindings?15:17,on?ui.accent:i==quitTab?danger:soft,1,1);
+    }
+}
+void PanelScreen::draw(UI& ui,Game& g,float x,float y){
+    ui.rect(0,0,ui.w,ui.h,0xb506090a);
+    ui.rect(x-566,y-323,1132,646,0xff201a12);
+    ui.rect(x-540,y-240,1080,1,0xff433d37);ui.rect(x-540,y+257,1080,1,0xff433d37);
+    heading(ui,g,x,y);
+    content(ui,g,x,y);
+    if(g.noticeTime>0){
+        float tw=ui.length(g.note,17,1);
+        ui.rect(x-tw/2-22,y+269,tw+44,34,0xff171411);
+        ui.text(g.note,x,y+291,17,mint,1,1);
+    }
+}
+
+void PauseScreen::key(Game& g,Window* win,int k,int action){
+    auto open=[&](int item){if(item==quitTab)g.playing=false;else g.change(tabs[item]);};
+    if(k==Key::G)g.change(Guide);
+    else if(g.menuKey(k))return;
+    else if(k==Key::Backspace)g.returnToTitle();
+    else if(action==QuitGame)g.playing=false;
+    else if(const int d=Key::along(k))g.row=(g.row+d+tabCount)%tabCount;
+    else if(k==Key::Enter)open(g.row);
+    else if(k==Key::Tab)g.change(Cast);
+    else g.hotkey(win,action);
+}
+void PauseScreen::click(Game& g,Window*,float x,float y){
+    const int item=pauseMenu.at(x,y);
+    if(mainMenu.holds(x,y))g.returnToTitle();
+    else if(fieldGuide.holds(x,y))g.change(Guide);
+    else if(item==quitTab)g.playing=false;
+    else if(item>=0)g.change(tabs[item]);
+}
+void PauseScreen::heading(UI& ui,Game& g,float x,float y){
+    ui.rect(x-540,y-284,42,4,ui.accent);
+    ui.text("APARTMENT    /    "+areaName(g.m.pose.center),x-482,y-276,16,white);
+    ui.text("V" HR_VERSION "    /    OPENGL",x+540,y-276,15,soft,1,2);
+}
+
+void PauseScreen::content(UI& ui,Game& g,float x,float y){
+    const U accent=ui.accent;
+    float l=x-540;
+    const auto& actor=roster[g.prefs.model];
+    ui.rect(l,y-197,5,17,accent);ui.rect(l+9,y-197,5,17,accent);
+    ui.text("PAUSED",l+27,y-182,16,accent);
+    float next=ui.text("HOUSE ",l-2,y-92,90,white,2);
+    ui.text("RUNNER",next,y-92,90,accent,2);
+    ui.rect(l,y-62,545,1,rule);
+    ui.text("CHARACTER",l,y-23,15,quiet);
+    ui.text(actor.name,l,y+20,37,white);
+    ui.text(heroClasses[actor.classId].name,l,y+51,20,soft,0);
+    ui.text("SIZE",l+320,y-23,15,quiet);
+    ui.text(to_string(g.prefs.size)+"%",l+320,y+17,29,white);
+    ui.text("HITBOX",l+440,y-23,15,quiet);
+    ui.text(to_string(g.prefs.hitbox)+"%",l+440,y+17,29,white);
+    ui.rect(l,y+84,545,1,rule);
+    for(int i=0;i<2;i++){
+        float a=l+i*282;
+        ui.text(i?"SECONDARY":"PRIMARY",a,y+126,15,quiet);
+        ui.text(i?actor.secondary:actor.primary,a,y+158,22,white);
+        float w=keycap(ui,g.key(i?Secondary:Primary),a,y+196);
+        ui.text(i?"or right click":"or hold left click",a+w+13,y+202,17,soft,0);
+    }
+
+    ui.fill(x,y,mainMenu,tile);
+    keycap(ui,"Bksp",x-528,y+285);ui.text("Main menu",x-452,y+292,18,white);
+    ui.text(g.key(Ultimate)+"   "+actor.ultimate,x-282,y+292,16,mint);
+    ui.text(g.key(ClassTrait)+"   "+heroClasses[actor.classId].trait,x+232,y+292,16,accent,1,2);
+    ui.fill(x,y,fieldGuide,tile);
+    keycap(ui,"G",x+271,y+285);
+    ui.text("Field guide",x+321,y+292,19,white);
+    chevron(ui,x+516,y+285,6,1,mint);
+    const char* names[tabCount]={"Resume","Characters","Controls & audio","Graphics",g.run.survival?"Apartment map":"Travel map","Quit"};
+    for(int i=0;i<tabCount;i++){
+        float a=x+pauseMenu.x,b=y+pauseMenu.top(i);
+        bool on=g.row==i;
+        U mark=on?ink:i==quitTab?danger:accent;
+        ui.rect(a,b,pauseMenu.w,pauseMenu.pitch-10,on?accent:tile);
+        pauseIcon(ui,i,a+33,b+32,mark);
+        ui.text(names[i],a+67,b+40,23,on?ink:white);
+        string key;
+        if(i==0)key="Esc";
+        if(i==1)key=g.key(Characters);
+        if(i==4)key=g.key(TravelMap);
+        if(i==quitTab)key=g.key(QuitGame);
+        if(!key.empty())ui.text(key,a+394,b+38,17,on?ink:soft,1,2);
+        chevron(ui,a+424,b+32,6,1,on?ink:quiet);
+    }
+}
+
+void BindingsScreen::enter(Game& g,Page){g.row=-sliderCount;}
+bool BindingsScreen::repeats(const Game& g,int k)const{return g.row<0&&binding<0&&Key::across(k);}
+bool BindingsScreen::capture(Game& g,Window*,const Press& p){
+    if(binding<0)return false;
+    if(!p.down)return true;
+    if(p.code==Key::Escape){binding=-1;return true;}
+    const int other=g.prefs.assign(binding,p.code);
+    if(other==-2){g.popup("Reserved control. Choose a different key.");return true;}
+    g.popup(other>=0?string("Swapped with ")+actionName(other):string(actionName(binding))+"  /  "+keyName(p.code));
+    binding=-1;g.saveSettings();
+    return true;
+}
+void BindingsScreen::key(Game& g,Window*,int k,int){
+    if(g.menuKey(k))return;
+    auto& row=g.row;
+    g.endSlide();
+    if(k==Key::F6&&g.front){
+        g.change(SurvivalSetup);g.setup.focus(g,cycleUI::firstRow);return;
+    }
+    if(const int d=Key::along(k)){
+        // Each column is a slider above its share of the bindings.
+        int col=row<0?(row+4)/2:row/bindRows;
+        int n=std::min(bindRows,ActionCount-col*bindRows);
+        int cell=row<0?0:1+row%bindRows;
+        cell=(cell+d+n+1)%(n+1);
+        row=cell?cell-1+col*bindRows:2*col-4;
+    }else if(row<0){
+        const int slider=row+sliderCount;
+        int& v=g.prefs.slider(slider);
+        const int lowest=slider==0?10:0,highest=slider==0?400:100;
+        const int standard=slider==0?Settings::baseSensitivity:slider==1?Settings::baseMusic:100;
+        const int step=slider==0&&v>100?5:1,d=Key::across(k);
+        if(d||k==Key::Enter){
+            v=d?std::clamp(v+d*step,lowest,highest):standard;
+            g.noticeTime=0;g.saveSettings();
+        }else if(k==Key::Tab&&row<-1){++row;return;}
+    }else if(Key::across(k))row=row>=bindRows?row-bindRows:std::min(ActionCount-1,row+bindRows);
+    else if(k==Key::Enter){binding=controlsOrder[row];g.noticeTime=0;}
+    if(k==Key::F1){g.prefs.defaults();g.popup("Default controls restored");g.saveSettings();}
+    if(k==Key::Tab)g.change(Graphics);
+}
+void BindingsScreen::click(Game& g,Window*,float x,float y){
+    if(clickTab(g,x,y))return;
+    if(g.front&&cycleLink.at(x,y)==0){
+        g.change(SurvivalSetup);g.setup.focus(g,cycleUI::firstRow);return;
+    }
+    if(resetKeys.holds(x,y)){g.prefs.defaults();g.popup("Default controls restored");g.saveSettings();}
+    for(int i=0;i<sliderCount;i++)if(sliderCard(i).at(x,y)==0){
+        g.row=i-sliderCount;g.noticeTime=0;
+        // The label only takes focus. The track below it also drags.
+        if(y>=rowTop+29){g.sliderDrag=i;slide(g,i,x);}
+        return;
+    }
+    for(int i:{0,1})if(const int row=bindColumn(i).at(x,y);row>=0){
+        const int id=row+i*bindRows;
+        if(id<ActionCount){g.row=id;binding=controlsOrder[id];g.noticeTime=0;}
+    }
+}
+void BindingsScreen::slide(Game& g,int i,float x){
+    const float t=clamp((x-sliderStart(i))/sliderWidth,0,1);
+    // A logarithmic slider devotes most of the track to precise slow aiming.
+    if(i==0)g.prefs.sensitivity=int(std::lround(10*std::pow(40.f,t)));
+    else g.prefs.slider(i)=int(std::lround(100*t));
+}
+void BindingsScreen::content(UI& ui,Game& g,float x,float y){
+    const U accent=ui.accent;
+    constexpr const char* labels[]={"Mouse speed","Music","Sound FX","Jump scares"};
+    for(int i=0;i<sliderCount;++i){
+        const Rows card=sliderCard(i);
+        float a=x+card.x,b=y+card.y;
+        bool focus=g.row==i-sliderCount&&binding<0;
+        ui.rect(a,b,card.w,card.pitch-4,focus?0xff3a3026:tile);
+        if(focus)ui.rect(a,b,3,63,accent);
+        const float left=x+sliderStart(i),right=left+sliderWidth;
+        char value[32];
+        if(i)snprintf(value,sizeof value,"%d%%",g.prefs.slider(i));
+        else snprintf(value,sizeof value,"%.2fx",g.prefs.sensitivity*.01);
+        ui.text(labels[i],left,b+25,17,white);
+        ui.text(value,right,b+25,18,accent,1,2);
+        if(i&&g.muted)ui.text("OFF",right-61,b+24,12,danger,1,2);
+        const float knob=left+sliderWidth*sliderPosition(g.prefs,i);
+        ui.rect(left,b+43,sliderWidth,4,0xff675749);
+        ui.rect(left,b+43,knob-left,4,accent);
+        ui.disc({knob,b+45},10,ink,ui.logicalScale);
+        ui.disc({knob,b+45},8,focus?white:accent,ui.logicalScale);
+        ui.disc({knob,b+45},3.25f,ink,ui.logicalScale);
+    }
+    for(int n=0;n<ActionCount;n++){
+        int i=controlsOrder[n],row=n%bindRows;
+        const Rows column=bindColumn(n/bindRows);
+        float a=x+column.x,b=y+bindTop+bindPitch*row;
+        bool capture=binding==i,on=capture||g.row==n;
+        U fill=capture?mint:on?accent:row%2?stripe:tile;
+        ui.rect(a,b,column.w,25.5f,fill);
+        ui.text(i==Jump?"Jump / Fly":i==Hover?"Hover while flying":actionName(i),a+16,b+19.5f,17,on?ink:white,0);
+        if(capture){
+            ui.text("Press a key...",a+510,b+19,16,ink,1,2);
+            continue;
+        }
+        ui.rect(a+403,b+2.5f,119,21.5f,on?ink:keyFill);
+        ui.text(g.key(i),a+462.5f,b+18.5f,15,on?accent:white,1,1);
+        if(i==Primary||i==Secondary)
+            ui.text(i==Primary?"Left click":"Right click",a+387,b+18.5f,15,on?ink:quiet,0,2);
+    }
+    if(g.front&&binding<0){
+        float l=x+cycleLink.x,t=y+bindTop+14*bindPitch;
+        ui.rect(l,t,cycleLink.w,25.5f,keyFill);
+        ui.text("Survival settings",l+16,t+19,16,white);
+        ui.text("Day, afternoon and night",l+180,t+19,15,soft,0);
+        ui.text("F6",l+477,t+19,15,accent,1,2);
+        chevron(ui,l+505,t+13,5,1,accent);
+    }
+    if(binding==-1){
+        ui.fill(x,y,resetKeys,tile);
+        keycap(ui,"F1",x+336,y+285);
+        ui.text("Reset keys",x+389,y+292,18,white);
+    }
+    if(g.noticeTime>0)return;
+    Hints hint{ui,x-540,y+285};
+    if(binding!=-1){
+        hint("Esc","Cancel");
+        ui.text("Press a key, MMB or a side button. Assigned keys swap.",hint.cursor,hint.y+6,17,mint,0);
+    }else if(g.row<0){
+        hint("Left / Right","Adjust");
+        hint("Tab",g.row<-1?"Next slider":"Graphics");
+        hint("Enter","Reset slider");
+        hint("Esc","Back");
+    }else{
+        hint("Arrows","Navigate");
+        hint("Enter","Rebind");
+        hint("Esc","Back");
+    }
+}
+
+void GraphicsScreen::key(Game& g,Window* win,int k,int){
+    if(g.menuKey(k))return;
+    if(k==Key::F5&&g.pendingGpu()){g.relaunch();return;}
+    if(const int d=Key::along(k))g.row=(g.row+d+videoRows)%videoRows;
+    if(k==Key::Enter||Key::across(k))g.video(win,graphicsOrder[g.row],k==Key::Left?-1:1);
+    if(k==Key::Tab)g.change(Cast);
+}
+void GraphicsScreen::click(Game& g,Window* win,float x,float y){
+    if(clickTab(g,x,y))return;
+    if(g.pendingGpu()&&restartButton.holds(x,y)){g.relaunch();return;}
+    const int row=videoOptions.at(x,y);
+    if(row<0)return;
+    g.row=row;
+    g.video(win,graphicsOrder[row],x<videoOptions.x+videoOptions.w*.5f?-1:1);
+}
+void GraphicsScreen::content(UI& ui,Game& g,float x,float y){
+    const U accent=ui.accent;
     const int w=g.prefs.width,h=g.prefs.height;
     const string fields[videoRows]={
         to_string(w)+" x "+to_string(h),g.fullscreen?"Fullscreen":"Windowed",
@@ -189,87 +384,65 @@ void graphicsPage(UI& u,Game& g,float x,float y){
     };
     for(int n=0;n<videoRows;n++){
         int i=graphicsOrder[n];
-        float a=x-540,b=y+rowTop+videoPitch*n;
+        float a=x+videoOptions.x,b=y+rowTop+videoPitch*n;
         bool on=g.row==n;
-        u.rect(a,b,640,43,on?accent:tile);
-        u.text(graphicsLabels[i],a+49,b+31,20,on?ink:white,0);
-        u.text(fields[i],a+591,b+31,20,on?ink:accent,1,2);
-        for(int d:{-1,1})chevron(u,a+320+d*296,b+24.f,6,d,on?ink:quiet);
+        ui.rect(a,b,videoOptions.w,videoPitch-4,on?accent:tile);
+        ui.text(graphicsLabels[i],a+49,b+31,20,on?ink:white,0);
+        ui.text(fields[i],a+591,b+31,20,on?ink:accent,1,2);
+        for(int d:{-1,1})chevron(ui,a+videoOptions.w*.5f+d*296,b+24.f,6,d,on?ink:quiet);
     }
     // Scale the diagram to the requested framebuffer, including 4:3 and
     // ultrawide output. The room is fitted to the actual display separately.
     float a=x+146;
-    u.text("RENDER TARGET",a,y-194,15,mint);
+    ui.text("RENDER TARGET",a,y-194,15,mint);
     float scale=std::min(138.f/w,88.f/h);
     float rw=scale*w,rh=scale*h;
-    u.rect(a,y-169,152,100,rule);
-    u.rect(a+2,y-167,148,96,stripe);
-    u.rect(a+76-rw*.5f,y-119-rh*.5f,rw,rh,0xff6a5941);
-    u.line(a+76-rw*.5f,y-119+rh*.5f,a+76+rw*.5f,y-119-rh*.5f,1.6f,mint);
+    ui.rect(a,y-169,152,100,rule);
+    ui.rect(a+2,y-167,148,96,stripe);
+    ui.rect(a+76-rw*.5f,y-119-rh*.5f,rw,rh,0xff6a5941);
+    ui.line(a+76-rw*.5f,y-119+rh*.5f,a+76+rw*.5f,y-119-rh*.5f,1.6f,mint);
     for(int k:{-1,1}){
         float cx=a+76+k*rw*.5f,cy=y-119-k*rh*.5f;
-        u.line(cx,cy,cx-k*9,cy,2,mint);
-        u.line(cx,cy,cx,cy+k*9,2,mint);
+        ui.line(cx,cy,cx-k*9,cy,2,mint);
+        ui.line(cx,cy,cx,cy+k*9,2,mint);
     }
     char count[32];
     std::snprintf(count,sizeof count,"%.2f MP",double(w)*h/1000000.);
-    u.text(count,a+180,y-119,34,white,2);
-    u.text(tiers[g.r.quality],a+180,y-89,19,soft,0);
-    u.rect(a,y-40,394,1,rule);
-    u.text("OPENGL DEVICE",a,y-6,15,mint);
-    paragraph(u,g.gpu.empty()?"Unknown renderer":g.gpu,a,y+27,393,3,18,white);
-    u.rect(a,y+106,394,1,rule);
+    ui.text(count,a+180,y-119,34,white,2);
+    ui.text(tiers[g.r.quality],a+180,y-89,19,soft,0);
+    ui.rect(a,y-40,394,1,rule);
+    ui.text("OPENGL DEVICE",a,y-6,15,mint);
+    paragraph(ui,g.gpu.empty()?"Unknown renderer":g.gpu,a,y+27,393,3,18,white);
+    ui.rect(a,y+106,394,1,rule);
     if(g.pendingGpu()){
-        paragraph(u,g.front?"Saved for the next launch. Restart now to switch the graphics driver.":"Restarting resets the room and position. The choice is saved for the next launch.",a,y+137,393,2,17,soft);
-        u.rect(a,y+183,394,57,accent);
-        u.text("F5    Restart and apply",a+197,y+219,20,ink,1,1);
-        return;
-    }
-    static constexpr const char* help[]={
-        "Lower the pixel count to improve frame rate. The room keeps its aspect ratio.",
-        "Switch between a desktop window and fullscreen display.",
-        "Performance reduces surface detail. Balanced and High smooth edges across frames.",
-        "Match frame presentation to the display refresh cycle to reduce tearing.",
-        "Soften objects outside the camera's focus range for a miniature effect.",
-        "Show frame rate, frame time and render resolution during play.",
-        "Toggle all audio. Open Controls & audio to adjust the soundtrack separately.",
-        "Choose full lighting, warm theater lighting or panoramic night vision.",
-#ifdef __linux__
-        "Auto prefers NVIDIA. Select NVIDIA, Intel or the system default. Switching GPUs requires a restart.",
-#else
-        "Your operating system manages the GPU. The active OpenGL device is shown above.",
-#endif
-        "Switch between white and green phosphor under night vision. Both filters have the same range."
-    };
-    int selected=graphicsOrder[std::clamp(g.row,0,videoRows-1)];
-    u.text(graphicsLabels[selected],a,y+145,21,white);
-    paragraph(u,selected==7&&g.run.survival?"The clock controls the lights. Adjust the NVG phosphor below.":selected==6&&!g.sound?"No audio device detected.":help[selected],a,y+177,393,3,18,soft);
-}
-} // namespace
-
-void UI::panel(Game& g,float x,float y){
-    if(g.page==Pause)pausePage(*this,g,x,y);
-    else if(g.page==Bindings)bindingsPage(*this,g,x,y);
-    else if(g.page==Graphics)graphicsPage(*this,g,x,y);
-    else return;
-    if(g.noticeTime>0||g.page==Pause)return;
-    float cursor=x-540,cy=y+285;
-    auto hint=[&](const string& key,const string& label){
-        cursor+=keycap(*this,key,cursor,cy)+11;
-        cursor=text(label,cursor,cy+6,17,soft,0)+29;
-    };
-    if(g.page==Bindings&&g.binding!=-1){
-        hint("Esc","Cancel");
-        text("Press a key, MMB or a side button. Assigned keys swap.",cursor,cy+6,17,mint,0);
-    }else if(g.page==Bindings&&g.row<0){
-        hint("Left / Right","Adjust");
-        hint("Tab",g.row<-1?"Next slider":"Graphics");
-        hint("Enter","Reset slider");
-        hint("Esc","Back");
+        paragraph(ui,g.front?"Saved for the next launch. Restart now to switch the graphics driver.":"Restarting resets the room and position. The choice is saved for the next launch.",a,y+137,393,2,17,soft);
+        ui.fill(x,y,restartButton,accent);
+        ui.text("F5    Restart and apply",a+197,y+219,20,ink,1,1);
     }else{
-        hint("Arrows","Navigate");
-        if(g.page==Graphics)hint("Left / Right","Adjust");
-        hint("Enter",g.page==Bindings?"Rebind":"Select");
-        hint("Esc",g.page==Pause?"Resume":"Back");
+        static constexpr const char* help[]={
+            "Lower the pixel count to improve frame rate. The room keeps its aspect ratio.",
+            "Switch between a desktop window and fullscreen display.",
+            "Performance reduces surface detail. Balanced and High smooth edges across frames.",
+            "Match frame presentation to the display refresh cycle to reduce tearing.",
+            "Soften objects outside the camera's focus range for a miniature effect.",
+            "Show frame rate, frame time and render resolution during play.",
+            "Toggle all audio. Open Controls & audio to adjust the soundtrack separately.",
+            "Choose full lighting, warm theater lighting or panoramic night vision.",
+#ifdef __linux__
+            "Auto prefers NVIDIA. Select NVIDIA, Intel or the system default. Switching GPUs requires a restart.",
+#else
+            "Your operating system manages the GPU. The active OpenGL device is shown above.",
+#endif
+            "Switch between white and green phosphor under night vision. Both filters have the same range."
+        };
+        int selected=graphicsOrder[std::clamp(g.row,0,videoRows-1)];
+        ui.text(graphicsLabels[selected],a,y+145,21,white);
+        paragraph(ui,selected==7&&g.run.survival?"The clock controls the lights. Adjust the NVG phosphor below.":selected==6&&!g.sound?"No audio device detected.":help[selected],a,y+177,393,3,18,soft);
     }
+    if(g.noticeTime>0)return;
+    Hints hint{ui,x-540,y+285};
+    hint("Arrows","Navigate");
+    hint("Left / Right","Adjust");
+    hint("Enter","Select");
+    hint("Esc","Back");
 }

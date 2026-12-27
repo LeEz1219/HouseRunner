@@ -24,32 +24,32 @@ One runtime slot per species, including perception, animation, tactics, path, cl
 
 The ten discrete behavior states used by decision logic and diagnostics.
 
-**[`struct Critter::Contact`](../../src/fauna.hpp#L130)**
+**[`struct Critter::Contact`](../../src/fauna.hpp#L132)**
 
 Record applied power for one volley in a 16-entry circular history.
 
-**[`struct Fauna`](../../src/fauna.hpp#L134)**
+**[`struct Fauna`](../../src/fauna.hpp#L136)**
 
 Owns all actors, player health, perception and pacing state, the route planner and optional sound output.
 
 | Definition | Role |
 |---|---|
-| [`static constexpr int Fauna::tierHP(int tier)`](../../src/fauna.hpp#L142) | Compute starting enemy health as 120 + 40 per zero-based tier. |
-| [`static constexpr int Fauna::tierCount(int tier)`](../../src/fauna.hpp#L143) | Compute starting population as 10 + 15 per tier. |
+| [`static constexpr int Fauna::tierHP(int tier)`](../../src/fauna.hpp#L144) | Compute starting enemy health as 120 + 40 per zero-based tier. |
+| [`static constexpr int Fauna::tierCount(int tier)`](../../src/fauna.hpp#L145) | Compute starting population as 10 + 15 per tier. |
 
-**[`struct Fauna::Director`](../../src/fauna.hpp#L155)**
+**[`struct Fauna::Director`](../../src/fauna.hpp#L157)**
 
 Shared movement estimates, hint and scent history, encounter pressure and assignment limits.
 
-**[`struct Fauna::Director::Trail`](../../src/fauna.hpp#L156)**
+**[`struct Fauna::Director::Trail`](../../src/fauna.hpp#L158)**
 
 A location and timestamp in the Director’s 28-entry trail.
 
 | Definition | Role |
 |---|---|
-| [`explicit Fauna::Fauna(Motion& motion)`](../../src/fauna.hpp#L171) | Attach movement and initialize population state. |
-| [`bool Fauna::follows(V at)`](../../src/fauna.hpp#L186) | Require a complete roof approach and a clear final sight line. |
-| [`void Fauna::spawn(int i)`](../../src/fauna.hpp#L197) | Resolve a nest for routine population resets. |
+| [`explicit Fauna::Fauna(Motion& motion)`](../../src/fauna.hpp#L173) | Attach movement and initialize population state. |
+| [`bool Fauna::follows(V at)`](../../src/fauna.hpp#L188) | Require a complete roof approach and a clear final sight line. |
+| [`void Fauna::spawn(int i)`](../../src/fauna.hpp#L199) | Resolve a nest for routine population resets. |
 
 ## pacing.hpp
 
@@ -94,30 +94,32 @@ Counts decisions, movement, damage, effective healing, peak threat and elapsed s
 | [`void Fauna::start(int tier,uint32_t randomSeed)`](../../src/fauna.cpp#L70) | Choose a seeded roster for the requested difficulty. |
 | [`V Fauna::nest(int i)`](../../src/fauna.cpp#L77) | Find the current support under the authored nest. |
 | [`bool Fauna::secluded(int i,V at)`](../../src/fauna.cpp#L86) | Check distance and visibility of the feet and body before a wave refill. |
-| [`void Fauna::spawn(int i,V at)`](../../src/fauna.cpp#L92) | Initialize the slot at the resolved location. |
-| [`void Fauna::reset()`](../../src/fauna.cpp#L105) | Restore wildlife and shared state to their starting values. |
-| [`void Fauna::morning(int daylight)`](../../src/fauna.cpp#L133) | Initialize daily pacing and prepare Survival navigation. |
-| [`void Fauna::heal(int points,bool trait)`](../../src/fauna.cpp#L144) | Clamp restored HP, charge actual trait recovery and update telemetry. |
-| [`void Fauna::updatePacing(int phase,float seconds)`](../../src/fauna.cpp#L155) | Advance phase-dependent threat parameters using the current time of day. |
-| [`int Fauna::biteDamage(int i)const`](../../src/fauna.cpp#L165) | Scale the species’ contact damage with the active encounter multipliers. |
-| [`void Fauna::dawn()`](../../src/fauna.cpp#L168) | Recover player HP, raise enemy maximums and restore defeated roster members. |
-| [`void Fauna::onTravel()`](../../src/fauna.cpp#L186) | Clear stale contact and pursuit state after player relocation. |
-| [`void Fauna::emit(int i,int kind,float gain)`](../../src/fauna.cpp#L197) | Send a species cue with position relative to the listener. |
-| [`void Fauna::enter(int i,C::State state)`](../../src/fauna.cpp#L202) | Initialize state-specific delays, movement goals, attack locks and sounds. |
-| [`bool Fauna::blocked(V a,V b)`](../../src/fauna.cpp#L266) | Check line of sight using the current intact triangle mask. |
-| [`void Fauna::alarm(V source)`](../../src/fauna.cpp#L270) | Publish a brief noise at the weapon source. |
-| [`Hit Fauna::trace(V origin,V dir,float limit)`](../../src/fauna.cpp#L275) | Compare three body spheres per live enemy with the closest intact room intersection. |
-| [`void Fauna::blast(V p,float radius,int direct,int power,uint64_t volley)`](../../src/fauna.cpp#L294) | Resolve splash and direct hits, including volley credit, hurt state, kills and hit markers. |
-| [`float Fauna::sightFactor(int light)const`](../../src/fauna.cpp#L348) | Apply lighting-dependent visual range. |
-| [`float Fauna::hearingFactor(int light)const`](../../src/fauna.cpp#L353) | Apply complementary lighting-dependent acoustic range. |
-| [`void Fauna::dispatch(V hint,int sender,int count,float radius)`](../../src/fauna.cpp#L362) | Allocate a local alert to eligible neighbors. |
-| [`void Fauna::followScent(int i)`](../../src/fauna.cpp#L403) | Read recent scent samples subject to age, distance and obstruction tests. |
-| [`void Fauna::sense(int i,int light)`](../../src/fauna.cpp#L422) | Combine facing, range, noise and visibility into personal evidence. |
-| [`void Fauna::steer(int i,V target,float speed,float dt,bool commit)`](../../src/fauna.cpp#L476) | Steer toward a target with local collision and support checks. |
-| [`void Fauna::strike(int i)`](../../src/fauna.cpp#L517) | Validate the committed attack and apply damage or species effects when it lands. |
-| [`bool Fauna::crossRoom(int i,float dt)`](../../src/fauna.cpp#L542) | Advance the segmented long-distance flight patrol. |
-| [`void Fauna::think(int i,float dt,int light)`](../../src/fauna.cpp#L585) | Run the actor state machine and species-specific tactical choices. |
-| [`void Fauna::step(float dt,int light)`](../../src/fauna.cpp#L802) | Update the listener, global planning, actor time banks, decisions and encounter bookkeeping. |
+| [`bool Fauna::refill(int i)`](../../src/fauna.cpp#L109) | Return one defeated animal to its nest once the delay is over and the nest is out of sight. |
+| [`void Fauna::returnFallen()`](../../src/fauna.cpp#L117) | Retry the animals still waiting to return after dawn, ten times a second. |
+| [`void Fauna::spawn(int i,V at)`](../../src/fauna.cpp#L96) | Initialize the slot at the resolved location. |
+| [`void Fauna::reset()`](../../src/fauna.cpp#L123) | Restore wildlife and shared state to their starting values. |
+| [`void Fauna::morning(int daylight)`](../../src/fauna.cpp#L151) | Initialize daily pacing and prepare Survival navigation. |
+| [`void Fauna::heal(int points,bool trait)`](../../src/fauna.cpp#L162) | Clamp restored HP, charge actual trait recovery and update telemetry. |
+| [`void Fauna::updatePacing(int phase,float seconds)`](../../src/fauna.cpp#L173) | Advance phase-dependent threat parameters using the current time of day. |
+| [`int Fauna::biteDamage(int i)const`](../../src/fauna.cpp#L183) | Scale the species’ contact damage with the active encounter multipliers. |
+| [`void Fauna::dawn()`](../../src/fauna.cpp#L186) | Recover player HP, raise enemy maximums and restore defeated roster members. |
+| [`void Fauna::onTravel()`](../../src/fauna.cpp#L204) | Clear stale contact and pursuit state after player relocation. |
+| [`void Fauna::emit(int i,int kind,float gain)`](../../src/fauna.cpp#L215) | Send a species cue with position relative to the listener. |
+| [`void Fauna::enter(int i,C::State state)`](../../src/fauna.cpp#L220) | Initialize state-specific delays, movement goals, attack locks and sounds. |
+| [`bool Fauna::blocked(V a,V b)`](../../src/fauna.cpp#L284) | Check line of sight using the current intact triangle mask. |
+| [`void Fauna::alarm(V source)`](../../src/fauna.cpp#L288) | Publish a brief noise at the weapon source. |
+| [`Hit Fauna::trace(V origin,V dir,float limit)`](../../src/fauna.cpp#L293) | Compare three body spheres per live enemy with the closest intact room intersection. |
+| [`void Fauna::blast(V p,float radius,int direct,int power,uint64_t volley)`](../../src/fauna.cpp#L312) | Resolve splash and direct hits, including volley credit, hurt state, kills and hit markers. |
+| [`float Fauna::sightFactor(int light)const`](../../src/fauna.cpp#L366) | Apply lighting-dependent visual range. |
+| [`float Fauna::hearingFactor(int light)const`](../../src/fauna.cpp#L371) | Apply complementary lighting-dependent acoustic range. |
+| [`void Fauna::dispatch(V hint,int sender,int count,float radius)`](../../src/fauna.cpp#L380) | Allocate a local alert to eligible neighbors. |
+| [`void Fauna::followScent(int i)`](../../src/fauna.cpp#L421) | Read recent scent samples subject to age, distance and obstruction tests. |
+| [`void Fauna::sense(int i,int light)`](../../src/fauna.cpp#L440) | Combine facing, range, noise and visibility into personal evidence. |
+| [`void Fauna::steer(int i,V target,float speed,float dt,bool commit)`](../../src/fauna.cpp#L494) | Steer toward a target with local collision and support checks. |
+| [`void Fauna::strike(int i)`](../../src/fauna.cpp#L535) | Validate the committed attack and apply damage or species effects when it lands. |
+| [`bool Fauna::crossRoom(int i,float dt)`](../../src/fauna.cpp#L560) | Advance the segmented long-distance flight patrol. |
+| [`void Fauna::think(int i,float dt,int light)`](../../src/fauna.cpp#L603) | Run the actor state machine and species-specific tactical choices. |
+| [`void Fauna::step(float dt,int light)`](../../src/fauna.cpp#L820) | Update the listener, global planning, actor time banks, decisions and encounter bookkeeping. |
 
 ## director.cpp
 
@@ -133,10 +135,10 @@ Counts decisions, movement, damage, effective healing, peak threat and elapsed s
 | [`void Fauna::assess(float dt,int engaged,bool contact)`](../../src/director.cpp#L35) | Measure contact, smooth menace and govern withdrawal and re-entry thresholds. |
 | [`void Fauna::broadcast(V area,int requested,bool sweep)`](../../src/director.cpp#L83) | Rank eligible remote responders and assign separate approaches to one approximate sector. |
 | [`void Fauna::pressureWave(float dt,int engaged,bool contact)`](../../src/director.cpp#L172) | React to scheduled or prolonged quiet intervals and eligible vacant roster slots. |
-| [`void Fauna::direct(float dt)`](../../src/director.cpp#L205) | Sample displacement, movement habits and trail timing to schedule reports. |
-| [`void Fauna::stalled(int i)`](../../src/director.cpp#L257) | Escalate repeated lack of progress through replanning and eventual reassignment. |
-| [`bool Fauna::pursue(int i,float gap,float dt)`](../../src/director.cpp#L276) | Detect stalled chases, try a route and hand off a blocked target. |
-| [`void Fauna::investigate(int i,float dt)`](../../src/director.cpp#L299) | Follow a clue with direct movement or route planning, checking real traversal and progress. |
+| [`void Fauna::direct(float dt)`](../../src/director.cpp#L200) | Sample displacement, movement habits and trail timing to schedule reports. |
+| [`void Fauna::stalled(int i)`](../../src/director.cpp#L252) | Escalate repeated lack of progress through replanning and eventual reassignment. |
+| [`bool Fauna::pursue(int i,float gap,float dt)`](../../src/director.cpp#L271) | Detect stalled chases, try a route and hand off a blocked target. |
+| [`void Fauna::investigate(int i,float dt)`](../../src/director.cpp#L294) | Follow a clue with direct movement or route planning, checking real traversal and progress. |
 
 ## climb.hpp
 

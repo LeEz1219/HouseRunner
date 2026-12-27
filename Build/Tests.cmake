@@ -12,10 +12,12 @@ function(hr_test name)
 endfunction()
 
 foreach(name accent balance climb combat controls cycle_lighting director event_audio fauna_audio
-             gpu hero_audio minimap motion navigation pacing prints review scare_audio score
+             gpu hero_audio minimap motion navigation pacing platform prints review scare_audio score
              session settings soundtrack trait)
   hr_test(${name})
 endforeach()
+# Skipped where the SDL2 development headers are missing.
+set_tests_properties(platform PROPERTIES SKIP_RETURN_CODE 77)
 hr_test(fauna --room)
 hr_test(durability --room)
 hr_test(lighting --fauna)

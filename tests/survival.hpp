@@ -46,7 +46,7 @@ static void exerciseSurvival(Game& g,Key key,Draw draw){
  g.fauna.health=0;g.fauna.slayer=0;ticks(1);
  require(g.page==GameOver&&!g.newRecord&&g.prefs.records[1]==best,"Custom run changed standard record");
  retry();require(g.page==Play&&g.run.clock.seconds==custom&&g.run.ticks==0,"Custom retry");
- press(41);press(42);g.selectMain(4);press(63);
+ press(41);press(42);g.title.select(g,4);press(63);
  require(g.page==SurvivalSetup&&g.row==cycleUI::firstRow&&g.prefs.cycle.seconds==custom,"Controls shortcut");
  press(58);press(43);require(g.row==1&&g.prefs.cycle.standard(),"Restore standard schedule");
  puts("PASS: duration sliders, steppers, wheel, keyboard, reset, custom phase changes, NVG, retry and records");
