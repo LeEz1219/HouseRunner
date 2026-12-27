@@ -16,13 +16,13 @@ World units are metres and seconds. IDs below are zero-based indices into [`wild
 
 | Stage | Read this function | What changes |
 |---|---|---|
-| Start | [`Game::beginRun`](src/session.cpp), [`Fauna::reset`](src/fauna.cpp) | Snapshot clock, repair room, place player, choose roster, reset orders. Survival calls `morning` to prepare navigation and protection. |
-| Tick | [`Game::tick`](src/game.cpp) | Advance session, scares and light, process dawn, move player, resolve delayed weapon hits and kill rewards. |
+| Start | [`World::start`](src/world.cpp), [`Fauna::reset`](src/fauna.cpp) | Snapshot clock, repair room, place player, choose roster, reset orders. Survival calls `morning` to prepare navigation and protection. |
+| Tick | [`World::step`](src/world.cpp) | Advance session, scares and light, process dawn, move player, resolve delayed weapon hits and kill rewards. |
 | Observe | [`Fauna::step`](src/fauna.cpp) | Filter player velocity, replenish a single navigation request, run strategic logic before individual brains. |
 | Coordinate | [`direct`, `assess`, `pressureWave`, `broadcast`](src/director.cpp) | Read cached actor evidence, update danger, service periodic sweeps, sample steps and send eligible movement reports. |
 | Decide | [`think`, `sense`, `enter`](src/fauna.cpp) | Update gravity or climb, sensory memory, the state machine and animation phase. An individual can also alert the local pack. |
 | Move | [`investigate`](src/director.cpp), [`Navigation::plan`](src/navigation.cpp), [`beginClimb`](src/climb.cpp), `steer` | Turn a search clue into waypoints and test actual mesh contacts. Chase uses short-range steering. |
-| Resolve | `strike`, [`Game::tickTrait`](src/traits.cpp) | Evaluate committed contacts, process defense, then expire player effects and check defeat. |
+| Resolve | `strike`, [`World::tickTrait`](src/traits.cpp) | Evaluate committed contacts, process defense, then expire player effects and check defeat. |
 
 At 120 Hz a nominal tick has 8.333 ms of simulated time. Actors within 0.55 m and dying actors think each step. Others accumulate time in `bank` until it reaches 0.1 s. Their next `think` consumes that whole interval. Cooldown, poise, retreat from assignment (`excluded`, `withdraw`) and report lifetime are updated in `step` on the finer clock. Memory, sense timer and state age advance in `think`. Distant agents can therefore see a report expire between decisions. Timers use floats in the actor layer. Treat a threshold as the first update at or past the deadline.
 
@@ -104,7 +104,7 @@ On day one the interpolation fraction is $p=\min(1,t/\min(240,0.8D))$ with dayli
 
 For current group $G$, waves request $\lceil G/3\rceil,\lceil G/2\rceil,G$ by phase. A wave reschedules with the phase interval multiplied by daily tempo and a draw in $[0.94,1.06)$. Afternoon and Night changes move the wave deadline to 7 and 3 seconds after entry. A quiet-only check starts with one request. Next lead delay is $\max(3,0.45\cdot q\cdot \mathrm{tempo})$ for base quiet threshold $q$. A sweep enforces at least 0.68 s before a movement pulse.
 
-Only scheduled waves attempt nest refills. From a random position in the roster scan at most once, respawning at most twice the requested count. Skip unselected species, survivors and incomplete death clips. Find where each nest would land if its support is gone. Skip landing points closer than 48 cm and those whose foot or head is unobstructed with view dot product above 0.57. This cone approximates the view and can differ from the full render frustum. Dawn separately repopulates defeated roster slots. Neither operation relocates a living investigator.
+Only scheduled waves attempt nest refills. From a random position in the roster scan at most once, respawning at most twice the requested count. Skip unselected species, survivors and incomplete death clips. Find where each nest would land if its support is gone. Skip landing points closer than 48 cm and those whose foot or head is unobstructed with view dot product above 0.46. This cone, 62.6° from the centre, covers the corners of a 3440 × 1440 view at night, the widest in the menu. It stays the same for every window so that a seed replays alike on any display. Dawn marks every defeated roster slot for return and applies the same checks through `Fauna::refill`. Slots that fail wait and are checked ten times a second. Neither operation relocates a living investigator.
 
 ### Greedy assignment
 

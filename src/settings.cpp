@@ -1,4 +1,5 @@
 #include "settings.hpp"
+#include "sdl.hpp"
 #include "roster.hpp"
 #include <algorithm>
 #include <cerrno>
@@ -25,21 +26,21 @@ extern "C" const char* SDL_GetScancodeName(int);
 namespace {
 struct Binding { const char* name; int code; };
 constexpr Binding bindings[]={
- {"Move forward",26}, {"Strafe left",4}, {"Move back",22}, {"Strafe right",7},
- {"Sprint",225}, {"Jump",44}, {"Wall grip",8}, {"Primary attack",20},
- {"Secondary attack",29}, {"Respawn",21}, {"Repair room",23}, {"Travel map",16},
- {"Characters",6}, {"Bright",30}, {"Theater",31}, {"Night vision",32},
- {"Toggle HUD",11}, {"Fullscreen",9}, {"Show FPS",60}, {"Cycle quality",61},
- {"Toggle sound",13}, {"VSync",25}, {"Lens blur",5}, {"Console",59},
- {"Pause",19}, {"Quit in pause",14}, {"Hover",224}, {"Ultimate",27}, {"Class trait",514}
+ {"Move forward",Key::W}, {"Strafe left",Key::A}, {"Move back",Key::S}, {"Strafe right",Key::D},
+ {"Sprint",Key::LeftShift}, {"Jump",Key::Space}, {"Wall grip",Key::E}, {"Primary attack",Key::Q},
+ {"Secondary attack",Key::Z}, {"Respawn",Key::R}, {"Repair room",Key::T}, {"Travel map",Key::M},
+ {"Characters",Key::C}, {"Bright",Key::One}, {"Theater",Key::Two}, {"Night vision",Key::Three},
+ {"Toggle HUD",Key::H}, {"Fullscreen",Key::F}, {"Show FPS",Key::F3}, {"Cycle quality",Key::F4},
+ {"Toggle sound",Key::J}, {"VSync",Key::V}, {"Lens blur",Key::B}, {"Console",Key::F2},
+ {"Pause",Key::P}, {"Quit in pause",Key::K}, {"Hover",Key::LeftCtrl}, {"Ultimate",Key::X}, {"Class trait",Mouse::Middle}
 };
 static_assert(std::size(bindings)==ActionCount);
 
 bool bindable(int code){
- if(code==514||code==516||code==517)return true;
+ if(code==Mouse::Middle||code==Mouse::Side1||code==Mouse::Side2)return true;
  // Esc, backquote, F11, camera arrows and keypad travel stay available.
- if(code<4||code>=512||code==41||code==53||code==68||
-    (code>=79&&code<=82)||(code>=89&&code<=97))return false;
+ if(code<Key::First||code>=Key::Count||code==Key::Escape||code==Key::Backquote||code==Key::F11||
+    Key::arrow(code)||(code>=Key::Keypad1&&code<=Key::Keypad9))return false;
  const char* name=SDL_GetScancodeName(code);
  return name&&*name;
 }
@@ -139,20 +140,20 @@ bool parse(std::string_view data,Settings& next){
  if(version<3 && parsed){
   // Upgrade the former X secondary binding. A custom assignment on X wins.
   next.keys[Ultimate]=0;
-  if(next.keys[Secondary]==27){
-   for(int k:{29,24,28})if(next.action(k)<0){next.keys[Secondary]=k;break;}
-   if(next.keys[Secondary]==27)for(int k=4;k<512;++k)
+  if(next.keys[Secondary]==Key::X){
+   for(int k:{Key::Z,Key::U,Key::Y})if(next.action(k)<0){next.keys[Secondary]=k;break;}
+   if(next.keys[Secondary]==Key::X)for(int k=Key::First;k<Key::Count;++k)
     if(bindable(k)&&next.action(k)<0){next.keys[Secondary]=k;break;}
   }
-  for(int k:{27,29,24})if(next.action(k)<0){next.keys[Ultimate]=k;break;}
-  for(int k=4;!next.keys[Ultimate]&&k<512;++k)
+  for(int k:{Key::X,Key::Z,Key::U})if(next.action(k)<0){next.keys[Ultimate]=k;break;}
+  for(int k=Key::First;!next.keys[Ultimate]&&k<Key::Count;++k)
    if(bindable(k)&&next.action(k)<0)next.keys[Ultimate]=k;
  }
  if(version==1&&parsed){
   // Preserve Ctrl if the player already bound it in 3.1.
   next.keys[Hover]=0;
-  for(int k:{224,228})if(next.action(k)<0){next.keys[Hover]=k;break;}
-  for(int k=4;!next.keys[Hover]&&k<512;++k)
+  for(int k:{Key::LeftCtrl,Key::RightCtrl})if(next.action(k)<0){next.keys[Hover]=k;break;}
+  for(int k=Key::First;!next.keys[Hover]&&k<Key::Count;++k)
    if(bindable(k)&&next.action(k)<0)next.keys[Hover]=k;
  }
  // Former slot eight was retired. Never silently turn its owner into a robot.
@@ -202,16 +203,16 @@ const char* actionName(int id){
 
 std::string keyName(int code){
  switch(code){
- case 40:return "Enter";    case 41:return "Esc";    case 42:return "Bksp";
- case 70:return "PrtScr";   case 71:return "ScrLk";  case 101:return "Menu";
- case 224:return "L Ctrl";   case 228:return "R Ctrl";
- case 225:return "L Shift";  case 229:return "R Shift";
- case 226:return "L Alt";    case 230:return "R Alt";
- case 227:return "L Super";  case 231:return "R Super";
- case 513:return "LMB";      case 514:return "MMB";   case 515:return "RMB";
- case 516:return "Mouse 4";  case 517:return "Mouse 5";
+ case Key::Enter:return "Enter";    case Key::Escape:return "Esc";    case Key::Backspace:return "Bksp";
+ case Key::PrintScreen:return "PrtScr";   case Key::ScrollLock:return "ScrLk";  case Key::Menu:return "Menu";
+ case Key::LeftCtrl:return "L Ctrl";   case Key::RightCtrl:return "R Ctrl";
+ case Key::LeftShift:return "L Shift";  case Key::RightShift:return "R Shift";
+ case Key::LeftAlt:return "L Alt";    case Key::RightAlt:return "R Alt";
+ case Key::LeftSuper:return "L Super";  case Key::RightSuper:return "R Super";
+ case Mouse::Left:return "LMB";      case Mouse::Middle:return "MMB";   case Mouse::Right:return "RMB";
+ case Mouse::Side1:return "Mouse 4";  case Mouse::Side2:return "Mouse 5";
  }
- const char* name=code>=4&&code<512?SDL_GetScancodeName(code):nullptr;
+ const char* name=code>=Key::First&&code<Key::Count?SDL_GetScancodeName(code):nullptr;
  if(!name||!*name)return "?";
  std::string label=name;
  if(label.compare(0,7,"Keypad ")==0)label.replace(0,7,"KP ");
@@ -260,7 +261,7 @@ bool Settings::load(){
  const std::string_view data(buffer,n>0?size_t(n):0);
  Settings next;
  if(n>0&&n<(long long)sizeof buffer&&parse(data,next)){
-  *this=next;baseline=*this;
+  *this=next;stored=baseline=*this;
   return true;
  }
  salvage(data,records);
@@ -277,9 +278,11 @@ bool Settings::saveChanges(int (&priorRecords)[3]){
   records[i]=std::max(records[i],disk.records[i]);
  }
  if(!loaded){
-  // A rejected file can still contain records. Keep the original as usual.
+  // A rejected file can still contain records. Keep the original as usual,
+  // and rebuild from the last known profile.
   preserve=preserve||disk.preserve;
-  return save();
+  static_cast<ProfileValues&>(disk)=stored;
+  disk.preserve=preserve;
  }
  // Write only local edits over the recovered profile. Do not apply another
  // hero, body, display mode or key layout to a running game during a retry.
@@ -296,7 +299,7 @@ bool Settings::saveChanges(int (&priorRecords)[3]){
  // Reapply swaps through assign so two actions cannot share a key.
  for(int i=0;i<ActionCount;++i)if(keys[i]!=baseline.keys[i])disk.assign(i,keys[i]);
  if(!disk.save())return false;
- baseline=*this;preserve=false;
+ baseline=*this;stored=disk;preserve=false;
  return true;
 }
 
@@ -331,7 +334,7 @@ bool Settings::save(){
  bool closed=CloseHandle(h)!=0;
  if(complete&&closed){
   const DWORD kept=preserve?move(target,target+L".bak"):0;
-  if((kept==0||kept==ERROR_FILE_NOT_FOUND)&&move(temp,target)==0){baseline=*this;preserve=false;return true;}
+  if((kept==0||kept==ERROR_FILE_NOT_FOUND)&&move(temp,target)==0){stored=baseline=*this;preserve=false;return true;}
  }
  DeleteFileW(temp.c_str());
  return false;
@@ -351,7 +354,7 @@ bool Settings::save(){
  if(complete&&closed&&
     (!preserve||std::rename(file.c_str(),(file+".bak").c_str())==0||errno==ENOENT)&&
     std::rename(temp.c_str(),file.c_str())==0){
-  baseline=*this;preserve=false;
+  stored=baseline=*this;preserve=false;
   return true;
  }
  unlink(temp.c_str());

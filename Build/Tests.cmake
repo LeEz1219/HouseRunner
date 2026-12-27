@@ -12,10 +12,18 @@ function(hr_test name)
 endfunction()
 
 foreach(name accent balance climb combat controls cycle_lighting director event_audio fauna_audio
-             gpu hero_audio minimap motion navigation pacing prints review scare_audio score
+             gpu hero_audio minimap motion navigation pacing platform prints review scare_audio score
              session settings soundtrack trait)
   hr_test(${name})
 endforeach()
+# Skipped where the SDL2 development headers are missing.
+set_tests_properties(platform PROPERTIES SKIP_RETURN_CODE 77)
+# Linked to the simulation alone, so a call into any other part fails here.
+add_executable(world_test tests/world_test.cpp)
+target_include_directories(world_test PRIVATE src tests)
+target_compile_definitions(world_test PRIVATE HR_SIMULATION)
+target_link_libraries(world_test PRIVATE simulation)
+add_test(NAME world COMMAND world_test)
 hr_test(fauna --room)
 hr_test(durability --room)
 hr_test(lighting --fauna)
@@ -39,6 +47,7 @@ hr_tool(startup_test tests/startup_test.cpp)
 target_sources(startup_test PRIVATE src/main.cpp)
 target_link_options(startup_test PRIVATE -Wl,--wrap=SDL_PollEvent,--wrap=glGetString)
 add_test(NAME startup COMMAND sh "${PROJECT_SOURCE_DIR}/tests/startup_test.sh" "$<TARGET_FILE:startup_test>")
+add_test(NAME capture COMMAND sh "${PROJECT_SOURCE_DIR}/tests/capture_test.sh" "$<TARGET_FILE:HouseRunner>")
 add_test(NAME gameplay COMMAND HouseRunner --test --size 640x360)
 add_test(NAME deterministic COMMAND Python3::Interpreter "${PROJECT_SOURCE_DIR}/tests/workers.py" "$<TARGET_FILE:HouseRunner>")
-set_tests_properties(startup gameplay PROPERTIES RUN_SERIAL TRUE)
+set_tests_properties(startup capture gameplay PROPERTIES RUN_SERIAL TRUE)

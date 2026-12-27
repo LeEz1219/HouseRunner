@@ -11,30 +11,30 @@ static void exerciseGuide(Game& g,Key key,Draw draw){
  require(g.page==ScareGuide,"Scare gallery entry");draw();
  auto stamp=g.run.ticks;auto remaining=g.run.scares.remaining;
  g.click(nullptr,368,210);
- require(g.auditionAge==0&&g.scareEntry==29,"Scare gallery hit");
+ require(g.scareGuide.age==0&&g.scareGuide.entry==29,"Scare gallery hit");
  draw();press(41);press(81);press(40);draw();
- require(g.scareEntry==0&&g.auditionAge>0,"Scare gallery controls");
- press(43);require(g.page==Guide&&g.auditionAge<0&&g.run.ticks==stamp&&
+ require(g.scareGuide.entry==0&&g.scareGuide.age>0,"Scare gallery controls");
+ press(43);require(g.page==Guide&&g.scareGuide.age<0&&g.run.ticks==stamp&&
   g.run.scares.remaining==remaining,"Scare gallery changed the session");
  std::set<uint64_t> views;
  for(int i=0;i<speciesCount;i++){
   if(i==20)g.click(nullptr,0,-299);
   g.click(nullptr,-505,-230+25*(i%20));
-  require(g.specimenId==i,"Incorrect guide list hit");
+  require(g.guide.specimen==i,"Incorrect guide list hit");
   for(int j=0;j<6;++j){
    g.click(nullptr,-253+74.6667f*j,237);
-   require(g.clip==j,"Incorrect animation hit");
+   require(g.guide.clip==j,"Incorrect animation hit");
   }
   press(31);
-  require(g.clip==1,"Incorrect animation shortcut");
+  require(g.guide.clip==1,"Incorrect animation shortcut");
   g.previewAge=.42f;
   views.insert(draw());
   auto& model=g.r.animalMeshes[i];
   require(model.count>1500&&model.parts>10,"Incomplete animated mesh");
  }
  require(views.size()==speciesCount,"Guide entries not distinct");
- press(81);require(g.specimenId==0,"Guide failed to wrap");
- press(44);require(g.clip==2,"Guide clip cycle");
+ press(81);require(g.guide.specimen==0,"Guide failed to wrap");
+ press(44);require(g.guide.clip==2,"Guide clip cycle");
  float initial=g.yaw;press(79);require(g.yaw!=initial,"Rotate specimen");
  press(41);require(g.front&&g.page==Title,"Guide lost title");draw();
  press(40);press(41);g.click(nullptr,380,288);

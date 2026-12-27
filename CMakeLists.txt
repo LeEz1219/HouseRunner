@@ -12,11 +12,18 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 find_package(Python3 3.8 REQUIRED COMPONENTS Interpreter)
 file(GLOB sources CONFIGURE_DEPENDS "src/*.cpp")
 list(REMOVE_ITEM sources "${PROJECT_SOURCE_DIR}/src/main.cpp")
+# The rules of the game, with no picture, sound, settings or window.
+set(simulation climb damage director fauna motion navigation traits world)
+list(TRANSFORM simulation REPLACE "(.+)" "${PROJECT_SOURCE_DIR}/src/\\1.cpp")
+list(REMOVE_ITEM sources ${simulation})
+add_library(simulation STATIC ${simulation})
+target_compile_definitions(simulation PRIVATE HR_SIMULATION)
+target_compile_options(simulation PUBLIC -fno-math-errno)
 add_library(engine STATIC ${sources})
+target_link_libraries(engine PUBLIC simulation)
 add_executable(HouseRunner src/main.cpp)
 target_link_libraries(HouseRunner PRIVATE engine)
 target_compile_definitions(engine PUBLIC HR_VERSION="${PROJECT_VERSION}")
-target_compile_options(engine PUBLIC -fno-math-errno)
 
 add_custom_target(room
   COMMAND Python3::Interpreter "${PROJECT_SOURCE_DIR}/Build/unpack_room.py"

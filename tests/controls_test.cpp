@@ -81,6 +81,14 @@ void bufferedSecondary(Game& g){
     g.change(Pause);g.change(Play);ticks(g,20);
     require(!s.secondary,"Buffered secondary survived a menu");
 }
+// Game::screens is indexed by Page, so its order must follow the enumeration.
+void screenOrder(Game& g){
+    const std::pair<Page,Screen*> pages[]={{Play,&g.play},{Pause,&g.pause},{Map,&g.map},{Console,&g.console},
+        {Cast,&g.cast},{Bindings,&g.bindings},{Graphics,&g.graphics},{Title,&g.title},{Guide,&g.guide},
+        {SurvivalSetup,&g.setup},{GameOver,&g.results},{ScareGuide,&g.scareGuide}};
+    static_assert(std::size(pages)==PageCount);
+    for(auto [page,screen]:pages)require(g.screens[page]==screen,"A page opens the wrong screen");
+}
 void fullscreenKey(Game& g){
     for(Page p:{Play,Pause,Map,Cast,Bindings,Graphics,Title,Guide,SurvivalSetup,GameOver,ScareGuide,Console}){
         g.page=p;
@@ -118,6 +126,58 @@ void refusedGrowth(Game& g){
     g.change(Cast);
     require(g.equip(ghost,200,125)&&!m.phasing&&len(m.pose.center-open)<.012f,"Return spot was not used");
     require(g.equip(ghost,100,100),"Could not restore the default body");
+}
+// Space is both Jump and confirm, so a press meant for the fight must not
+// skip the results card.
+void resultsCard(Game& g){
+    auto defeat=[&]{
+        begin(g);g.fauna.health=0;ticks(g,1);
+        require(g.page==GameOver&&!g.results.ready(),"Results card opened ready to confirm");
+    };
+    defeat();
+    for(int scan:{44,40}){key(g,scan);require(g.page==GameOver,"Stray key skipped the results card");}
+    for(float x:{-140.f,140.f}){g.click(nullptr,x,130);require(g.page==GameOver,"Stray click skipped the results card");}
+    g.results.age=ResultsScreen::guard;
+    key(g,44);require(g.page==Play&&g.run.ticks==0,"Space no longer retries");
+    defeat();g.results.age=ResultsScreen::guard;
+    g.click(nullptr,140,130);require(g.page==Title,"Main menu button no longer works");
+    defeat();key(g,41);require(g.page==Title,"Esc must leave at once");
+    g.front=false;
+}
+// The left button always fires. A bound key works beside it, not against it.
+void sharedPrimary(Game& g){
+    auto bound=[&](bool down){
+        Event e{};e.type=down?0x300:0x301;e.key.scan=g.prefs.keys[Primary];g.input(nullptr,e);
+    };
+    auto& s=g.run.skills;
+    for(bool keyFirst:{true,false}){
+        auto first=[&](bool down){keyFirst?bound(down):button(g,1,down);};
+        auto second=[&](bool down){keyFirst?button(g,1,down):bound(down);};
+        begin(g);first(true);ticks(g,5);
+        second(true);second(false);
+        require(g.charging&&!s.primary,"Tapping one trigger fired the other's charge");
+        ticks(g,5);require(g.windTicks==10,"Charge restarted");
+        second(true);first(false);require(g.charging,"Handing over the charge fired it");
+        second(false);require(!g.charging&&s.primary==primaryTicks,"Last release did not fire");
+        // The same holds for a press waiting out the recovery.
+        first(true);second(true);second(false);
+        ticks(g,primaryTicks+1);require(g.charging,"Held press was dropped with the other trigger");
+        first(false);
+    }
+    begin(g);bound(true);g.change(Pause);g.change(Play);
+    button(g,1,true);ticks(g,2);button(g,1,false);
+    require(!g.charging&&s.primary>0,"A trigger held across a menu blocked the next shot");
+}
+void blastUnits(Game& g){
+    g.beginRun(false,1,311);
+    for(auto [command,radius]:{std::pair<const char*,float>{"hrblast 180",.18f},{"  HRBlast 180",.18f},
+                               {"blast 0.18",.18f},{" blast 0.18",.18f}}){
+        g.d.repair();
+        g.m.camera.eye={.15f,0,.1f};g.m.camera.forward={0,0,-1};
+        g.command(command);
+        require(std::abs(g.d.impactRadius-radius)<.0001f,"Console blast used the wrong unit");
+    }
+    g.d.repair();
 }
 void preferenceWrites(Game& g){
     namespace fs=std::filesystem;
@@ -158,8 +218,9 @@ int main()try{
     Renderer r;r.room=arena();
     auto state=std::make_unique<Game>(r);
     auto& g=*state;
-    heldPrimary(g);bufferedSecondary(g);fullscreenKey(g);refusedGrowth(g);preferenceWrites(g);
-    puts("PASS: held and buffered attacks, F11 on 12 pages, refused growth during Phase walk, grouped saves and menu pacing");
+    screenOrder(g);heldPrimary(g);bufferedSecondary(g);fullscreenKey(g);refusedGrowth(g);
+    resultsCard(g);sharedPrimary(g);blastUnits(g);preferenceWrites(g);
+    puts("PASS: held and buffered attacks, F11 on 12 pages, refused growth during Phase walk, results card, shared primary, blast units, grouped saves and menu pacing");
 }catch(const std::exception& e){
     fprintf(stderr,"FAIL: %s\n",e.what());return 1;
 }

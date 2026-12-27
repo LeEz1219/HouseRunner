@@ -2,45 +2,18 @@
 #include "insignia.hpp"
 #include <cctype>
 using std::string;
-void Game::output(string s){
- if(log.size()>=12)log.erase(log.begin());
- log.push_back(s.substr(0,100));
-}
-void Game::guideClip(int id){
- clip=std::clamp(id,0,5);previewAge=0;
- const int sounds[]={0,0,1,0,2,3};
- audio.fauna.play(specimenId,sounds[clip],.025f,0,1.4f);
-}
 void Game::change(Page p){
- endSlide();
- if(page==Cast)audio.previewHero(-1,0);
- if(page==ScareGuide)previewScare(-1);
- audio.guidePreview.store(p==Guide);
- if(p==Guide){yaw=.95f;guideClip(clip);}
- if(p!=Play){resetGesture();charging=false;m.pose.charge=0;}
- if(p==SurvivalSetup){front=true;if(candidate!=prefs.model)choose(prefs.model);}
- if(p==Title){
-  front=true;choose(prefs.model);previewFlight=true;
- }
- if(p==Play&&front){
-  front=false;r.seq=0;popup("Double-tap and hold "+key(Jump)+" to fly");
- }
- if(p==Map)selected=m.location;
- dragging=false;binding=-1;row=p==SurvivalSetup?run.difficulty:p==Bindings?-4:0;
- if(p==Cast){previewFlight=false;choose(prefs.model);scaleChoice=prefs.size;boxChoice=prefs.hitbox;}
- if(p!=Play)noticeTime=0;
- if(page==Console)SDL_StopTextInput();
- if(p==Console){
-  line.clear();cursor=history.size();
-  if(log.empty()){output("HouseRunner    /    V" HR_VERSION "    +    OpenGL");command("help");}
-  SDL_StartTextInput();
- }
- // A one-shot fanfare ends on leaving gameplay. Map and console freeze
- // the simulation while the audio thread continues to advance.
- if(p!=Play)intro=false;
- if(p==Title&&page!=Title)titleSeconds=titleSeconds<titleA?0.f:titleA;
- if(p==GameOver)resultPortrait=false;
  const Page prior=page;
+ endSlide();
+ screens[prior]->leave(*this);
+ if(p!=Play){
+  resetGesture();charging=false;m.pose.charge=0;noticeTime=0;
+  // A one-shot fanfare ends on leaving gameplay. Map and console freeze
+  // the simulation while the audio thread continues to advance.
+  intro=false;
+ }
+ dragging=false;row=0;
+ screens[p]->enter(*this,prior);
  page=p;captured=page==Play&&SDL_SetRelativeMouseMode(1)==0;
  if(page!=Play)SDL_SetRelativeMouseMode(0);
  if(p==GameOver)audio.event(Audio::GameOver);
@@ -51,10 +24,8 @@ void Game::change(Page p){
 }
 void Game::travel(int i){
  if(i<0||i>=9)return;
- if(run.survival){popup("Travel is disabled in Survival");return;}
- endTrait();traitCooldown=0;ultimatePose=0;
- resetGesture();flightBlend=0;charging=false;run.skills.refresh();dtBank=0;
- m.travel(i);fauna.onTravel();r.seq=0;audio.event(Audio::Travel);popup(places[i]);
+ if(run.survival)popup("Travel is disabled in Survival");
+ else moveTo(i);
 }
 void Game::repair(){
  if(run.survival){popup("Repair is available in Exploration");return;}
@@ -73,124 +44,25 @@ void Game::light(int i){
 void Game::quality(int i){
  r.quality=i;r.seq=0;popup(tiers[i]);saveSettings();
 }
+// Light the edges of a new hole. The renderer keeps the last eight.
+void Game::breach(V point,float radius){
+ for(int i=7;i>0;--i)r.breaches[i]=r.breaches[i-1];
+ r.breaches[0]={point,radius*1.27f};
+}
 void Game::fire(float radius,bool stomp){
  auto& p=m.pose;
  d.muzzle=p.center+(p.up+p.facing)*(.0045f*m.size);
  Hit hit=stomp?Hit{-1,p.center-p.up*m.radius,p.up,0}:d.targetRay(m.camera.eye,m.camera.forward,10);
  int before=d.removed;
  fauna.alarm(p.center);d.fire(hit,radius,stomp);
- if(d.removed!=before){
-  for(int i=7;i>0;--i)r.breaches[i]=r.breaches[i-1];
-  r.breaches[0]={hit.point,radius*1.27f};
- }
+ if(d.removed!=before)breach(hit.point,radius);
  r.impact={hit.point,stomp?.85f:1.4f};
  audio.event(stomp?Audio::Stomp:Audio::Blast);
  charging=false;p.charge=0;p.attack=1;
 }
-void Game::impacts(int count,int serial){
- if(d.impactCount==count)return;
- r.impact={d.impactPoint,1.12f};
- if(d.serial!=serial){
-  audio.event(Audio::Break);
-  for(int i=7;i>0;--i)r.breaches[i]=r.breaches[i-1];
-  r.breaches[0]={d.impactPoint,d.impactRadius*1.27f};
- }
-}
-void Game::qualify(){
- if(rate!=1||!standardBody())run.ranked=false;
-}
-void Game::checkReach(){
- if(!run.ranked||m.pose.center.z<=Navigation::roofline){run.stranded=false;return;}
- if(run.ticks%(tickRate/2)==0){
-  const bool before=run.stranded;
-  run.stranded=!fauna.follows(m.pose.center);
-  if(run.stranded&&!before){
-   popup("Time out of the hunters' reach adds up across the run.");
-   noticeTime=4;
-  }
- }
- if(run.stranded&&++run.outside>=outsideTicks){
-  run.ranked=false;popup("Out of reach for too long. This run is unranked.");noticeTime=4;
- }
-}
-void Game::attack(bool secondary){
- // Input events act between steps, so a hit must settle its own eligibility.
- qualify();
- if(secondary)secondaryQueued=false;
- if(activeTrait(AlienClass))endTrait();
- int count=d.impactCount,serial=d.serial;
- auto& p=m.pose;int id=prefs.model;int kills=fauna.kills;
- fauna.alarm(p.center);d.attack(id,secondary,m.camera,p,m.size,m.radius);
- impacts(count,serial);
- audio.attack(id,secondary,p.charge);
- beast.secondary=secondary;
- if(run.survival){
-  if(secondary)run.skills.secondary=secondaryTicks;else run.skills.primary=primaryTicks;
- }
- refreshOnKill(kills);
- p.attack=1;p.charge=0;charging=false;
-}
-void Game::queuedAttacks(){
- // Runs ahead of the step, where an exactly timed press would take effect.
- if(secondaryQueued&&!run.skills.secondary)attack(true);
- if(primaryQueued&&!run.skills.primary){primaryQueued=false;charging=true;windTicks=0;}
-}
 void Game::tick(float dt,float walk,float strafe,bool sprint){
- auto& p=m.pose;
  if(page!=Play)return;
- queuedAttacks();
- // A single simulated step, attack or trait at another speed or body size
- // disqualifies the run. Settings changed and restored while paused do not.
- qualify();
- if(ultimatePose>0)--ultimatePose;
- age+=dt;noticeTime-=dt;++run.ticks;run.skills.tick();
- if(run.scares.tick())audio.scare(run.scares.id);
- if(run.survival){
-  if(run.cycle()==0){
-   fauna.day=run.days()+1;fauna.morning(run.clock.seconds[0]);fauna.dawn();
-   popup("Day "+std::to_string(fauna.day)+"    /    Dawn recovery");
-  }
-  survivalLight();
- }
- p.attack=std::max(0.f,p.attack-dt/(beast.secondary?.48f:.36f));
- if(charging){
-  const int full=int(std::ceil(roster[prefs.model].wind*tickRate));
-  windTicks=std::min(full,windTicks+(activeTrait(RobotClass)?2:1));p.charge=float(windTicks)/full;
- }
-
- if(allowThrust&&jumpDown)pressedFor+=dt/rate;
- const bool request=jumpDown&&allowThrust&&pressedFor>=.14f;
- const bool recharging=run.skills.depleted;
- const bool thrust=run.survival&&!activeTrait(FantasyClass)?run.skills.power(request,sprint,hoverDown):request;
- if(recharging&&!run.skills.depleted)audio.event(Audio::Recharge);
- if(jump&&!thrust&&m.canJump())audio.jump(prefs.model,!p.grounded);
- if(run.skills.depleted)allowThrust=false;
- float z=p.center.z;
- float factor=fauna.enabled&&fauna.stun>0&&!m.zoomies?.42f:1.f;
- m.step(dt,walk*factor,strafe*factor,sprint,jump,thrust,hoverDown);
- jump=queuedJump;queuedJump=false;
- flightBlend=clamp(flightBlend+dt*(m.flying?7.5f:-10.f),0.f,1.f);
- if(p.grounded)flightBlend=0;
- vertical=(p.center.z-z)/dt;
- int count=d.impactCount,serial=d.serial;
- int kills=fauna.kills;d.step(dt);impacts(count,serial);refreshOnKill(kills);
- const int priorHealth=fauna.health;
- fauna.step(dt,mode);
- tickTrait();
- checkReach();
- if(fauna.health>0){
-  if(priorHealth>30&&fauna.health<=30)audio.event(Audio::Critical);
-  updateDanger();
- }
- if(fauna.health<=0&&run.survival){
-  int& best=prefs.records[run.difficulty];
-  newRecord=run.ranked&&run.ticks/tickRate>best;
-  if(newRecord){best=int(run.ticks/tickRate);flushSettings();}
-  audio.scare(-1);change(GameOver);
- }else if(fauna.health<=0){
-  const string threat=fauna.slayer>=0?wildlife[fauna.slayer].name:"Wildlife";
-  travel(m.location);popup(threat+" defeated you. Back at "+places[m.location]);
- }
+ if(step(dt,walk,strafe,sprint))updateDanger();
  r.impact.w=std::max(0.f,r.impact.w-6*dt);
 }
 void Game::animate(float dt){
@@ -200,6 +72,17 @@ void Game::animate(float dt){
  beast.update(p,dt,clear,vertical/m.size);
  applyTraitArt();
  r.flare={p.center+(p.up+p.facing)*(.0045f*m.size),.37f*p.charge+.14f*p.attack};
+}
+void Game::applyTraitArt(){
+ float elapsed=traitLeft?heroClasses[roster[prefs.model].classId].duration-float(traitLeft)/tickRate:-1.f;
+ if(traitLeft&&(activeTrait(GhostClass)||activeTrait(AlienClass))){
+  const V tint=activeTrait(GhostClass)?V{.30f,.90f,1.f}:V{.6f,.98f,.47f};
+  for(auto& part:beast.parts){
+   float f=.30f+.21f*std::sin(elapsed*8+dot(part.center-beast.root,beast.up)*1280);
+   part.color=mix(part.color,tint,f);
+  }
+ }
+ Insignia::apply(beast,elapsed,ultimatePose>0?1.f-float(ultimatePose)/tickRate:-1.f);
 }
 void Game::settleSettings(float dt){
  if(!unsaved||page==Play)return;
@@ -221,19 +104,10 @@ bool Game::flushSettings(bool quiet){
  return false;
 }
 bool Game::equip(int who,int scale,int box,bool start){
- if(who<0||who>=heroCount||scale<50||scale>200||box<75||box>125)return false;
- const float body=scale*.01f,reach=.00345f*scale*.01f*box*.01f;
- const bool leave=m.phasing&&(!start||who!=prefs.model);
- // Test the spot Phase walk would return to before giving up the trait.
- if(!m.fits(body,reach,leave?m.phaseReturn():m.pose.center)){
-  popup("Too little clearance. Move into open space to grow.");return false;
- }
- if(leave)endTrait();
- if(!m.resize(body,reach))return false;
- if(who!=prefs.model){endTrait();calmTime=0;}
+ if(!World::equip(who,scale,box,start))return false;
+ if(who!=prefs.model)calmTime=0;
  prefs.model=who;prefs.size=scale;prefs.hitbox=box;
- beast.size=m.size;beast.radius=m.radius;beast.model=who;
- ultimatePose=0;m.pose.attack=m.pose.charge=vertical=0;beast.secondary=charging=primaryQueued=secondaryQueued=false;r.seq=0;
+ beast.size=m.size;beast.radius=m.radius;beast.model=who;beast.secondary=heavy;r.seq=0;
  if(!start){
   change(front?Title:Play);popup(roster[who].name);saveSettings();
  }
@@ -270,65 +144,42 @@ void Game::posePreview(float dt){
  Insignia::apply(preview,previewTrait>0?2.f-previewTrait:-1.f,
                  soundChoice==2&&previewAttack>0?1.f-previewAttack:-1.f);
 }
+void Game::apartment(float dt,int width,int height){
+ animate(dt);
+ r.fauna.clear();r.strikes.clear();r.webs.clear();
+ if(fauna.enabled)for(int i=0;i<speciesCount;i++){
+  const auto& a=fauna.actors[i];
+  if(!a.hp&&a.age>=a.delay)continue;
+  if((i==9||i==10||i==27)&&a.drop<=0)
+   r.webs.push_back({i,0,0,wildlife[i].length,0,a.home});
+  // The silk line and tongue extend toward the point acquired at windup.
+  // Use that same point on a miss, so a successful dodge stays legible.
+  if((i==9||i==18)&&a.state==Critter::Attack&&a.phase>.31f&&a.phase<.86f){
+   float t=clamp(std::min((a.phase-.31f)/.25f,(.86f-a.phase)/.3f),0,1);
+   V mouth=fauna.center(i)+a.forward*(.41f*wildlife[i].length);
+   V delta=a.aim-mouth;
+   V rod=unit(delta)*(.5f*m.ray(mouth,delta,len(delta)*t).distance);
+   V side=unit(cross(rod,V{0,0,1})),normal=unit(cross(rod,side));
+   float width=i==9?.000135f:.00074f;
+   if(len(rod)>.00001f)r.strikes.push_back({mouth+rod,rod,side*width,normal*width,
+       i==9?V{.72f,.91f,1.f}:V{1,.31f,.42f},.41f});
+  }
+  r.fauna.push_back({i,a.clip,a.phase,wildlife[i].length,a.yaw,a.feet+V{0,0,a.hop},a.climb.tilt});
+ }
+ r.render(m.camera,beast,d,m.pose.grounded,mode,age,width,height);
+}
+void Screen::scene(Game& g,float,int width,int height){g.apartment(0,width,height);}
 void Game::paint(UI& ui,float dt,int width,int height){
  r.greenNVG=prefs.greenNVG;
- if(page==Title||page==SurvivalSetup)titleScene(dt,width,height);
- else if(page==ScareGuide){
-  glClearColor(.016f,.027f,.036f,1);glClear(0x4000);
-  if(auditionAge>=0){
-   auditionAge+=dt;
-   if(auditionAge>=1.45f)previewScare(-1);
-   else horror.draw(scareEntry,auditionAge/1.45f,width,height);
-  }
- }
- else if(page==Guide){
-  previewAge+=dt;
-  constexpr float periods[]={2.1f,1.09f,1.22f,.70f,1.10f,1.05f};
-  float phase=std::fmod(previewAge/periods[clip],1.f);
-  r.specimen(specimenId,clip,phase,yaw,width,height);
- }
- else if(page==Cast){
-  posePreview(dt);r.boxRadius=showBox?3.45f*.01f*boxChoice:0;
-  r.portrait(preview,candidate,yaw+.073f*sinf(previewAge*.84f),width,height);
-  glClearColor(.016f,.027f,.036f,1);glClear(0x4000);
- }else{
-  animate(page==Play?dt*rate:0);
-  r.fauna.clear();r.strikes.clear();r.webs.clear();
-  if(fauna.enabled)for(int i=0;i<speciesCount;i++){
-   const auto& a=fauna.actors[i];
-   if(!a.hp&&a.age>=a.delay)continue;
-   if((i==9||i==10||i==27)&&a.drop<=0)
-    r.webs.push_back({i,0,0,wildlife[i].length,0,a.home});
-   // The silk line and tongue extend toward the point acquired at windup.
-   // Use that same point on a miss, so a successful dodge stays legible.
-   if((i==9||i==18)&&a.state==Critter::Attack&&a.phase>.31f&&a.phase<.86f){
-    float t=clamp(std::min((a.phase-.31f)/.25f,(.86f-a.phase)/.3f),0,1);
-    V mouth=fauna.center(i)+a.forward*(.41f*wildlife[i].length);
-    V delta=a.aim-mouth;
-    V rod=unit(delta)*(.5f*m.ray(mouth,delta,len(delta)*t).distance);
-    V side=unit(cross(rod,V{0,0,1})),normal=unit(cross(rod,side));
-    float width=i==9?.000135f:.00074f;
-    if(len(rod)>.00001f)r.strikes.push_back({mouth+rod,rod,side*width,normal*width,
-        i==9?V{.72f,.91f,1.f}:V{1,.31f,.42f},.41f});
-   }
-   r.fauna.push_back({i,a.clip,a.phase,wildlife[i].length,a.yaw,a.feet+V{0,0,a.hop},a.climb.tilt});
-  }
-  r.render(m.camera,beast,d,m.pose.grounded,mode,age,width,height);
-  if(page==GameOver&&fauna.slayer>=0&&!resultPortrait){
-   // A single strike portrait. Reuse the guide's shadowed studio pass
-   // without changing the player's species, animation or sound selection.
-   r.specimen(fauna.slayer,4,.45f,.83f,width,height);
-   resultPortrait=true;
-  }
-  if(page==Play&&run.scares.id>=0)horror.draw(run.scares.id,run.scares.phase(),width,height);
- }
+ screen().scene(*this,dt,width,height);
  if(page!=Play)noticeTime-=dt;
  ui.draw(*this,width,height);
 }
 void Game::command(string s){
  for(char& c:s)c=std::tolower((unsigned char)c);
  std::istringstream in(s);string cmd,arg;in>>cmd;
- if(cmd.rfind("hr",0)==0)cmd.erase(0,2);
+ const bool prefixed=cmd.rfind("hr",0)==0; // HRBlast takes millimetres
+ if(prefixed)cmd.erase(0,2);
  auto number=[&](float& x){return bool(in>>x)&&std::isfinite(x);};
  float f=0;
  if(cmd=="help"){
@@ -340,7 +191,7 @@ void Game::command(string s){
   return;
  }
  if(cmd=="quit"){playing=false;return;}
- if(cmd=="clear"){log.clear();return;}
+ if(cmd=="clear"){console.log.clear();return;}
  if(cmd=="resume"){change(Play);return;}
  if(cmd=="locations"){
   output("1 Living room    2 Coffee table    3 Sofa passage    4 Plant cart    5 Work desk");
@@ -393,7 +244,7 @@ void Game::command(string s){
  }
  if(cmd=="guide"){
   int id=0;if(!(in>>id)||id<1||id>speciesCount){output("Use guide 1..40.");return;}
-  specimenId=id-1;change(Guide);return;
+  guide.specimen=id-1;change(Guide);return;
  }
  if(cmd=="repair")repair();
  else if(cmd=="respawn")travel(m.location);
@@ -422,7 +273,7 @@ void Game::command(string s){
   prefs.slider(cmd=="music"?1:cmd=="sfx"?2:3)=int(std::lround(clamp(f,0,100)));
   saveSettings();
  }
- else if(cmd=="blast"&&number(f))fire(clamp(f*(s.rfind("hr",0)==0?.001f:1.f),.005f,1.6f),false);
+ else if(cmd=="blast"&&number(f))fire(clamp(f*(prefixed?.001f:1.f),.005f,1.6f),false);
  else{output("Unknown command or invalid arguments. Type help.");return;}
  output("OK");
 }

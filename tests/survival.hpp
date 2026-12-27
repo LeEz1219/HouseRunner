@@ -6,6 +6,13 @@ static void exerciseSurvival(Game& g,Key key,Draw draw){
  auto button=[&](int id,bool down){
   Event e{};e.type=down?0x401:0x402;e.button.id=id;g.input(nullptr,e);
  };
+ // A confirm in the first moments belongs to the fight, not the results card.
+ auto retry=[&](){
+  press(44);press(40);g.click(nullptr,-140,130);
+  require(g.page==GameOver,"Results card took a stray confirm");
+  for(int i=0;i<40;++i)draw();
+  press(40);
+ };
  g.returnToTitle();press(81);press(40);
  require(g.page==SurvivalSetup&&g.row==1,"Default Medium");
  // Use the controls players see, including the shared release path for drags.
@@ -38,8 +45,8 @@ static void exerciseSurvival(Game& g,Key key,Draw draw){
  require(g.mode==0&&g.run.days()==1&&g.r.daylightBlend==0,"Custom dawn");
  g.fauna.health=0;g.fauna.slayer=0;ticks(1);
  require(g.page==GameOver&&!g.newRecord&&g.prefs.records[1]==best,"Custom run changed standard record");
- press(40);require(g.page==Play&&g.run.clock.seconds==custom&&g.run.ticks==0,"Custom retry");
- press(41);press(42);g.selectMain(4);press(63);
+ retry();require(g.page==Play&&g.run.clock.seconds==custom&&g.run.ticks==0,"Custom retry");
+ press(41);press(42);g.title.select(g,4);press(63);
  require(g.page==SurvivalSetup&&g.row==cycleUI::firstRow&&g.prefs.cycle.seconds==custom,"Controls shortcut");
  press(58);press(43);require(g.row==1&&g.prefs.cycle.standard(),"Restore standard schedule");
  puts("PASS: duration sliders, steppers, wheel, keyboard, reset, custom phase changes, NVG, retry and records");
@@ -64,14 +71,16 @@ static void exerciseSurvival(Game& g,Key key,Draw draw){
  ticks(1);require(g.mode==1&&g.r.daylightBlend==1,"Theater");
  s.ticks=s.nightAt()-1;ticks(1);require(g.mode==2,"Night");
  auto night=draw();press(32);require(draw()!=night&&g.mode==2,"Phosphor toggle");
- int index=0;while(!g.fauna.actors[index].spawned)index++;
- auto& a=g.fauna.actors[index];a.hp=0;g.fauna.enter(index,Critter::Down);
+ int index=0;while(!g.fauna.actors[index].spawned||len(wildlife[index].home-g.m.pose.center)<.6f)index++;
+ auto& a=g.fauna.actors[index];a.hp=0;g.fauna.enter(index,Critter::Down);a.age=a.delay;
  g.fauna.health=75;g.fauna.lastHit=4;
  s.ticks=s.dayTicks()-1;ticks(1);
+ // Look around until the nest is out of view.
+ for(int turn=0;turn<8&&!a.hp;++turn){g.m.look(.7854f,0);ticks(13);}
  require(g.mode==0&&s.days()==1&&a.hp==160&&g.fauna.health==90&&g.fauna.day==2,"Dawn state");
  g.fauna.health=0;g.fauna.slayer=index;ticks(1);draw();
  require(g.page==GameOver&&g.prefs.records[1]>=s.clock.total(),"Death or high score");
- press(40);require(g.page==Play&&s.ticks==0&&g.fauna.health==100&&g.fauna.kills==0&&!g.traitLeft&&!g.traitCooldown,"Retry");
+ retry();require(g.page==Play&&s.ticks==0&&g.fauna.health==100&&g.fauna.kills==0&&!g.traitLeft&&!g.traitCooldown,"Retry");
  press(41);press(42);
  require(g.page==Title&&!g.run.survival,"Leave run");
  // A record needs real-time speed and the default body and hitbox on every

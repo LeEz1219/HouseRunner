@@ -1,29 +1,7 @@
 #pragma once
-// 64-bit SDL2 and desktop OpenGL ABI subset for Linux, Win64 and macOS.
+// 64-bit SDL2 and desktop OpenGL functions for Linux, Win64 and macOS.
 // Windows resolves GL symbols through the driver after creating the context.
-#include <cstdint>
-#include <cstddef>
-using U=unsigned;
-using B=unsigned char;
-struct Window;
-struct alignas(8) Event {
- U type,time,window;
- union {
-  struct { B id,pad[3]; int a,b; } win;
-  struct { B state,repeat,pad[2]; int scan,key; unsigned short mod; } key;
-  struct { U which,buttons; int x,y,dx,dy; } motion;
-  struct { U which; B id,state,clicks,pad; int x,y; } button;
-  struct { U which; int x,y; U flipped; } wheel;
-  char text[32];
-  char storage[44];
- };
-};
-static_assert(sizeof(Event)==56);
-struct SoundSpec {
- int hz; unsigned short fmt; B channels,silence; unsigned short samples,pad;
- U size; void (*callback)(void*,B*,int); void* user;
-};
-static_assert(sizeof(void*)==8 && sizeof(SoundSpec)==32);
+#include "sdl.hpp"
 extern "C" {
 void SDL_SetMainReady();
 int SDL_ShowSimpleMessageBox(U,const char*,const char*,Window*);

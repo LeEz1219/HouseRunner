@@ -113,9 +113,9 @@ Those hit counts assume a fresh, unboosted fight, full damage and no enemy heali
 
 **Between dawns.** Resting alone restores no health. Kill healing, two healing traits and dawn are your recovery tools. Every kill, even on Hard, refreshes the three attacks, class trait and jet. A distant defeated creature can return to its nest during a scheduled search when its home is outside your view or behind cover. Your kill count can exceed the initial population.
 
-**At dawn.** Pursuit breaks off, the health reward applies and the shared healing allowance resets. Fallen members reappear. Wounded survivors keep their current HP. Damage to the apartment, your kill count and normal ability timers carry over. Enemy attacks grow stronger and searches tighten over successive dawns. Every third completed day raises the enemy HP ceiling by about 5% until the cap. Check the live HP bar before repeating yesterday's combo.
+**At dawn.** Pursuit breaks off, the health reward applies and the shared healing allowance resets. Fallen members reappear at nests you cannot see. The rest wait until you look away or move off. Wounded survivors keep their current HP. Damage to the apartment, your kill count and normal ability timers carry over. Enemy attacks grow stronger and searches tighten over successive dawns. Every third completed day raises the enemy HP ceiling by about 5% until the cap. Check the live HP bar before repeating yesterday's combo.
 
-**Defeat.** Read the killer, last attack, completed days, time in the final day and kills. Two days plus 01:30 on the standard clock is 21 minutes 30 seconds. **Try again** keeps the difficulty and schedule with a fresh encounter. Esc returns to the title.
+**Defeat.** Read the killer, last attack, completed days, time in the final day and kills. Two days plus 01:30 on the standard clock is 21 minutes 30 seconds. **Try again** keeps the difficulty and schedule with a fresh encounter. Esc returns to the title. The card ignores Enter, Space and clicks for its first 0.6 seconds, so a last jump or shot cannot skip it.
 
 ## Combat
 

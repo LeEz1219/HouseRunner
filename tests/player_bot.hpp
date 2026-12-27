@@ -1,10 +1,12 @@
 #pragma once
-#include "../src/game.hpp"
+#include "../src/world.hpp"
+#include <algorithm>
 #include <array>
+#include <cmath>
 #include <cstdint>
 
 // The test harness owns one policy per run. All changes to the playable world
-// go through the same input handlers, camera and simulation step as the game.
+// go through the same controls, camera and simulation step as the game.
 // No randomized input draws from the room, creature or scare streams.
 struct PlayerBot {
     int taps=0,charged=0,secondaries=0,ultimates=0,traits=0,flights=0;
@@ -14,7 +16,7 @@ struct PlayerBot {
         :level(std::clamp(profile,0,4)),useClass(useTraits),
          state((seed^0x93ed17a1u)|1u){}
 
-    void step(Game& g){
+    void step(World& g){
         const auto& p=levels[level];
         const bool blind=g.run.scares.id>=0;
         const V pos=g.m.pose.center;
@@ -28,7 +30,7 @@ struct PlayerBot {
         if(!blind){
             if(ready){
                 if(useClass&&!g.traitCooldown&&!g.traitLeft&&wantTrait(g,distance)){
-                    press(g,ClassTrait);
+                    g.useTrait();
                     if(g.traitLeft>0)++traits;
                 }
                 track(g,p);
@@ -59,11 +61,11 @@ struct PlayerBot {
         }
         if(lift>=0){
             // Two Space presses 150 ms apart, followed by sustained thrust.
-            if(t==lift||t==lift+18)input(g,Jump,true);
-            if(t==lift+8)input(g,Jump,false);
-            if(t==hoverAt)input(g,Hover,true);
+            if(t==lift||t==lift+18)jump(g,true);
+            if(t==lift+8)jump(g,false);
+            if(t==hoverAt)g.hoverDown=true;
             if(t>=landAt||g.run.skills.depleted){
-                input(g,Hover,false);input(g,Jump,false);lift=-1;
+                g.hoverDown=false;jump(g,false);lift=-1;
             }
         }
         if(t>=strideAt){
@@ -82,7 +84,7 @@ struct PlayerBot {
         }
         if(stuck&&!ready)side=strafe;
         bool airborneBefore=g.m.flying;
-        g.tick(1.f/tickRate,forward,side,fast);
+        g.step(1.f/tickRate,forward,side,fast);
         if(!airborneBefore&&g.m.flying)++flights;
         ++t;
     }
@@ -118,20 +120,13 @@ private:
         return float(state>>8)*(1.f/16777216.f);
     }
     float sign(){return random()<.5f?-1.f:1.f;}
-    void input(Game& g,int action,bool down)const{
-        Event e{};
-        e.time=U(std::int64_t(t)*1000/tickRate);
-        int key=g.prefs.keys[action];
-        if(key>=512){e.type=down?0x401:0x402;e.button.id=B(key-512);}
-        else{e.type=down?0x300:0x301;e.key.scan=key;}
-        g.input(nullptr,e);
+    void jump(World& g,bool down)const{
+        g.jumpKey(down,unsigned(std::int64_t(t)*1000/tickRate));
     }
-    void press(Game& g,int action)const{
-        input(g,action,true);input(g,action,false);
-    }
-    void observe(Game& g,const Ability& p){
+    static void trigger(World& g,bool down){g.primary(1,down);}
+    void observe(World& g,const Ability& p){
         auto& f=g.fauna;auto& c=g.m.camera;
-        const float aspect=float(g.prefs.width)/g.prefs.height;
+        const float aspect=16.f/9;
         const float fy=(g.mode==2?1.353f:1.73205f)*std::min(1.f,aspect/1.24f);
         const float fx=fy/aspect;
         int winner=-1;float best=1e5f;
@@ -173,7 +168,7 @@ private:
             yError=(2*random()-1)*error;
         }
     }
-    void track(Game& g,const Ability& p){
+    void track(World& g,const Ability& p){
         auto& m=g.m;
         const auto& c=m.camera;
         V aim=unit(mark-c.eye);
@@ -182,7 +177,7 @@ private:
         const float limit=p.turnRate/tickRate;
         m.look(clamp(yaw+xError,-limit,limit),clamp(pitch+yError,-limit,limit));
     }
-    void roam(Game& g){
+    void roam(World& g){
         if(t>=nextTurn){
             turn=sign()*(.32f+random()*1.9f);
             nextTurn=t+104+int(random()*278);
@@ -192,9 +187,9 @@ private:
         float pitch=-.105f-std::asin(clamp(g.m.camera.forward.z,-1,1));
         g.m.look(yaw,clamp(pitch,-.02f,.02f));
     }
-    bool wantTrait(Game& g,float dist){
+    bool wantTrait(World& g,float dist){
         if(level==0&&random()>.012f)return false;
-        switch(roster[g.prefs.model].classId){
+        switch(roster[g.hero].classId){
             case FantasyClass:return g.fauna.health<=(level>1?65:55);
             case CthulhuClass:return dist<.26f&&(g.fauna.health<=90||close>1||dist<.115f);
             case MarineClass:return dist<.11f||close>1;
@@ -204,29 +199,29 @@ private:
             default:return dist<.31f||wary;
         }
     }
-    void release(Game& g){
+    void release(World& g){
         if(g.m.pose.charge>=1)++charged;else ++taps;
-        input(g,Primary,false);
+        trigger(g,false);
     }
-    void attack(Game& g,const Ability& p,float dist){
+    void attack(World& g,const Ability& p,float dist){
         auto& s=g.run.skills;
         const bool aligned=dot(g.m.camera.forward,unit(mark-g.m.camera.eye))>.983f;
         if(!s.ultimate&&dist<.19f&&(close>=2||dist<.09f||level>=2)){
             int before=g.fauna.kills;
-            press(g,Ultimate);++ultimates;
+            g.ultimate();++ultimates;
             int n=g.fauna.kills-before;ultKills+=n;
             if(t-prevX>=ultimateTicks)chain=0;
             if(n>0)maxChain=std::max(maxChain,++chain);
             else chain=0;
             prevX=t;
         }else if(!s.secondary&&dist<.115f){
-            press(g,Secondary);++secondaries;
+            g.secondary();++secondaries;
         }else if(g.charging){
             if(g.m.pose.charge<1.f&&dist>.14f)return;
             release(g);
         }else if(!s.primary&&aligned){
-            if(dist>.32f){input(g,Primary,true);return;}
-            press(g,Primary);++taps;
+            if(dist>.32f){trigger(g,true);return;}
+            trigger(g,true);trigger(g,false);++taps;
         }else return;
         nextCast=t+p.interval;
     }

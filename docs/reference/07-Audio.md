@@ -2,17 +2,17 @@
 
 [Source guide](../../01-Source-Code-Deep-Dive.md) · [All systems](README.md)
 
-[audio.hpp](#audiohpp) · [audio.cpp](#audiocpp) · [FaunaAudio.hpp](#faunaaudiohpp) · [event_audio.hpp](#event_audiohpp) · [hero_audio.hpp](#hero_audiohpp) · [score.hpp](#scorehpp) · [soundtrack.cpp](#soundtrackcpp)
+[audio.hpp](#audiohpp) · [audio.cpp](#audiocpp) · [creature_sounds.hpp](#creature_soundshpp) · [FaunaAudio.hpp](#faunaaudiohpp) · [event_audio.hpp](#event_audiohpp) · [hero_audio.hpp](#hero_audiohpp) · [score.hpp](#scorehpp) · [soundtrack.cpp](#soundtrackcpp)
 
 ## audio.hpp
 
 [Read the file](../../src/audio.hpp)
 
-**[`struct Audio`](../../src/audio.hpp#L14)**
+**[`struct Audio`](../../src/audio.hpp#L17)**
 
 Game-to-SDL bridge combining atomic controls with callback-owned mixing and synthesis.
 
-**[`enum Audio::Cue`](../../src/audio.hpp#L18)**
+**[`enum Audio::Cue`](../../src/audio.hpp#L21)**
 
 Bit positions for discrete actions, menu feedback, transitions and encounter events.
 
@@ -50,38 +50,46 @@ Per-cue routing and retrigger policy used by the event rack.
 | [`void Audio::audition(int id) noexcept`](../../src/audio.cpp#L324) | Publish a separate gallery playback command. |
 | [`void Audio::render(float* stereo, int frames)`](../../src/audio.cpp#L328) | Consume snapshots, mix positional and synthesized voices, apply gain ramps and output interleaved stereo. |
 
+## creature_sounds.hpp
+
+[Read the file](../../src/creature_sounds.hpp)
+
+**[`struct CreatureSounds`](../../src/creature_sounds.hpp#L4)**
+
+What the simulation needs from a wildlife mixer. It runs the same with none attached.
+
 ## FaunaAudio.hpp
 
 [Read the file](../../src/FaunaAudio.hpp)
 
-**[`class FaunaAudio`](../../src/FaunaAudio.hpp#L15)**
+**[`class FaunaAudio`](../../src/FaunaAudio.hpp#L19)**
 
 Single-producer, single-consumer positional mixer with a 128-entry ring and 32 playback voices.
 
-**[`enum FaunaAudio::Event`](../../src/FaunaAudio.hpp#L17)**
+**[`enum FaunaAudio::Event`](../../src/FaunaAudio.hpp#L21)**
 
 Species clip slots for motion, alert, attack and hurt.
 
 | Definition | Role |
 |---|---|
-| [`bool FaunaAudio::open(const std::string& directory)`](../../src/FaunaAudio.hpp#L23) | Load all four mono cues per species, preserving silence for missing clips. |
-| [`void FaunaAudio::track(int species,float metres,float pan) noexcept`](../../src/FaunaAudio.hpp#L42) | Quantize distance and lateral projection to two 16-bit fields. |
-| [`void FaunaAudio::play(int species,int event,float metres,float pan,float gain=1.f) noexcept`](../../src/FaunaAudio.hpp#L50) | Reject inaudible triggers and enqueue accepted ones when capacity permits. |
-| [`void FaunaAudio::render(float* stereo,int frames,bool paused) noexcept`](../../src/FaunaAudio.hpp#L64) | Consume triggers and mix interpolated samples with distance filtering and smooth stereo gains. |
+| [`bool FaunaAudio::open(const std::string& directory)`](../../src/FaunaAudio.hpp#L27) | Load all four mono cues per species, preserving silence for missing clips. |
+| [`void FaunaAudio::track(int species,float metres,float pan) noexcept override`](../../src/FaunaAudio.hpp#L46) | Quantize distance and lateral projection to two 16-bit fields. |
+| [`void FaunaAudio::play(int species,int event,float metres,float pan,float gain=1.f) noexcept override`](../../src/FaunaAudio.hpp#L54) | Reject inaudible triggers and enqueue accepted ones when capacity permits. |
+| [`void FaunaAudio::render(float* stereo,int frames,bool paused) noexcept`](../../src/FaunaAudio.hpp#L68) | Consume triggers and mix interpolated samples with distance filtering and smooth stereo gains. |
 
-**[`struct FaunaAudio::Trigger`](../../src/FaunaAudio.hpp#L108)**
+**[`struct FaunaAudio::Trigger`](../../src/FaunaAudio.hpp#L112)**
 
 One queued species, event and gain request.
 
-**[`struct FaunaAudio::Voice`](../../src/FaunaAudio.hpp#L109)**
+**[`struct FaunaAudio::Voice`](../../src/FaunaAudio.hpp#L113)**
 
 One active sample cursor, rate, filter and panning state.
 
 | Definition | Role |
 |---|---|
-| [`static float FaunaAudio::attenuation(float d) noexcept`](../../src/FaunaAudio.hpp#L122) | Apply full gain through 55 mm and taper to silence at 1.5 m. |
-| [`void FaunaAudio::start(const Trigger& tr) noexcept`](../../src/FaunaAudio.hpp#L131) | Choose a playback slot and initialize a varied playback rate. |
-| [`static bool FaunaAudio::readWav(const std::string& path,std::vector<float>& out,unsigned channels=1)`](../../src/FaunaAudio.hpp#L153) | Validate and decode the bank’s PCM wave representation. |
+| [`static float FaunaAudio::attenuation(float d) noexcept`](../../src/FaunaAudio.hpp#L126) | Apply full gain through 55 mm and taper to silence at 1.5 m. |
+| [`void FaunaAudio::start(const Trigger& tr) noexcept`](../../src/FaunaAudio.hpp#L135) | Choose a playback slot and initialize a varied playback rate. |
+| [`static bool FaunaAudio::readWav(const std::string& path,std::vector<float>& out,unsigned channels=1)`](../../src/FaunaAudio.hpp#L157) | Validate and decode the bank’s PCM wave representation. |
 
 ## event_audio.hpp
 

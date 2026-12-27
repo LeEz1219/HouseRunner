@@ -238,7 +238,12 @@ void tierChecks(){
                 f.blast(f.center(i),.035f,i,damage,n);
                 check(f.kills==(n==expected),"Wrong number of casts to kill");
             }
+            // Dawn waits for the death clip and for the nest to be out of view.
+            f.actors[i].age=f.actors[i].delay;
+            const auto pose=f.m.pose;const auto camera=f.m.camera;
+            f.m.pose.center=f.m.camera.eye=wildlife[i].home+X;f.m.camera.forward=X;
             f.health=54;f.day=3;f.dawn();
+            f.m.pose=pose;f.m.camera=camera;
             check(f.health==54&&f.day==3&&f.kills==1&&f.actors[i].hp==f.maxHP,
                   "Dawn incorrectly reset player health or failed to replenish fallen enemies");
         }

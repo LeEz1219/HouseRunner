@@ -1,5 +1,4 @@
 #include "fauna.hpp"
-#include "FaunaAudio.hpp"
 
 //        Healing   Bite   Senses  Speed   Join   Quiet  Day Night Group
 //       kill dawn                                  (seconds)
@@ -84,9 +83,13 @@ V Fauna::nest(int i){
     return at;
 }
 bool Fauna::secluded(int i,V at){
+    // The widest view on offer is 3440 x 1440 at night, 62.4 degrees from the
+    // centre to a corner. Use that cone for every window, so the same seed and
+    // inputs replay alike whatever the display shape.
+    constexpr float viewCone=.46f;
     if(len(at-m.pose.center)<.48f)return false;
     for(V p:{at,at+up*height(i)})
-        if(dot(unit(p-m.camera.eye),m.camera.forward)>.57f&&!blocked(m.camera.eye,p))return false;
+        if(dot(unit(p-m.camera.eye),m.camera.forward)>viewCone&&!blocked(m.camera.eye,p))return false;
     return true;
 }
 void Fauna::spawn(int i,V at){
@@ -102,8 +105,22 @@ void Fauna::spawn(int i,V at){
     a.phase=random();
 }
 
+bool Fauna::refill(int i){
+    const auto& a=actors[i];
+    if(!a.spawned||a.hp>0||a.age<a.delay)return false;
+    const V at=nest(i);
+    if(!secluded(i,at))return false;
+    spawn(i,at);
+    return true;
+}
+void Fauna::returnFallen(){
+    // Ten checks a second are enough to notice that the player looked away.
+    nextReturn=time+.1f;
+    for(int i=0;i<speciesCount;++i)if(actors[i].returning)refill(i);
+}
+
 void Fauna::reset(){
-    pace={};rng=seed;time=0;kills=0;day=1;daylightBlend=-1;
+    pace={};rng=seed;time=nextReturn=0;kills=0;day=1;daylightBlend=-1;
     population=tierCount(difficulty);
     maxHP=tierHP(difficulty);
     // Shuffle without replacement. Allocate one per travel region first,
@@ -180,8 +197,8 @@ void Fauna::dawn(){
             if(a.state!=C::Rest&&a.state!=C::Patrol)enter(i,C::Return);
         }
     }
-    for(int i=0;i<speciesCount;i++)
-        if(actors[i].spawned&&actors[i].hp<=0)spawn(i);
+    for(auto& a:actors)if(a.spawned&&a.hp<=0)a.returning=true;
+    returnFallen();
 }
 void Fauna::onTravel(){
     health=100;slayer=hitId=focus=-1;previous=m.pose.center;
@@ -809,6 +826,7 @@ void Fauna::step(float dt,int light){
     velocity=mix(velocity,director.moving?movement/dt:V{},clamp(dt*19,0,1));
     previous=m.pose.center;
     if(!pace.live&&lastHit<=0&&health>0&&health<100){++health;lastHit=.12f;}
+    if(time>=nextReturn)returnFallen();
     director.navBudget=1;
     if(!cloaked)direct(dt);
     else if(pace.live){
