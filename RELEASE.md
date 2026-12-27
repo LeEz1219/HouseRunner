@@ -19,6 +19,7 @@ These are in the source on `main` and not in a numbered release yet.
 - **Dawn and reinforcements.** Fallen animals return only where you cannot see them. The check now covers the widest supported view.
 - **Launch options.** Options such as `--mute` or `--size` no longer end up in the saved profile.
 - **Captures and console.** A relative `--capture` path is written in the folder you launched from. `HRBlast` reads its radius in millimetres however it is capitalized.
+- **Same rounding on every compiler.** Clang no longer merges a multiplication and an addition into one rounding. A navigation grid rebuilt on a Mac now follows the same rules as the supplied one. Simulated results on Macs can shift slightly.
 - **Code structure.** Each page is its own object, each control is defined once, and the simulation is a separate library that runs without a renderer, sound or settings. These changes leave the gameplay alone. The [source guide](01-Source-Code-Deep-Dive.md#the-simulation-stands-alone) explains the layout.
 
 ## Verification

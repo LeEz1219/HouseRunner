@@ -5,7 +5,7 @@ The game ships with `assets/apartment.nav`. After [building the Ubuntu test suit
 To test a new grid without changing the shipped file, run these commands from the game directory.
 
 ```sh
-g++ -std=c++17 -O3 tools/navigation/bake.cpp -o /tmp/hr-bake
+g++ -std=c++17 -O3 -ffp-contract=off tools/navigation/bake.cpp -o /tmp/hr-bake
 /tmp/hr-bake /tmp/candidate.nav
 /tmp/hr-bake --check /tmp/candidate.nav
 ```
