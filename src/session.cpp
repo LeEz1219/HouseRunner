@@ -90,7 +90,7 @@ void Game::setupClick(float x,float y){
  else if(x>=-531&&x<=-380&&y>=206&&y<=253){change(Title);row=1;}
 }
 void Game::endClick(float x,float y){
- if(y<102||y>161)return;
+ if(!resultsReady()||y<102||y>161)return;
  if(x>=-280&&x<=-8)beginRun(true,run.difficulty);
  else if(x>=8&&x<=280)returnToTitle();
 }

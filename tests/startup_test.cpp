@@ -82,6 +82,7 @@ extern "C" int __wrap_SDL_PollEvent(Event* ev){
    verify(settings.load(),"GPU preference was lost at restart");
    verify(settings.sensitivity==63&&settings.music==25&&settings.sfx==75&&settings.scares==13,
           "Drag position or slider persistence incorrect");
+   verify(settings.width==1280&&settings.height==720&&settings.quality==1,"Launch options were saved to the profile");
    verify(settings.cycle.seconds==std::array<int,3>{270,540,210},"Survival slider drag or reload failed");
    verify(settings.action(24)==ClassTrait&&settings.action(514)==-1,"Class trait binding lost on restart");
    std::fprintf(stderr,"App restarted with GPU id %d model %d.\n",settings.gpu,settings.model);

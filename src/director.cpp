@@ -189,12 +189,7 @@ void Fauna::pressureWave(float dt,int engaged,bool contact){
         // Refill vacant slots only at authored nests out of view.
         int start=int(random()*speciesCount),returned=0;
         for(int j=0;j<speciesCount&&returned<2*n;++j){
-            int i=(start+j)%speciesCount;
-            const auto& a=actors[i];
-            if(!a.spawned||a.hp>0||a.age<a.delay)continue;
-            const V at=nest(i);
-            if(!secluded(i,at))continue;
-            spawn(i,at);++returned;
+            returned+=refill((start+j)%speciesCount);
         }
     }
     const V clue=d.hasSector?d.sector:quantize(d.anchor,difficulty);

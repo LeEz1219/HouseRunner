@@ -3,6 +3,7 @@
 #include <chrono>
 #include <cstdlib>
 #include <cstring>
+#include <filesystem>
 #include <memory>
 #include <cerrno>
 #ifdef _WIN32
@@ -16,7 +17,6 @@
 #include <unistd.h>
 #ifdef __APPLE__
 #include <mach-o/dyld.h>
-#include <filesystem>
 #endif
 #endif
 using std::string;
@@ -36,6 +36,7 @@ struct Options : Settings {
  int travel=2,mode=1,benchmark=0;
  bool directorHud=false,hud=true,test=false,hidden=false,showHitbox=false,prepass=false;
  string capture;
+ std::filesystem::path launchFolder; // where a relative --capture belongs
  bool explicitGpu=false,recovery=false,previewFlight=false;
  Page page=Title;
  void parse(int argc,char** argv){
@@ -328,7 +329,10 @@ static bool run(const Options& o,const GpuChoice& deviceChoice){
   suspended=false;
   g.paint(ui,dt,w,h);
   if(o.hidden||o.benchmark)checkGl("Frame");else reportGl("Frame");
-  if(!o.capture.empty()&&frame>=5){save(o.capture,w,h);break;}
+  if(!o.capture.empty()&&frame>=5){
+   if(!o.launchFolder.empty())std::filesystem::current_path(o.launchFolder);
+   save(o.capture,w,h);break;
+  }
   SDL_GL_SwapWindow(platform.win);
   if(o.benchmark&&frame>=8){
    if(frame==o.benchmark+7)glFinish();
@@ -440,11 +444,17 @@ static void useAssetDirectory(){
 int survivalLab(int argc,char** argv);
 int main(int argc,char** argv){
  try{
+  std::error_code unknown; // A deleted launch folder only matters to --capture.
+  const auto launchFolder=std::filesystem::current_path(unknown);
   useAssetDirectory();
   if(argc>1&&string(argv[1])=="--balance")return survivalLab(argc,argv);
   SDL_SetMainReady();
   Options options;options.parse(argc,argv);
-  if(!options.hidden&&!options.benchmark&&options.load())options.parse(argc,argv);
+  if(!options.hidden&&!options.benchmark){
+   if(options.load())options.parse(argc,argv);
+   options.sessionOnly();
+  }
+  options.launchFolder=launchFolder;
 #ifndef __linux__
   if(options.explicitGpu && (options.gpu==1||options.gpu==2))
    throw std::runtime_error("Use the operating system to select a GPU on this platform.");

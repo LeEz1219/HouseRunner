@@ -163,6 +163,9 @@ struct Game {
  // Survival presses made during recovery. Primary waits for as long as it is
  // held, secondary for the last secondaryBuffer ticks.
  bool primaryQueued=false,secondaryQueued=false;
+ // Bit 0 is the fixed left button, bit 1 the bound key. The shot fires when
+ // the last one is released.
+ int primaryHeld=0;
  void queuedAttacks();
  void impacts(int count,int serial);
  void posePreview(float dt);
@@ -171,6 +174,11 @@ struct Game {
  static constexpr float titleA=64.f*60/Score::bpm[0],titleB=64.f*60/Score::bpm[10];
  float titleSeconds=0,introSeconds=0;
  bool resultPortrait=false;
+ // Combat inputs still arrive just after a defeat, and Space is both Jump and
+ // confirm. The results card ignores confirms until it has been up this long.
+ static constexpr float resultGuard=.6f;
+ float resultAge=0;
+ bool resultsReady()const{return resultAge>=resultGuard;}
  bool intro=false;
  int danger=0,dangerHold=0;
  int pressure();

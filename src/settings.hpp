@@ -44,7 +44,11 @@ struct Settings : ProfileValues {
  // Merge changes made in this session with a profile that may have
  // reappeared since launch. Report its old records to the results card.
  bool saveChanges(int (&priorRecords)[3]);
+ // Launch options change the running game only. Call after applying them, so
+ // later saves write what the player edits and leave the rest of the profile.
+ void sessionOnly(){baseline=*this;}
  bool pendingRecord(int tier)const{return records[tier]>baseline.records[tier];}
 private:
  ProfileValues baseline; // active values at the last successful load or write
+ ProfileValues stored;   // the profile at that time, without launch options
 };

@@ -110,6 +110,8 @@ struct Critter {
     int hp=0,hits=0,clip=0,legs=0;
     float dread=0;
     bool visible=false,heard=false,spawned=false;
+    // Restored at dawn, waiting for its nest to leave the player's view.
+    bool returning=false;
     // Independent of the current state so hit-stun cannot cancel recovery.
     float cooldown=0, poise=0, sweep=0, report=0, scentTime=-1;
     int role=0;
@@ -136,7 +138,7 @@ struct Fauna {
     std::array<Critter,speciesCount> actors{};
     FaunaAudio* audio=nullptr;
     int health=100,slayer=-1,focus=-1,kills=0,hitId=-1;
-    float time=0,grace=0,stun=0,flash=0,lastHit=0,noise=0,hitMarker=0;
+    float time=0,nextReturn=0,grace=0,stun=0,flash=0,lastHit=0,noise=0,hitMarker=0;
     V previous{},velocity{},noiseAt{};
     uint32_t rng=1833,seed=1833;
     static constexpr int tierHP(int tier){return 120+40*tier;}
@@ -195,6 +197,10 @@ private:
     bool secluded(int i,V at);
     void spawn(int i,V at);
     void spawn(int i){spawn(i,nest(i));}
+    // The one way a fallen animal comes back, for dawn and scheduled sweeps:
+    // its death clip has ended and the player cannot see it appear.
+    bool refill(int i);
+    void returnFallen();
     void direct(float dt);
     void assess(float dt,int engaged,bool contact);
     void broadcast(V area,int count,bool sweep);

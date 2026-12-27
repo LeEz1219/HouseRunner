@@ -5,7 +5,7 @@ using std::string;
 void Game::resetGesture(){
  aimDrag=-1;
  jump=jumpDown=allowThrust=queuedJump=tapPrimed=hoverDown=false;
- primaryQueued=secondaryQueued=false;
+ primaryQueued=secondaryQueued=false;primaryHeld=0;
  lastTap=0;pressedFor=0;
 }
 void Game::jumpKey(bool down,U now){
@@ -179,7 +179,7 @@ bool Game::menuKey(Window* win,int k,int action){
  }
  if(page==GameOver){
   if(k==41)returnToTitle();
-  else if(k==40||k==44){if(row==0)beginRun(true,run.difficulty);else returnToTitle();}
+  else if((k==40||k==44)&&resultsReady()){if(row==0)beginRun(true,run.difficulty);else returnToTitle();}
   else if(k>=79&&k<=82)row=1-row;
   return true;
  }
@@ -422,11 +422,13 @@ void Game::handleInput(Window* win,Event e){
   }
  }
  if(action==Primary||k==513){
+  const int source=k==513?1:2;
+  primaryHeld=down?primaryHeld|source:primaryHeld&~source;
   if(down&&!charging){
    if(run.skills.primary)primaryQueued=true;
    else{charging=true;windTicks=0;}
   }
-  if(!down){
+  if(!down&&!primaryHeld){
    primaryQueued=false;
    if(charging)attack(false);
   }

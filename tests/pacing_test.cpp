@@ -92,12 +92,16 @@ void recovery(Game& g,int tier){
     f.enter(3,Critter::Chase);hurt.seen=1;hurt.visible=true;
     auto& whole=place(f,6,{-.50f,0,.000036f});
     f.director.pressure=1;
+    // Let both death clips finish. Without its shelf the ant's nest
+    // lands beside the player, so only the silverfish may return at once.
+    for(int i:{0,2})f.actors[i].age=f.actors[i].delay;
     g.run.ticks=(day-1)*g.run.dayTicks()-1;g.survivalLight();
     step(g);
     const int dawnHP=std::min(100,35+earned+profile.dawnHeal);
     require(f.day==day&&p.light==0&&f.grace>0&&f.health==dawnHP&&p.stats.healing==dawnHP-35,
             "Dawn recovery did not match profile");
-    require(f.maxHP==maximum&&whole.hp==maximum&&hurt.hp==19&&f.actors[0].hp==maximum&&
+    require(f.maxHP==maximum&&whole.hp==maximum&&hurt.hp==19&&f.actors[2].hp==maximum&&
+            !f.actors[0].hp&&f.actors[0].returning&&
             !f.actors[1].spawned,"Dawn changed damage or revived an unassigned slot");
     require(hurt.state!=Critter::Chase&&!hurt.visible&&hurt.seen<=0&&f.director.pressure<.1f,
             "Hunter retained a chase across dawn");
@@ -168,6 +172,56 @@ void refill(Game& g,int tier){
     for(int i=0;i<speciesCount;i++)if(i!=nest)
         require(!f.actors[i].spawned&&!f.actors[i].hp,"Wave added a new species");
 }
+// Dawn restores every fallen member, but none of them may pop into view.
+void dawnReturn(Game& g,int tier){
+    start(g,tier);
+    auto& f=g.fauna;
+    auto& camera=g.m.camera;
+    constexpr int nest=32;
+    const V home=wildlife[nest].home,post=combat::Z*g.m.radius,facing=unit(home-post);
+    auto wait=[&](float seconds){for(int i=0;i<int(seconds*tickRate);++i)f.step(dt,0);};
+    auto fall=[&](bool watched){
+        auto& a=place(f,nest,home);
+        a.hp=0;f.enter(nest,Critter::Down);a.age=a.delay;
+        camera.eye=g.m.pose.center=post;
+        camera.forward=watched?facing:-facing;
+        return &a;
+    };
+    auto* a=fall(false);
+    f.dawn();require(a->hp==f.maxHP&&!a->returning,"Dawn did not restore an unseen animal at once");
+    a=fall(true);
+    f.dawn();wait(2);require(!a->hp&&a->returning,"Dawn restored an animal in plain view");
+    camera.forward=-facing;
+    wait(.15f);require(a->hp==f.maxHP&&!a->returning,"Animal did not return after the player looked away");
+    a=fall(false);
+    camera.eye=g.m.pose.center=home-facing*.1f;
+    f.dawn();wait(1);require(!a->hp,"Dawn restored an animal beside the player");
+    camera.eye=g.m.pose.center=post;
+    wait(.15f);require(a->hp==f.maxHP,"Animal did not return after the player moved off");
+    a=fall(false);a->age=0;
+    f.dawn();require(!a->hp,"Dawn cut a death clip short");
+    wait(a->delay+.15f);require(a->hp==f.maxHP,"Animal did not return after its death clip");
+}
+// The corner of a 3440 x 1440 view at night is 62.4 degrees off centre.
+void wideView(Game& g,int tier){
+    start(g,tier);
+    auto& f=g.fauna;
+    auto& p=f.pace;
+    auto& camera=g.m.camera;
+    constexpr int nest=32;
+    f.updatePacing(2,float(g.run.nightAt())/tickRate);
+    camera.eye=g.m.pose.center;
+    const V to=unit(wildlife[nest].home-camera.eye),side=unit(cross(to,combat::Z));
+    for(float degrees:{56.f,60.f,62.f,66.f}){
+        auto& a=place(f,nest,wildlife[nest].home);
+        a.hp=0;f.enter(nest,Critter::Down);a.age=a.delay;
+        const float angle=degrees*.01745329252f;
+        camera.forward=to*std::cos(angle)+side*std::sin(angle);
+        p.nextLead=p.nextWave=p.age;
+        f.pressureWave(dt,0,false);
+        require((a.hp>0)==(degrees>63),"Refill ignored the edge of an ultrawide view");
+    }
+}
 void limits(int tier){
     balance::Pacing late,far;
     late.morning(1000,tier,CycleSettings::defaults[0]);
@@ -182,10 +236,11 @@ int main()try{
     Renderer r;r.room=combat::floorArena();
     auto state=std::make_unique<Game>(r);
     for(int tier:{1,0,2}){
-        opening(*state,tier);recovery(*state,tier);reports(*state,tier);refill(*state,tier);limits(tier);
+        opening(*state,tier);recovery(*state,tier);reports(*state,tier);refill(*state,tier);
+        dawnReturn(*state,tier);wideView(*state,tier);limits(tier);
     }
     state->beginRun(false,1,311);
     require(!state->fauna.pace.live&&!state->fauna.pace.stats.dispatches,"Survival pressure leaked into Exploration");
-    std::puts("PASS three tiers, short-day ramp, bite attribution, kill and dawn recovery, trait refresh, search-only leads, safe nest refill and late-day caps");
+    std::puts("PASS three tiers, short-day ramp, bite attribution, kill and dawn recovery, trait refresh, search-only leads, unseen dawn returns, ultrawide and safe nest refill and late-day caps");
     return 0;
 }catch(const std::exception& e){std::fprintf(stderr,"FAIL %s\n",e.what());return 1;}

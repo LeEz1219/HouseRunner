@@ -260,7 +260,7 @@ bool Settings::load(){
  const std::string_view data(buffer,n>0?size_t(n):0);
  Settings next;
  if(n>0&&n<(long long)sizeof buffer&&parse(data,next)){
-  *this=next;baseline=*this;
+  *this=next;stored=baseline=*this;
   return true;
  }
  salvage(data,records);
@@ -277,9 +277,11 @@ bool Settings::saveChanges(int (&priorRecords)[3]){
   records[i]=std::max(records[i],disk.records[i]);
  }
  if(!loaded){
-  // A rejected file can still contain records. Keep the original as usual.
+  // A rejected file can still contain records. Keep the original as usual,
+  // and rebuild from the last known profile.
   preserve=preserve||disk.preserve;
-  return save();
+  static_cast<ProfileValues&>(disk)=stored;
+  disk.preserve=preserve;
  }
  // Write only local edits over the recovered profile. Do not apply another
  // hero, body, display mode or key layout to a running game during a retry.
@@ -296,7 +298,7 @@ bool Settings::saveChanges(int (&priorRecords)[3]){
  // Reapply swaps through assign so two actions cannot share a key.
  for(int i=0;i<ActionCount;++i)if(keys[i]!=baseline.keys[i])disk.assign(i,keys[i]);
  if(!disk.save())return false;
- baseline=*this;preserve=false;
+ baseline=*this;stored=disk;preserve=false;
  return true;
 }
 
@@ -331,7 +333,7 @@ bool Settings::save(){
  bool closed=CloseHandle(h)!=0;
  if(complete&&closed){
   const DWORD kept=preserve?move(target,target+L".bak"):0;
-  if((kept==0||kept==ERROR_FILE_NOT_FOUND)&&move(temp,target)==0){baseline=*this;preserve=false;return true;}
+  if((kept==0||kept==ERROR_FILE_NOT_FOUND)&&move(temp,target)==0){stored=baseline=*this;preserve=false;return true;}
  }
  DeleteFileW(temp.c_str());
  return false;
@@ -351,7 +353,7 @@ bool Settings::save(){
  if(complete&&closed&&
     (!preserve||std::rename(file.c_str(),(file+".bak").c_str())==0||errno==ENOENT)&&
     std::rename(temp.c_str(),file.c_str())==0){
-  baseline=*this;preserve=false;
+  stored=baseline=*this;preserve=false;
   return true;
  }
  unlink(temp.c_str());

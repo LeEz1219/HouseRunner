@@ -186,6 +186,38 @@ int main(){
  std::filesystem::remove(file);
  Settings x;
  check(!x.load()&&!x.preserve&&x.save()&&contents(backup)==damaged,"Missing profile replaced the backup");
+ // Launch options last for one session. Saving another edit must not store
+ // them, whether the profile is present, lost mid-session or not yet written.
+ int prior[3]{};
+ Settings base;base.model=9;base.quality=2;base.sensitivity=31;
+ check(base.save(),"Profile for launch options");
+ auto launch=[&](Settings& o){
+  const bool found=o.load();
+  o.mute=true;o.vsync=false;o.quality=0;o.width=960;o.height=540;o.model=4;o.sessionOnly();
+  return found;
+ };
+ auto untouched=[](const Settings& p,int model,int quality){
+  return !p.mute&&p.vsync&&p.quality==quality&&p.width==1280&&p.height==720&&p.model==model;
+ };
+ Settings live,saved;
+ check(launch(live),"Load before launch options");
+ live.stats=true;
+ check(live.saveChanges(prior)&&saved.load()&&saved.stats&&untouched(saved,9,2),"Launch options were saved with an edit");
+ live.music=12;
+ check(live.saveChanges(prior)&&saved.load()&&saved.music==12&&untouched(saved,9,2),"Launch options were saved by a later edit");
+ check(live.mute&&live.quality==0&&live.model==4,"Saving changed the running game");
+ live.quality=1;
+ check(live.saveChanges(prior)&&saved.load()&&untouched(saved,9,1),"Editing a launch option was not saved");
+ std::filesystem::remove(file);
+ live.assign(Jump,live.keys[Grip]);
+ check(live.saveChanges(prior)&&saved.load()&&untouched(saved,9,1)&&saved.sensitivity==31&&saved.music==12&&saved.stats&&
+       saved.keys[Jump]==live.keys[Jump]&&saved.keys[Grip]==live.keys[Grip],"Lost profile was not rebuilt");
+ std::filesystem::remove(file);
+ Settings first;
+ check(!launch(first),"Expected no profile");
+ first.stats=true;first.records[1]=77;
+ check(first.saveChanges(prior)&&saved.load()&&saved.stats&&saved.records[1]==77&&untouched(saved,0,1),
+       "First save stored launch options");
  check(t.load(),"Profile after backup tests");
  check(setenv("HOME",temp,1)==0&&setenv("XDG_CONFIG_HOME","relative",1)==0,"Set test home");
  check(!t.load()&&t.save()&&t.load(),"XDG fallback");

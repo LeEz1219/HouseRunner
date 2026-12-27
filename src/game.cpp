@@ -39,7 +39,7 @@ void Game::change(Page p){
  // the simulation while the audio thread continues to advance.
  if(p!=Play)intro=false;
  if(p==Title&&page!=Title)titleSeconds=titleSeconds<titleA?0.f:titleA;
- if(p==GameOver)resultPortrait=false;
+ if(p==GameOver){resultPortrait=false;resultAge=0;}
  const Page prior=page;
  page=p;captured=page==Play&&SDL_SetRelativeMouseMode(1)==0;
  if(page!=Play)SDL_SetRelativeMouseMode(0);
@@ -272,6 +272,7 @@ void Game::posePreview(float dt){
 }
 void Game::paint(UI& ui,float dt,int width,int height){
  r.greenNVG=prefs.greenNVG;
+ if(page==GameOver)resultAge+=dt;
  if(page==Title||page==SurvivalSetup)titleScene(dt,width,height);
  else if(page==ScareGuide){
   glClearColor(.016f,.027f,.036f,1);glClear(0x4000);
@@ -328,7 +329,8 @@ void Game::paint(UI& ui,float dt,int width,int height){
 void Game::command(string s){
  for(char& c:s)c=std::tolower((unsigned char)c);
  std::istringstream in(s);string cmd,arg;in>>cmd;
- if(cmd.rfind("hr",0)==0)cmd.erase(0,2);
+ const bool prefixed=cmd.rfind("hr",0)==0; // HRBlast takes millimetres
+ if(prefixed)cmd.erase(0,2);
  auto number=[&](float& x){return bool(in>>x)&&std::isfinite(x);};
  float f=0;
  if(cmd=="help"){
@@ -422,7 +424,7 @@ void Game::command(string s){
   prefs.slider(cmd=="music"?1:cmd=="sfx"?2:3)=int(std::lround(clamp(f,0,100)));
   saveSettings();
  }
- else if(cmd=="blast"&&number(f))fire(clamp(f*(s.rfind("hr",0)==0?.001f:1.f),.005f,1.6f),false);
+ else if(cmd=="blast"&&number(f))fire(clamp(f*(prefixed?.001f:1.f),.005f,1.6f),false);
  else{output("Unknown command or invalid arguments. Type help.");return;}
  output("OK");
 }
