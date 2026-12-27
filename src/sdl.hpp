@@ -1,4 +1,7 @@
 #pragma once
+#ifdef HR_SIMULATION
+#error "The simulation must not depend on SDL"
+#endif
 // The SDL2 types and values this game uses, written by hand so that a build
 // needs only the runtime library. platform.hpp declares the functions.
 // tests/platform_test.cpp compares everything here with the real headers.

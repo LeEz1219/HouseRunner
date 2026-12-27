@@ -9,22 +9,21 @@ int main(int argc,char**argv){
     const int first=argc>1?std::atoi(argv[1]):0;
     const int end=argc>2?std::atoi(argv[2]):heroCount;
     check(first>=0&&first<end&&end<=heroCount,"Invalid hero range");
-    Renderer renderer;
-    renderer.room=loadRoom();
-    auto state=std::make_unique<Game>(renderer);
+    Room room=loadRoom();
+    auto state=std::make_unique<World>(room);
     auto& game=*state;
     game.initialLocation=1;  // coffee table
     constexpr int cap=30*60*tickRate;
     std::puts("difficulty,hero,seed,seconds,died,kills");
     for(int id=first;id<end;++id){
         const unsigned seed=31001u+id;
-        game.beginRun(true,1,seed);
+        game.start(true,1,seed,{});
         check(game.equip(id,100,100,true),"Cannot equip hero");
         PlayerBot player(seed,1,true);
-        while(game.run.ticks<cap&&game.page==Play)player.step(game);
-        check(game.run.ticks==cap||game.page==GameOver,"Premature exit");
+        while(game.run.ticks<cap&&!game.over)player.step(game);
+        check(game.run.ticks==cap||game.over,"Premature exit");
         std::printf("Medium,%s,%u,%.6f,%d,%d\n",roster[id].name,seed,
-                    double(game.run.ticks)/tickRate,int(game.page==GameOver),game.fauna.kills);
+                    double(game.run.ticks)/tickRate,int(game.over),game.fauna.kills);
         std::fflush(stdout);
     }
 }

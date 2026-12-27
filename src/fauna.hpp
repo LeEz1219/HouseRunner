@@ -3,9 +3,8 @@
 #include "pacing.hpp"
 #include "navigation.hpp"
 #include "climb.hpp"
+#include "creature_sounds.hpp"
 #include <array>
-
-class FaunaAudio;
 
 // The array index is the persistent asset ID, shared by the mesh bank and WAV files.
 // Times and world measurements use seconds and metres.
@@ -136,7 +135,7 @@ struct Critter {
 struct Fauna {
     Motion& m;
     std::array<Critter,speciesCount> actors{};
-    FaunaAudio* audio=nullptr;
+    CreatureSounds* audio=nullptr;
     int health=100,slayer=-1,focus=-1,kills=0,hitId=-1;
     float time=0,nextReturn=0,grace=0,stun=0,flash=0,lastHit=0,noise=0,hitMarker=0;
     V previous{},velocity{},noiseAt{};

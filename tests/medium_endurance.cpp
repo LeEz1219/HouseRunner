@@ -3,28 +3,28 @@
 // Same nine Medium starts as survival_trials.cpp. Nothing resets at dawn
 // except the game’s usual new-day logic. Day-specific columns are deltas.
 // With HR_FULL_TESTS enabled, run Build/Ubuntu/medium_endurance > endurance.csv
-#include "../src/game.hpp"
+#include "../src/world.hpp"
 #include "room_fixture.hpp"
 #include <memory>
 int main(){
     constexpr int tier=1,count=9;
-    Renderer r;r.room=loadRoom();
-    auto game=std::make_unique<Game>(r);
-    auto& g=*game;
+    Room room=loadRoom();
+    auto world=std::make_unique<World>(room);
+    auto& g=*world;
     constexpr float dt=1.f/tickRate;
     puts("difficulty,seed,spawn,seconds,health,damage,kills,taps,ultimates,scares,days,day,day_seconds,day_damage,day_kills,day_taps,day_ultimates,day_scares,day_min_health");
     for(int rep=0;rep<count;rep++){
         g.initialLocation=(rep+1)%9;
         unsigned seed=311+rep;
-        g.beginRun(true,tier,seed);
+        g.start(true,tier,seed,{});
         g.equip(0,100,100,true);
         int damage=0,taps=0,ults=0,scares=0;
         V last{};int alert=0;
-        for(int day=1;day<=3&&g.page==Play;++day){
+        for(int day=1;day<=3&&!g.over;++day){
             const int startDamage=damage,startKills=g.fauna.kills,startTaps=taps,startUlts=ults,startScares=scares;
             const auto startTicks=g.run.ticks;
             int minimum=g.fauna.health;
-            for(int j=(day-1)*g.run.dayTicks();j<day*g.run.dayTicks()&&g.page==Play;j++){
+            for(int j=(day-1)*g.run.dayTicks();j<day*g.run.dayTicks()&&!g.over;j++){
                 if(j%12==0){
                     // Distant and occluded threats cannot be targeted. Reacquire
                     // from the HUD at 10 Hz. Allow a 400 ms startup reaction.
@@ -51,7 +51,7 @@ int main(){
                     }
                 }
                 int hp=g.fauna.health;
-                g.tick(dt,0,0,false);
+                g.step(dt,0,0,false);
                 minimum=std::min(minimum,g.fauna.health);
                 if(hp>g.fauna.health)damage+=hp-g.fauna.health;
                 if(g.run.scares.remaining==ScareTrack::duration)++scares;

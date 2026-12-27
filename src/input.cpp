@@ -2,24 +2,8 @@
 
 using std::string;
 
-void Game::resetGesture(){
- aimDrag=-1;
- jump=jumpDown=allowThrust=queuedJump=tapPrimed=hoverDown=false;
- primaryQueued=secondaryQueued=false;primaryHeld=0;
- lastTap=0;pressedFor=0;
-}
-void Game::jumpKey(bool down,U now){
- if(!down){jumpDown=allowThrust=false;pressedFor=0;return;}
- if(jumpDown)return;
- // Event timestamps preserve double taps batched into a single rendered frame.
- const bool second=tapPrimed&&U(now-lastTap)<=320;
- lastTap=now;tapPrimed=!second;
- jumpDown=true;allowThrust=second;pressedFor=0;
- if(m.pose.grounded||second){
-  if(jump)queuedJump=second;
-  jump=true;
- }
-}
+void Game::resetGesture(){aimDrag=-1;releaseControls();}
+
 void Game::relaunch(){
  if(!pendingGpu())return;
  if(flushSettings()){restart=true;playing=false;}

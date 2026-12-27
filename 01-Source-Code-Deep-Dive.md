@@ -18,7 +18,7 @@ For a local build, start with the [build guide](06-Build-TheGame-.md). The examp
 
 ## Startup and ownership
 
-Begin at [main.cpp](src/main.cpp). `main` selects an asset directory **before** dispatching any mode. Relative capture filenames are therefore relative to the game’s chosen directory. For captures in a read-only installation, pass an absolute writable filename. The shell still opens a redirected CSV output in the shell’s current directory.
+Begin at [main.cpp](src/main.cpp). `main` selects an asset directory **before** dispatching any mode. It keeps the launch directory first, because a relative `--capture` filename belongs to the caller. The shell still opens a redirected CSV output in the shell’s current directory.
 
 1. `--balance` in the first option slot calls `survivalLab` before display setup. This is the route for CPU experiments.
 2. `Options` inherits `Settings`. The first parse discovers hidden or benchmark modes. A visible, ordinary launch may then load a saved profile and parse again so explicit flags take precedence. Hidden tests and benchmarks skip the saved profile. Parsing errors reach the startup exception handler.
@@ -28,24 +28,35 @@ Begin at [main.cpp](src/main.cpp). `main` selects an asset directory **before** 
 
 ### The object graph
 
-`Renderer` owns `Room`. `Game` owns its simulation and references the renderer. That ownership may look unusual because collision lives in the rendering object. The renderer already has to decode the apartment’s packed vertex and triangle streams. Extracting full-detail positions during that read avoids a second independent room with a competing destruction mask. The headless lab can populate `Renderer::room` through [room_fixture.hpp](tests/room_fixture.hpp) without initializing GL.
+`Renderer` owns `Room`. `Game` is a `World`, the simulation, with a player in front of it, and references the renderer. That ownership may look unusual because collision lives in the rendering object. The renderer already has to decode the apartment’s packed vertex and triangle streams. Extracting full-detail positions during that read avoids a second independent room with a competing destruction mask. A `World` needs only a `Room`, so the headless lab fills one through [room_fixture.hpp](tests/room_fixture.hpp) and creates no renderer.
 
 ```text
 run
 ├── Renderer ── owns Room { pos, idx, pieces, revision }
 ├── UI ──────── owns draw vertices and font resources
 ├── Game ────── references Renderer
-│   ├── Motion ──── reads Room, owns the lazy collision index
-│   ├── Fauna ───── references Motion, owns actors and Navigation
-│   ├── Damage ──── mutates Room, queries Motion and Fauna
-│   ├── Session ─── owns clock, cooldowns and scare schedule
+│   ├── World ───── base class, references Room and reports signals
+│   │   ├── Motion ──── reads Room, owns the lazy collision index
+│   │   ├── Fauna ───── references Motion, owns actors and Navigation
+│   │   ├── Damage ──── mutates Room, queries Motion and Fauna
+│   │   └── Session ─── owns clock, cooldowns and scare schedule
 │   ├── Beast × 2 ─ live player and independent browser preview
 │   ├── Screen × 12 page state, input and drawing, borrowing Game per call
 │   └── Audio ───── owns mixer, sample banks and control mailboxes
 └── Platform ── owns device, window and context, borrows Game for audio
 ```
 
-`Game::Game` in [game.hpp](src/game.hpp) fixes up the optional pointers after constructing the member objects. A test can exercise `Motion` alone, or instantiate a small `Damage` fixture with no enemy simulation. A live game expects the wiring to remain valid. Avoid moving a live state object to another address. A pointer to one of its members would still reference the previous storage.
+`World::World` in [world.hpp](src/world.hpp) fixes up the pointers between its members once they exist, and `Game::Game` adds the wildlife mixer. A test can exercise `Motion` alone, or instantiate a small `Damage` fixture with no enemy simulation. A live game expects the wiring to remain valid. Avoid moving a live state object to another address. A pointer to one of its members would still reference the previous storage.
+
+### The simulation stands alone
+
+[World](src/world.hpp) holds everything that decides an outcome: the player’s body and combat controls, the wildlife, the damage, the clock, class traits and record eligibility. `start` begins a run, `step` advances one tick, and controls such as `primary`, `jumpKey` and `useTrait` act between steps. It never draws, plays a sound, opens a page or reads a preference.
+
+It tells the outside what happened through one virtual function, `on(const Signal&)`. [`Game::on`](src/session.cpp) turns each `Signal` into sounds, notices, light effects, a saved record or a page change. A signal arrives at the moment it happens. When `Attack` arrives, the charge is still in the pose, so the sound can use it. A bare `World` ignores signals, and [world_test.cpp](tests/world_test.cpp) checks that listening does not change a run.
+
+CMake builds [world.cpp](src/world.cpp), [traits.cpp](src/traits.cpp), motion, climbing, damage, wildlife, Director and navigation as a separate `simulation` library. There the `HR_SIMULATION` definition turns an include of the renderer, audio, settings or SDL headers into a compile error. `world_test` links to that library alone, so a call into any other part fails to link.
+
+To add a rule, change `World`. To show or play its effect, add a `Signal::Kind`, send it where the event happens and handle it in `Game::on`. The hero, body size and hitbox exist twice, in `World` for the rules and in `prefs` for the profile. Change them through `Game::equip`, which updates both.
 
 ### Where the platforms differ
 
@@ -98,13 +109,13 @@ The normal frame contribution is capped at 0.08333 seconds **before** multiplyin
 
 ### Ordering inside a tick
 
-[Game::tick](src/game.cpp) rechecks the current page. Read it in the following order when tracking a one-step discrepancy.
+[Game::tick](src/game.cpp) rechecks the current page and calls [World::step](src/world.cpp). Read the step in the following order when tracking a one-step discrepancy.
 
-1. Advance ticks, notices, the ultimate pose, weapon recovery and the independent scare track. At a day boundary update the day number, prepare the morning and call `Fauna::dawn`. `survivalLight` publishes the same phase to rendering and pacing.
+1. Fire any attack whose recovery has ended, then advance ticks, the ultimate pose, weapon recovery and the independent scare track. The `Step` signal ages the notice line. At a day boundary update the day number, prepare the morning and call `Fauna::dawn`. `survivalLight` sets the phase for pacing, and its `Light` signal carries it to rendering.
 2. Advance charge and resolve thrust. Charge uses `ceil(wind × 120)` steps. Overclock adds two charge units per step. Depleted flight disables the current gesture. Apply movement penalties first and let `Motion::step` solve the requested displacement.
 3. Save the kill count and impact serials, advance queued damage and credit delayed kills. An enemy defeated here cannot take a normal live turn later in the same tick.
 4. Step the animals and then the player’s active trait. This order lets protection cover its last active tick. Overclock calls two extra weapon timer updates and can accelerate passive jet recharge when grounded or otherwise not flying.
-5. Check rooftop reachability, critical health, danger and defeat. A personal best requires the standard clock and a ranked run. `qualify` checks speed, size and hitbox on steps and at ability use, including input events between steps. `checkReach` checks the route twice a second above 2.15 m. A cumulative 1,200 stranded ticks end eligibility. `GameOver` stops the gameplay accumulator.
+5. Check rooftop reachability, critical health and defeat. `Game::tick` samples the danger music after a step that the player survives. A personal best requires the standard clock and a ranked run. `qualify` checks speed, size and hitbox on steps and at ability use, including input events between steps. `checkReach` checks the route twice a second above 2.15 m. A cumulative 1,200 stranded ticks end eligibility. A Survival defeat sets `over`, and the `Defeat` signal opens `GameOver`, which stops the gameplay accumulator.
 
 **Boundary example.** With the standard 300/180/120-second schedule, ticks 35,999 and 36,000 lie on opposite sides of the Afternoon boundary. Night starts at 57,600. Tick 72,000 is Day 2, cycle offset zero. `remaining` uses ceiling division to avoid displaying zero throughout a phase’s last fractional second. The active session keeps a copy of the launch schedule. Changing pre-run sliders cannot shift an ongoing run’s dawn.
 
@@ -178,14 +189,14 @@ Growing a collider keeps its foot point fixed. If two tangent spheres have radii
 
 ## A shot from input to rubble
 
-Use Quarry, roster index 5 and command-line character 6. A primary press starts charging once the weapon is ready. The release calls `Game::attack(false)`. The charge at release controls footprint continuously. Full primary damage changes discretely from 20 to 60 at full charge. A secondary uses 30 and an ultimate 120 before enemy-specific effects.
+Use Quarry, roster index 5 and command-line character 6. A primary press starts charging once the weapon is ready. The release calls `World::attack(false)`. The charge at release controls footprint continuously. Full primary damage changes discretely from 20 to 60 at full charge. A secondary uses 30 and an ultimate 120 before enemy-specific effects.
 
-1. `Game::attack` ends Veil when relevant, snapshots kill and impact counters, announces weapon noise and calls `Damage::attack` with the current camera and pose.
+1. `World::attack` ends Veil when relevant, snapshots kill and impact counters, announces weapon noise and calls `Damage::attack` with the current camera and pose.
 2. `Damage::attack` allocates one new `volley` ID for the trigger. Quarry schedules `4 + int(5 × charge)` contacts separated by 0.051 seconds. At full charge there are nine, scheduled from zero to 0.408 seconds, with radius 0.077 m. The first is immediate. Later ones are processed on the first simulation step whose accumulated delay is sufficient.
 3. `Strike` copies the firing frame, tint, damage and ID. A nonzero `range` instructs `Damage::strike` to fire from the saved origin and direction against the **current** mask. A newly opened hole can reveal another target. Other patterns use stored impact positions. For those, the enemy direct-hit test rechecks whether the animal remains within the contact envelope.
 4. `Fauna::blast` applies full power through the inner two thirds of the splash radius, tapering to 40% at the edge. An enemy with an earlier 24-point graze and a later 60-point hit from the same volley loses 36 more, for 60 total. The calculation subtracts the previous maximum. Each critter retains 16 recent volley records. If you substantially increase simultaneous attacks or their lifetimes, test for eviction while an earlier volley is still live.
 5. `Damage::fracture` uses **first credit** for each structural pool and volley. A second impact from that click cannot reduce the same pool again. A fresh 240 HP section needs four separate full-power primary casts under direct damage alone. A single drill can still damage multiple exposed sections. Support loss is another route to collapse.
-6. `Game::impacts` converts changed counters into lighting and break cues. `refreshOnKill` runs after immediate casts and again around delayed simulation work. In Survival, it credits the difference in kill count, refreshes timers and fuel, and sets trait recovery to zero. This is how an earlier hero’s projectile can reward the current player.
+6. `World::impacts` reports changed counters, and `Game::on` answers with lighting and break cues. `refreshOnKill` runs after immediate casts and again around delayed simulation work. In Survival, it credits the difference in kill count, refreshes timers and fuel, and sets trait recovery to zero. This is how an earlier hero’s projectile can reward the current player.
 
 A concrete regression fixture can put two independently supported thin plates more than 0.077 m apart along one ray, pre-damage the front plate to 60 HP, fire one fully charged drill and switch hero before the second contact. The first pulse should open the front plate. A later pulse should reach the second for at most 60 structural damage total. Repeat with repair before the delayed pulse and expect no residual attack. This is a suggested extension to the [combat](tests/combat_test.cpp) and [durability](tests/durability_test.cpp) fixtures.
 
@@ -303,7 +314,7 @@ During a full-volume scare the music gain target falls to 17%. A silent scare do
 
 The entry point includes [integration.hpp](tests/integration.hpp), [guide.hpp](tests/guide.hpp) and [survival.hpp](tests/survival.hpp). Their templated helpers receive synthetic key and draw callbacks, allowing the smoke test to drive the same pages and render passes as live play. `exerciseMenus` exercises interaction and setup, `exerciseFlight` covers movement gestures, `exerciseGuide` checks gallery paths and `exerciseSurvival` covers the live-mode transitions. The smoke draw reads pixels and checks contrast and submitted geometry. These assertions catch an empty frame but cannot judge image quality.
 
-The headless lab also uses code under `tests/`. `loadRoom` decodes the production collision data, `check` raises a failed invariant, and [PlayerBot](tests/player_bot.hpp) owns one policy and random stream per trial. Its nested `Ability` records describe reaction and aiming ability. `random` and `sign` produce policy-local variation. `input` and `press` translate actions to events. `observe` samples the world, `track` limits aim movement, `roam` steers when there is no acquired target and `wantTrait` gates class use. `attack` and `release` manage weapon decisions. `step` combines those pieces, handles a scare’s interruption of observations and advances one real game tick. Removing the test headers from a source distribution breaks the normal build.
+The headless lab also uses code under `tests/`. `loadRoom` decodes the production collision data, `check` raises a failed invariant, and [PlayerBot](tests/player_bot.hpp) owns one policy and random stream per trial. Its nested `Ability` records describe reaction and aiming ability. `random` and `sign` produce policy-local variation. `jump` and `trigger` press and release the controls. `observe` samples the world, `track` limits aim movement, `roam` steers when there is no acquired target and `wantTrait` gates class use. `attack` and `release` manage weapon decisions. `step` combines those pieces, handles a scare’s interruption of observations and advances one real simulation step on a `World` with no renderer, sound or settings. Removing the test headers from a source distribution breaks the normal build.
 
 ### A reproducible first debugging run
 
@@ -338,6 +349,7 @@ Each lab row checks `damage = 100 + actual healing − final HP`. A row ending a
 | Custom clock changes the record or a pause consumes fuel | [session_test.cpp](tests/session_test.cpp) and [pacing_test.cpp](tests/pacing_test.cpp) | Compare `prefs.cycle`, `run.clock`, `run.ticks` and actual play steps. |
 | Screen flickers or a marker drifts | [prints_test.cpp](tests/prints_test.cpp), [cycle_lighting_test.cpp](tests/cycle_lighting_test.cpp), [minimap_test.cpp](tests/minimap_test.cpp) | Inspect depth convention, history sequence, viewport, lens warp and submitted UI coordinates. |
 | Character assets drift after export | [validate.cpp](tools/heroes/validate.cpp), [actions.cpp](tools/heroes/actions.cpp), [validate_fauna.py](tools/fauna/validate_fauna.py) | Compare roster names, target part indices, profiles, sample counts and unit conversion. |
+| The build reports that the simulation must not depend on something, or the lab and the game disagree | [world_test.cpp](tests/world_test.cpp) | Compare the signals a run sends with what `Game::on` does. Nothing there may change the outcome. |
 | A menu cue interrupts a scare or score | [event_audio_test.cpp](tests/event_audio_test.cpp), [scare_audio_test.cpp](tests/scare_audio_test.cpp), [soundtrack_test.cpp](tests/soundtrack_test.cpp) | Separate command publication, voice selection, playback cursors and gain envelopes. |
 | A click, F11 or a saved preference is lost | [controls_test.cpp](tests/controls_test.cpp) | Compare `run.skills`, `primaryQueued`, `secondaryQueued`, `page` and `unsaved`. |
 | Preferences reset or a driver switch loops | [settings_test.cpp](tests/settings_test.cpp), [gpu_test.cpp](tests/gpu_test.cpp), [startup_test.cpp](tests/startup_test.cpp) | Compare the temporary profile, inherited environment, requested adapter and actual renderer. |
@@ -359,10 +371,10 @@ The [step-by-step build guide](06-Build-TheGame-.md) is the installation path. F
 | Entry point | Inputs, outputs and implementation decisions |
 |---|---|
 | [Build/unpack_room.py](Build/unpack_room.py) | `valid` reads the mesh in 1 MiB blocks and checks SHA-256. `main` accepts an existing matching file or streams the one named member from `assets/room.zip` into a temporary file beside the destination. It verifies the checksum before `os.replace` and removes leftovers on failure. A changed mesh requires an updated digest, the matching archive and a fresh navigation bake. |
-| [CMake project](CMakeLists.txt) and [Ubuntu rules](Build/Ubuntu.cmake) | All platforms share a C++17 static engine library. Keeping `main.cpp` separate lets the test programs supply their own entry points. Linux links the SDL2 and GL runtime libraries. The build tree links to the original data directories so a new export is visible on the next launch. |
+| [CMake project](CMakeLists.txt) and [Ubuntu rules](Build/Ubuntu.cmake) | All platforms share two C++17 static libraries: `simulation` for the rules and `engine` for everything around them. Keeping `main.cpp` separate lets the test programs supply their own entry points. Linux links the SDL2 and GL runtime libraries. The build tree links to the original data directories so a new export is visible on the next launch. |
 | [Windows rules](Build/Windows.cmake) and [SDL helper](Build/windows_sdl.py) | Both UCRT64 and the [cross toolchain](Build/mingw64.cmake) compile the icon and version resource. The helper verifies the archive digest before extracting the x64 static library. The linker includes the compiler runtimes and SDL. The executable still needs its adjacent data folders and a desktop GL driver. |
 | [Apple rules](Build/Apple.cmake) and [Mac launcher](Build/build-mac.sh) | A native arm64 configuration fetches pinned SDL sources, links the static library and system OpenGL framework, and builds the app. CMake stages the resources before ad hoc signing, checks the signature and verifies the CPU architecture. |
-| [Resource staging](Build/stage.py) and [CTest suite](Build/Tests.cmake) | The Windows game and Mac bundle receive the runtime files without the compressed mesh. Ubuntu tests reuse engine objects, replay full sessions, compare worker counts and exercise graphics and startup. |
+| [Resource staging](Build/stage.py) and [CTest suite](Build/Tests.cmake) | The Windows game and Mac bundle receive the runtime files without the compressed mesh. Ubuntu tests reuse the library objects, replay full sessions, compare worker counts and exercise graphics and startup. |
 | [Build/package_game.py](Build/package_game.py) | Select a platform-specific archive name, include launch instructions and the SDL notice, and gather either the executable and data trees or the verified app bundle. The runtime package carries the expanded room and avoids a duplicate compressed copy. Symlinks are rejected and the completed ZIP is read back for integrity. ZIP validation establishes file integrity only. Test each binary on its target OS. |
 | [tools/navigation/bake.cpp](tools/navigation/bake.cpp) | Intersect collision triangles with candidate voxels, record per-piece occupancy and support, verify geometry and connectivity and write the versioned grid. The check mode compares the result with existing data. |
 | [Hero workshop](tools/heroes/README.md), [wildlife tools](tools/fauna/README.md), [scare tools](tools/horror/README.md) and [sound tools](tools/audio/README.md) | Separate authoring pipelines produce the banks and clips consumed at runtime. Preserve artist edits in copies before rerunning scene construction. A normal code rebuild consumes exported files directly. |

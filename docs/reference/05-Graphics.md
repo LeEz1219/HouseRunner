@@ -8,65 +8,65 @@
 
 [Read the file](../../src/render.hpp)
 
-**[`struct File`](../../src/render.hpp#L11)**
+**[`struct File`](../../src/render.hpp#L14)**
 
 A scoped binary file handle for trusted runtime asset readers.
 
 | Definition | Role |
 |---|---|
-| [`explicit File::File(std::string path)`](../../src/render.hpp#L13) | Open the requested asset in binary mode and report the offending path on failure. |
-| [`File::~File()`](../../src/render.hpp#L16) | Close the stream when leaving scope. |
-| [`template<class T>void File::read(T* p,size_t n=1)`](../../src/render.hpp#L17) | Require a complete typed read of the requested element count. |
+| [`explicit File::File(std::string path)`](../../src/render.hpp#L16) | Open the requested asset in binary mode and report the offending path on failure. |
+| [`File::~File()`](../../src/render.hpp#L19) | Close the stream when leaving scope. |
+| [`template<class T>void File::read(T* p,size_t n=1)`](../../src/render.hpp#L20) | Require a complete typed read of the requested element count. |
 
-**[`struct Four`](../../src/render.hpp#L21)**
+**[`struct Four`](../../src/render.hpp#L24)**
 
 Three floats plus one scalar packed for vec4 uniforms and buffer data.
 
-**[`struct Program`](../../src/render.hpp#L22)**
+**[`struct Program`](../../src/render.hpp#L25)**
 
 GL program handle with shader loading and uniform helpers.
 
 | Definition | Role |
 |---|---|
-| [`void Program::use()const`](../../src/render.hpp#L26) | Bind this program for drawing. |
-| [`int Program::loc(const char* s)const`](../../src/render.hpp#L27) | Look up a uniform by name on the linked program. |
-| [`void Program::set(const char*s,int v)const`](../../src/render.hpp#L28) | Set an integer or texture unit. |
-| [`void Program::set(const char*s,float v)const`](../../src/render.hpp#L29) | Set a scalar float. |
-| [`void Program::set(const char*s,float a,float b)const`](../../src/render.hpp#L30) | Set a float pair such as viewport dimensions. |
-| [`void Program::set(const char*s,V v)const`](../../src/render.hpp#L31) | Upload a color or direction as three floats. |
-| [`void Program::set(const char*s,const Four& v)const`](../../src/render.hpp#L32) | Upload a packed four-component uniform. |
-| [`void Program::mat(const char*s,V x,V y,V z)const`](../../src/render.hpp#L33) | Supply the three basis columns as a 3×3 matrix. |
-| [`void Program::bind(const char*s,U tex,int slot)const`](../../src/render.hpp#L34) | Activate a texture slot, bind a 2D texture and point the sampler at it. |
+| [`void Program::use()const`](../../src/render.hpp#L29) | Bind this program for drawing. |
+| [`int Program::loc(const char* s)const`](../../src/render.hpp#L30) | Look up a uniform by name on the linked program. |
+| [`void Program::set(const char*s,int v)const`](../../src/render.hpp#L31) | Set an integer or texture unit. |
+| [`void Program::set(const char*s,float v)const`](../../src/render.hpp#L32) | Set a scalar float. |
+| [`void Program::set(const char*s,float a,float b)const`](../../src/render.hpp#L33) | Set a float pair such as viewport dimensions. |
+| [`void Program::set(const char*s,V v)const`](../../src/render.hpp#L34) | Upload a color or direction as three floats. |
+| [`void Program::set(const char*s,const Four& v)const`](../../src/render.hpp#L35) | Upload a packed four-component uniform. |
+| [`void Program::mat(const char*s,V x,V y,V z)const`](../../src/render.hpp#L36) | Supply the three basis columns as a 3×3 matrix. |
+| [`void Program::bind(const char*s,U tex,int slot)const`](../../src/render.hpp#L37) | Activate a texture slot, bind a 2D texture and point the sampler at it. |
 
-**[`struct Target`](../../src/render.hpp#L43)**
+**[`struct Target`](../../src/render.hpp#L46)**
 
 Framebuffer dimensions and up to two colors plus depth, resized as a unit.
 
-**[`struct Batch`](../../src/render.hpp#L49)**
+**[`struct Batch`](../../src/render.hpp#L52)**
 
 One indexed draw range and its signed sort distance.
 
-**[`struct Detail`](../../src/render.hpp#L50)**
+**[`struct Detail`](../../src/render.hpp#L53)**
 
 Three detail levels each with opaque and blended draw ranges.
 
-**[`struct Instances`](../../src/render.hpp#L51)**
+**[`struct Instances`](../../src/render.hpp#L54)**
 
 Shared base geometry and a streamed per-instance buffer.
 
-**[`struct FaunaDraw`](../../src/render.hpp#L59)**
+**[`struct FaunaDraw`](../../src/render.hpp#L62)**
 
 Simulation-to-render packet with species, clip, phase, size, yaw, feet and tilt.
 
-**[`struct FaunaMesh`](../../src/render.hpp#L60)**
+**[`struct FaunaMesh`](../../src/render.hpp#L63)**
 
 GPU animal data plus per-clip bounds and contact samples for shadow placement.
 
-**[`struct FaunaMesh::Box`](../../src/render.hpp#L61)**
+**[`struct FaunaMesh::Box`](../../src/render.hpp#L64)**
 
 An articulated part’s envelope across the samples of a clip.
 
-**[`struct Renderer`](../../src/render.hpp#L69)**
+**[`struct Renderer`](../../src/render.hpp#L72)**
 
 Owns loaded geometry, programs, framebuffers, history and per-frame submission lists.
 

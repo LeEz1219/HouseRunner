@@ -24,26 +24,12 @@ bool PlayScreen::capture(Game& g,Window* win,const Press& p){
   if(k>=Key::Keypad1&&k<=Key::Keypad9)g.travel(k-Key::Keypad1);
   if(action==Respawn)g.travel(g.m.location);
   if(action==ToggleHUD)g.hud=!g.hud;
-  if(action==Grip&&!g.m.flying){g.m.toggleGrip();g.audio.grip(g.prefs.model,g.m.grip);}
+  if(action==Grip)g.toggleGrip();
   if(action==Ultimate)g.ultimate();
   if(action==ClassTrait)g.useTrait();
-  if(action==Secondary||k==Mouse::Right){
-   if(!g.run.skills.secondary)g.attack(true);
-   else g.secondaryQueued=g.run.skills.secondary<=secondaryBuffer;
-  }
+  if(action==Secondary||k==Mouse::Right)g.secondary();
  }
- if(action==Primary||k==Mouse::Left){
-  const int source=k==Mouse::Left?1:2;
-  g.primaryHeld=down?g.primaryHeld|source:g.primaryHeld&~source;
-  if(down&&!g.charging){
-   if(g.run.skills.primary)g.primaryQueued=true;
-   else{g.charging=true;g.windTicks=0;}
-  }
-  if(!down&&!g.primaryHeld){
-   g.primaryQueued=false;
-   if(g.charging)g.attack(false);
-  }
- }
+ if(action==Primary||k==Mouse::Left)g.primary(k==Mouse::Left?1:2,down);
  return true;
 }
 void PlayScreen::motion(Game& g,Window*,const Event& e){

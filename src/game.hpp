@@ -1,14 +1,11 @@
 #pragma once
+#include "world.hpp"
 #include "render.hpp"
-#include "session.hpp"
 #include "horror_render.hpp"
-#include "fauna.hpp"
 #include "title_accent.hpp"
-#include "motion.hpp"
 #include "audio.hpp"
 #include "settings.hpp"
 #include "screens.hpp"
-#include "roster.hpp"
 #include "gpu.hpp"
 #include <atomic>
 #include <sstream>
@@ -27,28 +24,19 @@ inline U menuDelay(bool vsync,double elapsed){
  const double left=1./(vsync?250:60)-elapsed;
  return left>.001?U(left*1000):0;
 }
-struct Game {
+// The simulation with a player in front of it: screens, picture, sound and
+// saved preferences. World never calls up into Game except through on().
+struct Game : World {
  Renderer& r;
- Motion m;
- Fauna fauna;
- Session run;
  HorrorRender horror;
- int windTicks=0,initialLocation=1,explorationLight=0;
  bool newRecord=false,directorHud=false;
  void beginRun(bool live,int tier,uint32_t seed=0);
  void returnToTitle();
  void toggleNVG();
- void survivalLight();
- void refreshOnKill(int before);
- void ultimate();
- int traitLeft=0,traitCooldown=0,traitTotal=0,ultimatePose=0;
  float previewTrait=0,calmTime=0;
- bool activeTrait(int cls)const{return traitLeft>0&&roster[prefs.model].classId==cls;}
- void useTrait();
- void tickTrait();
- void endTrait();
+ // On other pages a bound key must not spend the trait.
+ void useTrait(){if(page==Play)World::useTrait();}
  void applyTraitArt();
- Damage d;
  Beast beast,preview;
  Settings prefs;
  bool persist=false,dragging=false;
@@ -65,16 +53,10 @@ struct Game {
  bool front=false,restart=false,previewFlight=false;
  bool pendingGpu()const{return activeGpu!=prefs.gpu;}
  int aimDrag=-1;
- bool jumpDown=false,allowThrust=false,hoverDown=false,queuedJump=false,tapPrimed=false;
- U lastTap=0;
- float pressedFor=0,flightBlend=0;
  void resetGesture();
  void relaunch();
- void jumpKey(bool down,U now);
  void titleScene(float dt,int width,int height);
  std::string key(int a)const{return keyName(prefs.keys[a]);}
- // Personal bests compare the default 100% body and hitbox only.
- bool standardBody()const{return prefs.size==100&&prefs.hitbox==100;}
  // Preference writes flush to disk, so group them outside of play. Records,
  // restarts and exit write at once.
  static constexpr float saveQuiet=.5f,saveRetry=2.f;
@@ -85,6 +67,7 @@ struct Game {
  void saveSettings(){unsaved=persist;saveDelay=saveQuiet;}
  void settleSettings(float dt);
  bool flushSettings(bool quiet=false);
+ // Fit the hero and remember it in the preferences.
  bool equip(int who,int scale,int box,bool start=false);
  bool held(int action,const B* keys,U mouse)const;
  void choose(int index);
@@ -97,19 +80,6 @@ struct Game {
  bool menuKey(int code);
  // Bindings that work both in play and on the pause page.
  bool hotkey(Window* win,int action);
- void attack(bool secondary);
- // Clear eligibility for a record at another speed, body or hitbox size.
- void qualify();
- // Warn about, then stop ranking, time on the roof without a way to follow.
- void checkReach();
- // Survival presses made during recovery. Primary waits for as long as it is
- // held, secondary for the last secondaryBuffer ticks.
- bool primaryQueued=false,secondaryQueued=false;
- // Bit 0 is the fixed left button, bit 1 the bound key. The shot fires when
- // the last one is released.
- int primaryHeld=0;
- void queuedAttacks();
- void impacts(int count,int serial);
  void posePreview(float dt);
  // Pose the hero, collect the visible wildlife and render the room.
  void apartment(float dt,int width,int height);
@@ -124,9 +94,9 @@ struct Game {
  int musicScene(float dt);
  void handleInput(Window* win,Event e);
  std::atomic<bool> muted{false};
- bool playing=true,fullscreen=false,stats=false,hud=true,charging=false,jump=false;
+ bool playing=true,fullscreen=false,stats=false,hud=true;
  bool sound=false,vsync=true,captured=true;
- int mode=0,frames=0;
+ int frames=0;
  Page page=Play;
  PlayScreen play;
  PauseScreen pause;
@@ -143,9 +113,9 @@ struct Game {
  Screen* const screens[PageCount]={&play,&pause,&map,&console,&cast,&bindings,&graphics,
                                    &title,&guide,&setup,&results,&scareGuide};
  Screen& screen(){return *screens[page];}
- float age=0,dtBank=0,rate=1,elapsed=0,fps=0,noticeTime=0,vertical=0;
+ float age=0,dtBank=0,elapsed=0,fps=0,noticeTime=0;
  std::string note;
- explicit Game(Renderer& r):r(r),m(r.room),fauna(m),d(r.room){d.motion=&m;d.fauna=&fauna;fauna.audio=&audio.fauna;fauna.enabled=false;}
+ explicit Game(Renderer& r):World(r.room),r(r){fauna.audio=&audio.fauna;}
  void popup(std::string s){note=s;noticeTime=2;}
  void output(std::string s){console.print(std::move(s));}
  void change(Page p);
@@ -153,11 +123,14 @@ struct Game {
  void repair();
  void light(int i);
  void quality(int i);
+ void breach(V point,float radius);
  void fire(float radius,bool stomp);
  void command(std::string s);
  void input(Window* win,Event e);
  void animate(float dt);
  void tick(float dt,float walk,float strafe,bool sprint);
+protected:
+ void on(const Signal&)override;
 };
 struct UI {
  TitleAccent titleAccent;

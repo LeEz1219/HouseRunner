@@ -161,10 +161,10 @@ The defeat card and the short guard against confirming it by accident.
 |---|---|
 | [`void PlayScreen::enter(Game& g,Page)`](../../src/play.cpp#L3) | Start a run’s first frame with clean history and the flight hint. |
 | [`bool PlayScreen::capture(Game& g,Window* win,const Press& p)`](../../src/play.cpp#L7) | Translate every press and release into menus, shortcuts, movement and attacks. |
-| [`void PlayScreen::motion(Game& g,Window*,const Event& e)`](../../src/play.cpp#L49) | Aim with the captured pointer, or with a middle drag where capture is unavailable. |
-| [`void PlayScreen::wheel(Game& g,int turn)`](../../src/play.cpp#L55) | Adjust the camera distance. |
-| [`void PlayScreen::scene(Game& g,float dt,int width,int height)`](../../src/play.cpp#L56) | Advance and render the apartment at the current time scale, then any live scare. |
-| [`void PlayScreen::draw(UI& ui,Game& g,float x,float y)`](../../src/play.cpp#L60) | Lay out edge gradients, vitals, abilities, the minimap and timing statistics. |
+| [`void PlayScreen::motion(Game& g,Window*,const Event& e)`](../../src/play.cpp#L35) | Aim with the captured pointer, or with a middle drag where capture is unavailable. |
+| [`void PlayScreen::wheel(Game& g,int turn)`](../../src/play.cpp#L41) | Adjust the camera distance. |
+| [`void PlayScreen::scene(Game& g,float dt,int width,int height)`](../../src/play.cpp#L42) | Advance and render the apartment at the current time scale, then any live scare. |
+| [`void PlayScreen::draw(UI& ui,Game& g,float x,float y)`](../../src/play.cpp#L46) | Lay out edge gradients, vitals, abilities, the minimap and timing statistics. |
 
 ## map.cpp
 

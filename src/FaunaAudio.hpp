@@ -1,4 +1,8 @@
 #pragma once
+#ifdef HR_SIMULATION
+#error "The simulation must not depend on sound"
+#endif
+#include "creature_sounds.hpp"
 #include <algorithm>
 #include <array>
 #include <atomic>
@@ -12,7 +16,7 @@
 // HouseRunner's existing SDL device drives this mixer at 48 kHz. No files,
 // allocations, locks or game objects are accessed from the audio callback.
 // One emitter per species. The game thread publishes triggers and positions.
-class FaunaAudio {
+class FaunaAudio final : public CreatureSounds {
 public:
     enum Event { Motion, Alert, Attack, Hurt };
     static constexpr unsigned SpeciesCount=40, EventCount=4;
@@ -39,7 +43,7 @@ public:
 
     // Signed listener-right projection in [-1,1]. Track once per game tick
     // so an ongoing sound follows its owner as the camera turns.
-    void track(int species,float metres,float pan) noexcept {
+    void track(int species,float metres,float pan) noexcept override {
         if(unsigned(species)>=SpeciesCount) return;
         if(!std::isfinite(metres)||!std::isfinite(pan)) { metres=Radius; pan=0; }
         auto distance=uint32_t(std::clamp(metres,0.f,Radius)*(65535.f/Radius)+.5f);
@@ -47,7 +51,7 @@ public:
         positions[species].store(distance|(side<<16),std::memory_order_relaxed);
     }
 
-    void play(int species,int event,float metres,float pan,float gain=1.f) noexcept {
+    void play(int species,int event,float metres,float pan,float gain=1.f) noexcept override {
         if(unsigned(species)>=SpeciesCount || unsigned(event)>=EventCount ||
            !std::isfinite(metres) || !std::isfinite(pan) || !std::isfinite(gain) ||
            metres>=Radius || gain<=0.f) return;

@@ -1,4 +1,7 @@
 #pragma once
+#ifdef HR_SIMULATION
+#error "The simulation must not depend on the renderer"
+#endif
 #include "platform.hpp"
 #include "beast.hpp"
 #include "damage.hpp"

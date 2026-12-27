@@ -24,10 +24,8 @@ void Game::change(Page p){
 }
 void Game::travel(int i){
  if(i<0||i>=9)return;
- if(run.survival){popup("Travel is disabled in Survival");return;}
- endTrait();traitCooldown=0;ultimatePose=0;
- resetGesture();flightBlend=0;charging=false;run.skills.refresh();dtBank=0;
- m.travel(i);fauna.onTravel();r.seq=0;audio.event(Audio::Travel);popup(places[i]);
+ if(run.survival)popup("Travel is disabled in Survival");
+ else moveTo(i);
 }
 void Game::repair(){
  if(run.survival){popup("Repair is available in Exploration");return;}
@@ -46,124 +44,25 @@ void Game::light(int i){
 void Game::quality(int i){
  r.quality=i;r.seq=0;popup(tiers[i]);saveSettings();
 }
+// Light the edges of a new hole. The renderer keeps the last eight.
+void Game::breach(V point,float radius){
+ for(int i=7;i>0;--i)r.breaches[i]=r.breaches[i-1];
+ r.breaches[0]={point,radius*1.27f};
+}
 void Game::fire(float radius,bool stomp){
  auto& p=m.pose;
  d.muzzle=p.center+(p.up+p.facing)*(.0045f*m.size);
  Hit hit=stomp?Hit{-1,p.center-p.up*m.radius,p.up,0}:d.targetRay(m.camera.eye,m.camera.forward,10);
  int before=d.removed;
  fauna.alarm(p.center);d.fire(hit,radius,stomp);
- if(d.removed!=before){
-  for(int i=7;i>0;--i)r.breaches[i]=r.breaches[i-1];
-  r.breaches[0]={hit.point,radius*1.27f};
- }
+ if(d.removed!=before)breach(hit.point,radius);
  r.impact={hit.point,stomp?.85f:1.4f};
  audio.event(stomp?Audio::Stomp:Audio::Blast);
  charging=false;p.charge=0;p.attack=1;
 }
-void Game::impacts(int count,int serial){
- if(d.impactCount==count)return;
- r.impact={d.impactPoint,1.12f};
- if(d.serial!=serial){
-  audio.event(Audio::Break);
-  for(int i=7;i>0;--i)r.breaches[i]=r.breaches[i-1];
-  r.breaches[0]={d.impactPoint,d.impactRadius*1.27f};
- }
-}
-void Game::qualify(){
- if(rate!=1||!standardBody())run.ranked=false;
-}
-void Game::checkReach(){
- if(!run.ranked||m.pose.center.z<=Navigation::roofline){run.stranded=false;return;}
- if(run.ticks%(tickRate/2)==0){
-  const bool before=run.stranded;
-  run.stranded=!fauna.follows(m.pose.center);
-  if(run.stranded&&!before){
-   popup("Time out of the hunters' reach adds up across the run.");
-   noticeTime=4;
-  }
- }
- if(run.stranded&&++run.outside>=outsideTicks){
-  run.ranked=false;popup("Out of reach for too long. This run is unranked.");noticeTime=4;
- }
-}
-void Game::attack(bool secondary){
- // Input events act between steps, so a hit must settle its own eligibility.
- qualify();
- if(secondary)secondaryQueued=false;
- if(activeTrait(AlienClass))endTrait();
- int count=d.impactCount,serial=d.serial;
- auto& p=m.pose;int id=prefs.model;int kills=fauna.kills;
- fauna.alarm(p.center);d.attack(id,secondary,m.camera,p,m.size,m.radius);
- impacts(count,serial);
- audio.attack(id,secondary,p.charge);
- beast.secondary=secondary;
- if(run.survival){
-  if(secondary)run.skills.secondary=secondaryTicks;else run.skills.primary=primaryTicks;
- }
- refreshOnKill(kills);
- p.attack=1;p.charge=0;charging=false;
-}
-void Game::queuedAttacks(){
- // Runs ahead of the step, where an exactly timed press would take effect.
- if(secondaryQueued&&!run.skills.secondary)attack(true);
- if(primaryQueued&&!run.skills.primary){primaryQueued=false;charging=true;windTicks=0;}
-}
 void Game::tick(float dt,float walk,float strafe,bool sprint){
- auto& p=m.pose;
  if(page!=Play)return;
- queuedAttacks();
- // A single simulated step, attack or trait at another speed or body size
- // disqualifies the run. Settings changed and restored while paused do not.
- qualify();
- if(ultimatePose>0)--ultimatePose;
- age+=dt;noticeTime-=dt;++run.ticks;run.skills.tick();
- if(run.scares.tick())audio.scare(run.scares.id);
- if(run.survival){
-  if(run.cycle()==0){
-   fauna.day=run.days()+1;fauna.morning(run.clock.seconds[0]);fauna.dawn();
-   popup("Day "+std::to_string(fauna.day)+"    /    Dawn recovery");
-  }
-  survivalLight();
- }
- p.attack=std::max(0.f,p.attack-dt/(beast.secondary?.48f:.36f));
- if(charging){
-  const int full=int(std::ceil(roster[prefs.model].wind*tickRate));
-  windTicks=std::min(full,windTicks+(activeTrait(RobotClass)?2:1));p.charge=float(windTicks)/full;
- }
-
- if(allowThrust&&jumpDown)pressedFor+=dt/rate;
- const bool request=jumpDown&&allowThrust&&pressedFor>=.14f;
- const bool recharging=run.skills.depleted;
- const bool thrust=run.survival&&!activeTrait(FantasyClass)?run.skills.power(request,sprint,hoverDown):request;
- if(recharging&&!run.skills.depleted)audio.event(Audio::Recharge);
- if(jump&&!thrust&&m.canJump())audio.jump(prefs.model,!p.grounded);
- if(run.skills.depleted)allowThrust=false;
- float z=p.center.z;
- float factor=fauna.enabled&&fauna.stun>0&&!m.zoomies?.42f:1.f;
- m.step(dt,walk*factor,strafe*factor,sprint,jump,thrust,hoverDown);
- jump=queuedJump;queuedJump=false;
- flightBlend=clamp(flightBlend+dt*(m.flying?7.5f:-10.f),0.f,1.f);
- if(p.grounded)flightBlend=0;
- vertical=(p.center.z-z)/dt;
- int count=d.impactCount,serial=d.serial;
- int kills=fauna.kills;d.step(dt);impacts(count,serial);refreshOnKill(kills);
- const int priorHealth=fauna.health;
- fauna.step(dt,mode);
- tickTrait();
- checkReach();
- if(fauna.health>0){
-  if(priorHealth>30&&fauna.health<=30)audio.event(Audio::Critical);
-  updateDanger();
- }
- if(fauna.health<=0&&run.survival){
-  int& best=prefs.records[run.difficulty];
-  newRecord=run.ranked&&run.ticks/tickRate>best;
-  if(newRecord){best=int(run.ticks/tickRate);flushSettings();}
-  audio.scare(-1);change(GameOver);
- }else if(fauna.health<=0){
-  const string threat=fauna.slayer>=0?wildlife[fauna.slayer].name:"Wildlife";
-  travel(m.location);popup(threat+" defeated you. Back at "+places[m.location]);
- }
+ if(step(dt,walk,strafe,sprint))updateDanger();
  r.impact.w=std::max(0.f,r.impact.w-6*dt);
 }
 void Game::animate(float dt){
@@ -173,6 +72,17 @@ void Game::animate(float dt){
  beast.update(p,dt,clear,vertical/m.size);
  applyTraitArt();
  r.flare={p.center+(p.up+p.facing)*(.0045f*m.size),.37f*p.charge+.14f*p.attack};
+}
+void Game::applyTraitArt(){
+ float elapsed=traitLeft?heroClasses[roster[prefs.model].classId].duration-float(traitLeft)/tickRate:-1.f;
+ if(traitLeft&&(activeTrait(GhostClass)||activeTrait(AlienClass))){
+  const V tint=activeTrait(GhostClass)?V{.30f,.90f,1.f}:V{.6f,.98f,.47f};
+  for(auto& part:beast.parts){
+   float f=.30f+.21f*std::sin(elapsed*8+dot(part.center-beast.root,beast.up)*1280);
+   part.color=mix(part.color,tint,f);
+  }
+ }
+ Insignia::apply(beast,elapsed,ultimatePose>0?1.f-float(ultimatePose)/tickRate:-1.f);
 }
 void Game::settleSettings(float dt){
  if(!unsaved||page==Play)return;
@@ -194,19 +104,10 @@ bool Game::flushSettings(bool quiet){
  return false;
 }
 bool Game::equip(int who,int scale,int box,bool start){
- if(who<0||who>=heroCount||scale<50||scale>200||box<75||box>125)return false;
- const float body=scale*.01f,reach=.00345f*scale*.01f*box*.01f;
- const bool leave=m.phasing&&(!start||who!=prefs.model);
- // Test the spot Phase walk would return to before giving up the trait.
- if(!m.fits(body,reach,leave?m.phaseReturn():m.pose.center)){
-  popup("Too little clearance. Move into open space to grow.");return false;
- }
- if(leave)endTrait();
- if(!m.resize(body,reach))return false;
- if(who!=prefs.model){endTrait();calmTime=0;}
+ if(!World::equip(who,scale,box,start))return false;
+ if(who!=prefs.model)calmTime=0;
  prefs.model=who;prefs.size=scale;prefs.hitbox=box;
- beast.size=m.size;beast.radius=m.radius;beast.model=who;
- ultimatePose=0;m.pose.attack=m.pose.charge=vertical=0;beast.secondary=charging=primaryQueued=secondaryQueued=false;r.seq=0;
+ beast.size=m.size;beast.radius=m.radius;beast.model=who;beast.secondary=heavy;r.seq=0;
  if(!start){
   change(front?Title:Play);popup(roster[who].name);saveSettings();
  }

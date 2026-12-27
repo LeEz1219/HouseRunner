@@ -78,7 +78,7 @@ struct ScareTrack {
 struct Session {
  bool survival=false;
  // Eligible for a personal best. Requires the standard clock at start;
- // Game::tick clears it for good on any step at another speed or body size.
+ // World::step clears it for good on any step at another speed or body size.
  bool ranked=false;
  int outside=0;       // ticks spent out of every hunter's reach
  bool stranded=false; // result of the latest check, twice a second

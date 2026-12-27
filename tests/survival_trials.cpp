@@ -1,25 +1,25 @@
 // Full apartment simulation. A stationary defensive player uses the same attack,
 // camera, room geometry, AI, destruction and fixed-step code as a normal run.
 // Each tier shares the same sequence of seeds, locations and viewer policy.
-#include "../src/game.hpp"
+#include "../src/world.hpp"
 #include "room_fixture.hpp"
 #include <cstdlib>
 #include <memory>
 int main(int argc,char** argv){
     const int count=argc>1?std::clamp(std::atoi(argv[1]),1,90):9;
-    Renderer r;r.room=loadRoom();
-    auto game=std::make_unique<Game>(r);
-    auto& g=*game;
+    Room room=loadRoom();
+    auto world=std::make_unique<World>(room);
+    auto& g=*world;
     constexpr float dt=1.f/tickRate;
     puts("difficulty,seed,spawn,seconds,health,damage,kills,taps,ultimates,scares,days");
     for(int tier:{1,0,2})for(int rep=0;rep<count;rep++){
         g.initialLocation=(rep+1)%9;
         unsigned seed=311+rep;
-        g.beginRun(true,tier,seed);
+        g.start(true,tier,seed,{});
         g.equip(0,100,100,true);
         int damage=0,taps=0,ults=0,scares=0;
         V last{};int alert=0;
-        for(int j=0;j<g.run.dayTicks()&&g.page==Play;j++){
+        for(int j=0;j<g.run.dayTicks()&&!g.over;j++){
             if(j%12==0){
                 // Distant and occluded threats cannot be targeted. Reacquire
                 // from the HUD at 10 Hz. Allow a 400 ms startup reaction.
@@ -46,7 +46,7 @@ int main(int argc,char** argv){
                 }
             }
             int hp=g.fauna.health;
-            g.tick(dt,0,0,false);
+            g.step(dt,0,0,false);
             if(hp>g.fauna.health)damage+=hp-g.fauna.health;
             if(g.run.scares.remaining==ScareTrack::duration)++scares;
         }

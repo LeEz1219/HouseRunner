@@ -74,7 +74,7 @@ The inner two thirds receive full strength. A 60-point blast at the rim gives 24
 
 ### Kill resets, class incentives and flight
 
-[`Game::refreshOnKill`](src/session.cpp) heals per credited kill, refreshes all weapon timers and the complete tank, and zeroes the trait cooldown. The active effect can continue. The player receives the cooldown reset even on Hard where the per-kill HP reward is zero. A simultaneous multi-kill pays for each kill with one refresh of the kit. Immediate and delayed weapon paths both check kill counts.
+[`World::refreshOnKill`](src/world.cpp) heals per credited kill, refreshes all weapon timers and the complete tank, and zeroes the trait cooldown. The active effect can continue. The player receives the cooldown reset even on Hard where the per-kill HP reward is zero. A simultaneous multi-kill pays for each kill with one refresh of the kit. Immediate and delayed weapon paths both check kill counts.
 
 A full tank holds 9,600 integer units. Normal flight and hover cost 20 per powered tick. Sprint without hover costs 35. Emptying from full takes 480 or $\lceil9600/35\rceil=275$ ticks respectively. Passive refill adds 16 units each tick, 600 ticks or 5 s from empty. Depletion prevents powered reuse until full. A kill, active trait or an early stop can change observed uptime.
 
@@ -199,7 +199,7 @@ Earlier reports are useful controls when read with their own rules and output sc
 
 ### Simulated player
 
-[`survivalLab`](src/lab.cpp) constructs a fresh game per trial against apartment collision data. [`PlayerBot`](tests/player_bot.hpp) owns its random stream, uses normal input handlers and advances `Game::tick` at 120 Hz without rendering. It observes every six ticks, or 20 Hz. A scare clears the target and blocks new observation, aiming, weapon choices and escape initiation. Already-started movement and flight sequences can continue.
+[`survivalLab`](src/lab.cpp) constructs a fresh [`World`](src/world.hpp) per trial against apartment collision data. [`PlayerBot`](tests/player_bot.hpp) owns its random stream, uses the same controls as the game and advances `World::step` at 120 Hz. No renderer, sound or settings exist in the lab. It observes every six ticks, or 20 Hz. A scare clears the target and blocks new observation, aiming, weapon choices and escape initiation. Already-started movement and flight sequences can continue.
 
 | Profile | Reaction, ticks | Aim lag, scans | Minimum cast interval, ticks | Error per axis | Maximum turn, rad/s | Flee below HP | Lift gap, ticks | Escape draw |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|

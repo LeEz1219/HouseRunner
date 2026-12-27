@@ -16,13 +16,13 @@ World units are metres and seconds. IDs below are zero-based indices into [`wild
 
 | Stage | Read this function | What changes |
 |---|---|---|
-| Start | [`Game::beginRun`](src/session.cpp), [`Fauna::reset`](src/fauna.cpp) | Snapshot clock, repair room, place player, choose roster, reset orders. Survival calls `morning` to prepare navigation and protection. |
-| Tick | [`Game::tick`](src/game.cpp) | Advance session, scares and light, process dawn, move player, resolve delayed weapon hits and kill rewards. |
+| Start | [`World::start`](src/world.cpp), [`Fauna::reset`](src/fauna.cpp) | Snapshot clock, repair room, place player, choose roster, reset orders. Survival calls `morning` to prepare navigation and protection. |
+| Tick | [`World::step`](src/world.cpp) | Advance session, scares and light, process dawn, move player, resolve delayed weapon hits and kill rewards. |
 | Observe | [`Fauna::step`](src/fauna.cpp) | Filter player velocity, replenish a single navigation request, run strategic logic before individual brains. |
 | Coordinate | [`direct`, `assess`, `pressureWave`, `broadcast`](src/director.cpp) | Read cached actor evidence, update danger, service periodic sweeps, sample steps and send eligible movement reports. |
 | Decide | [`think`, `sense`, `enter`](src/fauna.cpp) | Update gravity or climb, sensory memory, the state machine and animation phase. An individual can also alert the local pack. |
 | Move | [`investigate`](src/director.cpp), [`Navigation::plan`](src/navigation.cpp), [`beginClimb`](src/climb.cpp), `steer` | Turn a search clue into waypoints and test actual mesh contacts. Chase uses short-range steering. |
-| Resolve | `strike`, [`Game::tickTrait`](src/traits.cpp) | Evaluate committed contacts, process defense, then expire player effects and check defeat. |
+| Resolve | `strike`, [`World::tickTrait`](src/traits.cpp) | Evaluate committed contacts, process defense, then expire player effects and check defeat. |
 
 At 120 Hz a nominal tick has 8.333 ms of simulated time. Actors within 0.55 m and dying actors think each step. Others accumulate time in `bank` until it reaches 0.1 s. Their next `think` consumes that whole interval. Cooldown, poise, retreat from assignment (`excluded`, `withdraw`) and report lifetime are updated in `step` on the finer clock. Memory, sense timer and state age advance in `think`. Distant agents can therefore see a report expire between decisions. Timers use floats in the actor layer. Treat a threshold as the first update at or past the deadline.
 

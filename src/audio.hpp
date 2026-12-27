@@ -1,4 +1,7 @@
 #pragma once
+#ifdef HR_SIMULATION
+#error "The simulation must not depend on sound"
+#endif
 #include "FaunaAudio.hpp"
 #include "hero_audio.hpp"
 #include "event_audio.hpp"

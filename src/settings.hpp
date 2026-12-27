@@ -1,4 +1,7 @@
 #pragma once
+#ifdef HR_SIMULATION
+#error "The simulation must not depend on the settings"
+#endif
 #include "clock.hpp"
 #include <string>
 

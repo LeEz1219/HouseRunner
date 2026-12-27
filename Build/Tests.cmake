@@ -18,6 +18,12 @@ foreach(name accent balance climb combat controls cycle_lighting director event_
 endforeach()
 # Skipped where the SDL2 development headers are missing.
 set_tests_properties(platform PROPERTIES SKIP_RETURN_CODE 77)
+# Linked to the simulation alone, so a call into any other part fails here.
+add_executable(world_test tests/world_test.cpp)
+target_include_directories(world_test PRIVATE src tests)
+target_compile_definitions(world_test PRIVATE HR_SIMULATION)
+target_link_libraries(world_test PRIVATE simulation)
+add_test(NAME world COMMAND world_test)
 hr_test(fauna --room)
 hr_test(durability --room)
 hr_test(lighting --fauna)

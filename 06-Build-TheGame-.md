@@ -171,7 +171,7 @@ python3 Build/package_game.py Ubuntu-x86_64
 
 The suite includes smoke, graphics and startup tests, navigation bake verification, AI and combat checks, audio, settings, statistical fixtures and single-worker versus multi-worker comparisons. Use `ctest --test-dir Build/Ubuntu -N` to list them. To run only a few, append `-R 'nav|director|climb'` to the CTest command. CMake remembers the option. Configure again with `-DHR_FULL_TESTS=OFF` for just the game and smoke test.
 
-Run the 22 gameplay regression checks alone with `LIBGL_ALWAYS_SOFTWARE=1 SDL_AUDIODRIVER=dummy ctest --test-dir Build/Ubuntu -R '^review$' --output-on-failure`. They use the apartment, temporary profiles and an offscreen SDL window. The full Ubuntu configuration has 36 CTest entries.
+Run the 22 gameplay regression checks alone with `LIBGL_ALWAYS_SOFTWARE=1 SDL_AUDIODRIVER=dummy ctest --test-dir Build/Ubuntu -R '^review$' --output-on-failure`. They use the apartment, temporary profiles and an offscreen SDL window. The full Ubuntu configuration has 39 CTest entries.
 
 CMake supplies the version shown by `--help`, the title and console, Windows resources and the Mac bundle. The packager reads that build’s CMake cache. The v0.2.0 packages use the prefix `HouseRunnerV0.2.0-` followed by `Ubuntu-x86_64`, `Windows-x64` or `macOS-arm64` and `.zip`.
 

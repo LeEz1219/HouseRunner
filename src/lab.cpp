@@ -5,6 +5,9 @@
 #include <charconv>
 #include <memory>
 #include <iomanip>
+#include <sstream>
+#include <string>
+#include <vector>
 #ifndef _WIN32
 #include <unistd.h>
 #include <sys/wait.h>
@@ -65,20 +68,19 @@ Experiment parseLab(int argc,char** argv){
     if(!a.minutes)a.minutes=(a.schedule.total()*(a.tier==0?10:a.tier==1?4:3)+59)/60;
     return a;
 }
-std::string trial(Renderer& r,const Experiment& a,int index){
+std::string trial(Room& room,const Experiment& a,int index){
     int id=a.hero>=0?a.hero:index%heroCount;
     unsigned seed=a.seed+a.stride*index;
-    auto state=std::make_unique<Game>(r);
+    auto state=std::make_unique<World>(room);
     auto& g=*state;
-    g.prefs.cycle=a.schedule;g.initialLocation=a.spawn;
-    g.beginRun(true,a.tier,seed);
+    g.initialLocation=a.spawn;
+    g.start(true,a.tier,seed,a.schedule);
     check(g.equip(id,100,100,true),"Cannot equip hero");
-    g.captured=true;
     PlayerBot bot(seed,a.profile,a.traits);
     auto& f=g.fauna;auto& stats=f.pace.stats;
     int trait=0,guard=0,guardRun=0,maxGuard=0,air=0,airRun=0,maxAir=0,scares=0;
     const int cap=a.minutes*60*tickRate;
-    while(g.page==Play&&g.run.ticks<cap){
+    while(!g.over&&g.run.ticks<cap){
         trait+=g.traitLeft>0;
         if(f.guarded){++guard;maxGuard=std::max(maxGuard,++guardRun);}else guardRun=0;
         bot.step(g);
@@ -87,7 +89,7 @@ std::string trial(Renderer& r,const Experiment& a,int index){
     }
     int damage=stats.damage[0]+stats.damage[1]+stats.damage[2];
     check(damage==100+stats.healing-f.health,"Health accounting failure");
-    bool died=g.page==GameOver;
+    const bool died=g.over;
     check(died||g.run.ticks==cap,"Unexpected simulation stop");
     std::ostringstream out;
     const auto& t=a.schedule.seconds;
@@ -108,10 +110,10 @@ std::string trial(Renderer& r,const Experiment& a,int index){
 }
 int survivalLab(int argc,char** argv){
     auto a=parseLab(argc,argv);
-    Renderer room;room.room=loadRoom();
+    Room room=loadRoom();
     constexpr const char* columns="difficulty,seed,hero,class,profile,traits_enabled,day_s,afternoon_s,night_s,limit_s,seconds,died,kills,damage,day_damage,afternoon_damage,night_damage,healing,trait_healing,prevented,trait_s,guard_s,max_guard_s,flight_s,max_flight_s,flights,taps,charged,secondaries,ultimates,ult_kills,max_chain,traits,hunts,attacks,hits,dispatches,quiet_s,scares,killer,spawn,remote_calls,remote_orders,unsensed_calls,routes,replans,reroutes,relief_s,searches_s,contact_s,long_gap_s,peak_menace";
 #ifdef _WIN32
-    // Game mutates room pieces. Reuse the same reset path as a POSIX worker,
+    // A world mutates room pieces. Reuse the same reset path as a POSIX worker,
     // without sharing mutable world state or depending on fork under Windows.
     if(a.jobs>1)std::fputs("Running balance trials sequentially on Windows.\n",stderr);
     puts(columns);

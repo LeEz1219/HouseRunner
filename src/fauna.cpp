@@ -1,5 +1,4 @@
 #include "fauna.hpp"
-#include "FaunaAudio.hpp"
 
 //        Healing   Bite   Senses  Speed   Join   Quiet  Day Night Group
 //       kill dawn                                  (seconds)
