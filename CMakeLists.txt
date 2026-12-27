@@ -18,7 +18,9 @@ list(TRANSFORM simulation REPLACE "(.+)" "${PROJECT_SOURCE_DIR}/src/\\1.cpp")
 list(REMOVE_ITEM sources ${simulation})
 add_library(simulation STATIC ${simulation})
 target_compile_definitions(simulation PRIVATE HR_SIMULATION)
-target_compile_options(simulation PUBLIC -fno-math-errno)
+# Clang may round a*b+c once where GCC, in ISO mode, rounds twice. Keep them
+# alike, or points on a cell edge of the navigation grid change sides.
+target_compile_options(simulation PUBLIC -fno-math-errno -ffp-contract=off)
 add_library(engine STATIC ${sources})
 target_link_libraries(engine PUBLIC simulation)
 add_executable(HouseRunner src/main.cpp)

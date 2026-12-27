@@ -94,11 +94,13 @@ jobs:
       - name: Exercise clock, movement and route planning on ARM64
         run: |
           clang++ -O2 -std=c++17 tests/session_test.cpp -o Build/Apple/session
-          clang++ -O2 -std=c++17 tests/motion_test.cpp src/motion.cpp -o Build/Apple/motion
-          clang++ -O2 -std=c++17 tests/navigation_test.cpp src/navigation.cpp -o Build/Apple/navigation
+          clang++ -O2 -std=c++17 -ffp-contract=off tests/motion_test.cpp src/motion.cpp -o Build/Apple/motion
+          clang++ -O2 -std=c++17 -ffp-contract=off tests/navigation_test.cpp src/navigation.cpp -o Build/Apple/navigation
+          clang++ -O2 -std=c++17 -ffp-contract=off tools/navigation/bake.cpp -o Build/Apple/nav_bake
           Build/Apple/session
           Build/Apple/motion
           Build/Apple/navigation
+          Build/Apple/nav_bake --check
       - name: Test extracted app and hidden OpenGL window
         run: |
           unzip -q Build/dist/*.zip -d Build/check
