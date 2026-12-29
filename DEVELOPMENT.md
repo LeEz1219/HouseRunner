@@ -1,6 +1,16 @@
-# HouseRunner v0.2.0 development notes
+# HouseRunner v0.9.0 development notes
 
-> These measurements and build notes cover v0.2.0 with SDL2 and OpenGL. For v0.9.0, see the [UE5 build instructions](UE5/README.md) and [platform verification](UE5/VERIFICATION.md).
+[Overview](README.md) · [Build and stage](06-Build-TheGame-.md) · [Windows project](UE5/README.md) · [Player guide](UE5/PLAYER_GUIDE.md) · [Release checks](UE5/VERIFICATION.md)
+
+The v0.9.0 package uses Unreal Engine 5.9.0, **Win64 Development** and the [Apartment level](UE5/Content/HouseRunner/Apartment.umap). Reproduce a reported problem on the appropriate side of the editor boundary. A simulation failure can appear without a viewport. A gap between a chair and the floor may depend on the cooked mesh, the live pawn or both. Record the target and map with the first failing step.
+
+## Build the Unreal project on Windows
+
+For the Windows project, [verify the LFS objects](06-Build-TheGame-.md#get-the-project-and-its-assets) before opening a level. Compile **HouseRunnerEditor** and **HouseRunner**. The [runtime module](UE5/Source/HouseRunner/HouseRunner.Build.cs) uses precise floating-point semantics, disables unity builds and precompiled headers and enables exceptions. The editor also loads [HouseRunnerAuthor](UE5/Source/HouseRunnerAuthor). An ordinary build uses the saved packages. Keep authoring runs separate from compilation.
+
+## Build the SDL2 game with CMake
+
+The `Build/Ubuntu` commands, `src/` paths, CTest results, Mesa timings and simulation studies in these notes refer to the v0.2.0 CMake project.
 
 The native Linux game builds with C++17, SDL2 and desktop OpenGL 3.3 core. The repository contains sources, room data, three Blender projects, the runtime banks, sound generators and tests. Survival combines movement reports, encounter recovery, route planning and traversal. Exploration keeps the shared skills and scares with free attacks and unlimited thrust.
 
@@ -9,6 +19,20 @@ After [setting up the Ubuntu test build](06-Build-TheGame-.md#checks-for-maintai
 Run `ctest --test-dir Build/Ubuntu -R '^review$' --output-on-failure` in the full Ubuntu build to exercise the 22 [gameplay regression checks](tests/review_test.cpp). They cover player input, delayed attacks, records, retries, rooftop routes, pursuit, nests and the UI. The Linux graphics checks use SDL offscreen with OpenGL.
 
 ## Code map
+
+### UE5 Rebuild
+
+| Change | Files | What to check before staging |
+|---|---|---|
+| Startup, shutdown and data | [Controller](UE5/Source/HouseRunner/Private/HouseRunnerGame.cpp), [session](UE5/Source/HouseRunner/Private/RunnerSession.cpp), [files](UE5/Source/HouseRunner/Private/Game/RunnerFiles.cpp) | Resolve `RunnerData` from project content. Set its root before constructing the renderer. Detach spatial output before releasing the session. |
+| Input, menus and timers | [Events](UE5/Source/HouseRunner/Private/Game/input.cpp), [bindings](UE5/Source/HouseRunner/Private/Game/settings.cpp), [fixed steps](UE5/Source/HouseRunner/Private/Game/RunnerTick.cpp) | Reproduce a press and release across a page change. Include lost focus and a remapped side button. |
+| Clock, effects and rewards | [World](UE5/Source/HouseRunner/Private/Game/world.cpp), [session rules](UE5/Source/HouseRunner/Private/Game/session.hpp), [traits](UE5/Source/HouseRunner/Private/Game/traits.cpp) | Compare a kill at release with one on a later step. Check active effects separately from recovery. |
+| Contacts and destruction | [Motion](UE5/Source/HouseRunner/Private/Game/motion.cpp), [damage](UE5/Source/HouseRunner/Private/Game/damage.cpp), [pawn](UE5/Source/HouseRunner/Private/RunnerPawn.cpp), [fracture](UE5/Source/HouseRunner/Private/RunnerFracture.cpp) | Record the piece ID, support, revision and collision state before damage, after damage and after **T**. |
+| Wildlife | [Controller](UE5/Source/HouseRunner/Private/Game/fauna.cpp), [Director](UE5/Source/HouseRunner/Private/Game/director.cpp), [grid](UE5/Source/HouseRunner/Private/Game/RunnerGrid.cpp), [navigation](UE5/Source/HouseRunner/Private/Game/navigation.cpp) | Check the endpoint and line of sight after a route request. A partial route can be useful. |
+| Characters and overlays | [Pose export](UE5/Source/HouseRunner/Private/Game/CharacterExport.cpp), [meshes](UE5/Source/HouseRunner/Private/RunnerCharacters.cpp), [HUD](UE5/Source/HouseRunner/Private/RunnerGraphics.cpp) | Compare the world model, menu portrait and hitbox independently. |
+| Display and audio | [Quality](UE5/Source/HouseRunner/Private/RunnerQualitySettings.cpp), [mixer](UE5/Source/HouseRunner/Private/Game/audio.cpp), [emitters](UE5/Source/HouseRunner/Private/RunnerAudioSpatial.cpp) | Record target, output, scale, preset, GPU and whether a physical audio device was in use. |
+
+### SDL2 and OpenGL in v0.2.0
 
 | System | Files | Where to start |
 |---|---|---|
@@ -31,21 +55,29 @@ Run `ctest --test-dir Build/Ubuntu -R '^review$' --output-on-failure` in the ful
 
 ## Settings and the Survival clock
 
+**Windows profile.** The [controller](UE5/Source/HouseRunner/Private/HouseRunnerGame.cpp) constructs `HouseRunner/demo3.conf` under `FPaths::ProjectSavedDir()`. The supported [test launch](06-Build-TheGame-.md#build-the-editor-and-the-game) uses `-RunnerTestProfile` to leave that path empty. A normal `-Runner1920` launch needs a profile path. [Session::use1920Window](UE5/Source/HouseRunner/Private/RunnerSession.cpp) applies the temporary dimensions and calls `sessionOnly`. To diagnose a saved resolution that changes after **F4**, compare the stored fields with the session baseline before saving.
+
+**Linux and Mac profile paths.** Outside the editor, the [controller](UE5/Source/HouseRunner/Private/HouseRunnerGame.cpp) compares the project user directory with the project directory. When they coincide, it chooses `HouseRunner/Saved` under the platform user settings directory and appends `HouseRunner/demo3.conf`. Otherwise it respects the redirected Saved directory. Check the resolved path and a second launch on each native host before relying on persistence.
+
+[VerifyRunnerProfile](UE5/Source/HouseRunner/Private/Game/RunnerProfileChecks.cpp) works in a temporary directory. Two readers change different records and preferences. The second save must retain the first writer's better Medium time and music setting. The fixture also cycles presets, blocks the temporary filename with a directory, retries the write and appends an invalid line to exercise recovery. Check `.tmp` creation, `.bak` preservation and the final replacement separately when investigating permissions. Use copies of real profiles.
+
 Version 6 of the profile format appends `daySeconds`, `afternoonSeconds` and `nightSeconds` to the version 5 fields. The loader accepts versions 1–5 and fills in the standard schedule while preserving valid bindings, settings and records. Profiles before version 5 map retired model index 7 to Cindercrest. Versions 5 and 6 keep Axle at index 7. The next settings save writes version 6. Validation runs before replacing the in-memory profile or writing a new file. The save path uses a temporary file and an atomic rename. A profile that exists but is rejected (any parse or validation failure, a read error, or a version above 6) is never applied. `Settings::load` still merges the `easyBest`, `mediumBest` and `hardBest` values from its complete lines into `records`, never lowering one, and sets `preserve`. The next successful `Settings::save` renames that file to `demo3.conf.bak` after the replacement is flushed and immediately before the final rename, then clears `preserve`. If the backup rename fails, the save fails and the original stays in place. A missing file leaves `preserve` clear and never touches an existing backup.
 
-The game writes through `Settings::saveChanges`. It merges each difficulty’s best by maximum and applies local changes relative to the last successful load or save. Unedited preferences from a restored profile take effect on the next launch. Launch options such as `--mute` or `--size` apply to the current session. `Settings::sessionOnly` keeps them out of the profile unless the player changes the same setting in a menu. Keep the merge fields in sync with the versioned serializer when adding preferences. Pending writes survive page changes and retry every two seconds outside play, with one final attempt on exit.
+The game writes through [Settings::saveChanges](UE5/Source/HouseRunner/Private/Game/settings.cpp). It merges each difficulty’s best by maximum and applies local changes relative to the last successful load or save. Unedited preferences from a restored profile take effect on the next launch. In the CMake build launch options such as `--mute` or `--size` apply to the current session. `Settings::sessionOnly` keeps them out of the profile unless the player changes the same setting in a menu. Keep the merge fields in sync with the versioned serializer when adding preferences. Pending writes survive page changes and retry every two seconds outside play, with one final attempt on exit.
 
 A Survival run is eligible for a personal best only while `Session::ranked` holds. `Session::start` sets it from the standard clock. `World::qualify` clears it for good on any simulated step, attack, ultimate or trait with `rate != 1` or a body size or hitbox other than 100%. Input events act between steps, so a step check alone would miss them. Changes made and undone while the simulation is paused leave the run eligible. `World::checkReach` also clears it after `outsideTicks` in total on the roof where `Navigation::follows` finds no route for a flyer.
 
-`CycleSettings` defines the standard schedule, bounds and increment in whole seconds. The three sliders and `--cycle` accept 30 through 1200 seconds per phase in steps of 30. The title’s Survival page and the F6 shortcut in the main Controls & audio menu share the same controls. `cycleUI` in `src/screens.hpp` supplies the track positions for drawing and pointer input. The controls edit `prefs.cycle` before play. `Session::start` copies that schedule into `run.clock`. Changing the phosphor during a run affects the camera only.
+[CycleSettings](UE5/Source/HouseRunner/Private/Game/clock.hpp) defines the standard schedule, bounds and increment in whole seconds. The three sliders accept 30 through 1200 seconds per phase in steps of 30. The title’s Survival page and the F6 shortcut in the main Controls & audio menu share the same controls. The [screen definitions](UE5/Source/HouseRunner/Private/Game/screens.hpp) supply the track positions for drawing and pointer input. The SDL2 build uses `cycleUI` in `src/screens.hpp` and also accepts `--cycle`. The controls edit `prefs.cycle` before play. `Session::start` copies that schedule into `run.clock`. Changing the phosphor during a run affects the camera only.
 
 One second equals 120 gameplay steps. Menus suspend the simulation. The session derives `afternoonAt()`, `nightAt()` and `dayTicks()` from cumulative phase durations. Each phase starts on its exact boundary tick. The HUD countdown rounds remaining seconds up and scales its arc by the current phase length. The same clock drives lighting, ambient music, monster perception, dawn and the results screen.
 
-During Day the renderer computes the bright contribution as `(2^(3*(1-u)) - 1) / 7`, where `u` is elapsed Day time divided by the selected Day duration and clamped to [0,1]. The remaining contribution comes from Theater. Afternoon holds Theater at full weight. Night turns off room lighting and selects the white or green night vision pass. Dawn returns to Bright. A phase change or phosphor switch resets temporal history.
+During Day the bright contribution is `(2^(3*(1-u)) - 1) / 7`, where `u` is elapsed Day time divided by the selected Day duration and clamped to [0,1]. The remaining contribution comes from Theater. Afternoon holds Theater at full weight. In [FApartmentRuntime::Update](UE5/Source/HouseRunner/Private/HouseRunnerGame.cpp), follow the emission gains and light intensities separately. Night sets both bright and warm weights to zero while retaining a 0.28 light factor for the night path. In the OpenGL renderer Night turns off room lighting and selects the white or green night vision pass. A phase change or phosphor switch resets its temporal history. Dawn returns to Bright.
 
 The standard schedule is a preset of 300, 180 and 120 seconds. `CycleSettings::standard()` checks all three values individually. Only standard runs can update the best whole seconds stored for each difficulty. Custom runs still report completed days and time since dawn using their own schedule. A retry keeps the difficulty and schedule and draws a new seed.
 
 ## Skills, recovery and scares
+
+The [Windows checks](UE5/Source/HouseRunner/Private/Game/RunnerChecks.cpp) include a useful short clock case. Select the first slider, move left once and start Easy. Require 270 seconds of Day, a 570-second cycle and an unranked run. Save the position and damage serial before attempting travel and repair. Both must survive the rejected actions. Restore the standard clock with **F1** before checking ranked starts on the three tiers.
 
 In Survival, primary, secondary and ultimate cooldowns use 12, 120 and 2,400 steps. Fuel stores 9,600 units. Normal climb and hover spend 20 per step, sprint climb spends 35, and recharge adds 16 per step. Empty fuel prevents thrust until the tank is full. A kill refreshes cooldowns and fuel, including a kill from a delayed strike. Active trait effects keep their remaining time.
 
@@ -55,9 +87,11 @@ Survival disables passive regeneration. `World::refreshOnKill` applies the diffi
 
 `Pacing::traitHP` tracks the **35 HP** daily allowance shared by Dread call and Second sun. Only actual trait healing consumes it. `Pacing::morning` restores the allowance at dawn. Kills still refresh every skill and fuel, while the healing allowance survives both kills and hero changes. The HUD displays its remaining value above either healing trait. Exploration bypasses this limit.
 
-The scare generator uses its own seeded random stream. Each start draws one of 30 IDs with replacement and schedules the next interval uniformly in integer ticks. Its lower bound is 22 seconds. Its upper bound is the lesser of 92 seconds and 299 seconds minus the sum of the preceding three gaps. Since the three gaps total at most 276 seconds, at least 23 seconds always remain. Counting the initial delay, every four gaps span at most 299 seconds. This guarantees four starts in every rolling 300 seconds of active play. `ScareTrack::draw` spells out its integer mapping because the C++ standard leaves `uniform_int_distribution` to each library. The mapping matches libstdc++, so earlier Linux seeds keep their schedules and every platform now shares them. The bound couples successive intervals. No phase or difficulty multiplier affects the draws. The scare renderer and audio callback have no damage or collision path.
+The scare generator uses its own seeded random stream. Each start draws one of 30 IDs with replacement and schedules the next interval uniformly in integer ticks. Its lower bound is 22 seconds. Its upper bound is the lesser of 92 seconds and 299 seconds minus the sum of the preceding three gaps. Since the three gaps total at most 276 seconds, at least 23 seconds always remain. Counting the initial delay, every four gaps span at most 299 seconds. This guarantees four starts in every rolling 300 seconds of active play. `ScareTrack::draw` spells out its integer mapping because the C++ standard leaves `uniform_int_distribution` to each library. The mapping follows libstdc++ to preserve the earlier Linux schedules. Verify a seed on each new build before comparing traces. The bound couples successive intervals. No phase or difficulty multiplier affects the draws. The scare renderer and audio callback have no damage or collision path.
 
 ## Character classes and animation
+
+For Unreal, update the [ordered roster](UE5/Source/HouseRunner/Private/Game/roster.hpp), [combined indices](UE5/Source/HouseRunner/Private/RunnerCharacterFrame.h) and [rig data](UE5/Source/HouseRunner/Public/RunnerRigData.h) together. The 33 heroes precede 40 wildlife and 30 apparitions. Adding a hero would move both following ranges. Check the generated package names, accessories and first and last entry in each browser. Preserve old profile identities. The [gallery](03-Character-Art-Gallery.md#choose-the-right-project) maps the plate numbers to actual assets.
 
 The ordered `roster` is the stable model ID registry. Append new heroes and choose a named class. The browser computes the member rows from class membership, with a five-row selection window for larger classes. Reordering entries would also reorder saves, sound banks and art. The compiler checks class membership and the four-member minimum.
 
@@ -77,6 +111,24 @@ Phase walk skips interior contacts while retaining the exterior bounds. The move
 At runtime the procedural rig builds its pose first. The Blender bank then applies persistent body edits, a one-second ultimate action and the looping class animation. When both play, relative translations add and scales multiply. The same bank drives the hero preview. The shipped artist guide lists exportable properties and the role of C++ for freeform silhouette or gait changes.
 
 ## Sound, HUD and rendering
+
+### Windows display and sound
+
+**Resolution.** Compare `ApplyDisplay` with [FRunnerQualitySettings::Apply](UE5/Source/HouseRunner/Private/RunnerQualitySettings.cpp). The controller fits a window or requests the desktop in borderless mode. It reads the resulting viewport, which can change on a later tick. The preset scales the target in each dimension. The controller supplies a correction for the actual viewport. Inspect the logged target scale and screen percentage separately. **F3** reports the output. Capture that line when reporting a slow route.
+
+| Preset | [Base scale](UE5/Source/HouseRunner/Private/RunnerQuality.h) | Reduced below this dedicated memory | Reduced scale | Virtual shadow pages, base / reduced |
+|---|---:|---:|---:|---:|
+| Performance | 55% | 3,584 MiB | 50% | 1,024 / 512 |
+| Balanced | 100% | 7,680 MiB | 80% | 3,072 / 1,536 |
+| High | 125% | 11,264 MiB | 100% | 6,144 / 2,560 |
+
+These are selection thresholds and requested values. In the [offscreen bed check](UE5/VERIFICATION.md#current-windows-build) the 1280 × 800 run used reduced Balanced at 80%. The [editor images](UE5/VERIFICATION.md#screenshot-provenance) use a separate inspection setup. Keep earlier scripted performance samples, current collision checks and new measurements in separate rows.
+
+**Portrait.** When a defeat portrait looks inverted, inspect [the studio target](UE5/Source/HouseRunner/Private/RunnerCharacters.cpp) before [Interface.ush](UE5/Shaders/Interface.ush). The shader flips the vertical coordinate, averages four HDR samples, recovers coverage from inverse alpha and then maps the colour. A correct model in the apartment can still be misframed on the studio stage.
+
+**Sound.** Compare an isolated [Field guide preview](UE5/Source/HouseRunner/Private/Game/guide.cpp) with the animal in the room. Inspect the [acoustic frame](UE5/Source/HouseRunner/Private/RunnerAudioFrame.h), species index, source distance, available mono voices and stereo mix. The release checks rendered sample buffers in memory and ran the clients with `-nosound`. Record device playback and the listener position separately if tested.
+
+### Sound, HUD and OpenGL diagnostics in v0.2.0
 
 ### Music and event cues
 
@@ -121,6 +173,12 @@ These measurements compare successive images on a 0–255 channel scale during a
 
 ## Gameplay systems
 
+**A changed surface in v0.9.0.** Find its `HRPiece_N` tag. Compare the original survey, replacement contact shape and collision on the cooked actor. [RunnerContacts](UE5/Source/HouseRunner/Private/RunnerContacts.cpp) selects explicit ranges and validates individual records. If a new sculpt belongs in that set, check `UsesNewShape` and [regenerate the corresponding bank](UE5/Physics.md#editing-and-cooking-fracture-data) in a backed-up working copy. Recheck the horizontal bounds, the support immediately below the change, a ray from above and the affected navigation cells. The correct render alone cannot establish clearance.
+
+**A changed support.** Break a hanging glass and check its rack, then repair and repeat by breaking the rack first. The two outcomes should differ. Check affected props after partial repair as well. [SetGone](UE5/Source/HouseRunner/Private/RunnerPawn.cpp) counts lost supports and hides dependent decorations until all their groups return. The original garments and prints that [retired](UE5/Source/HouseRunner/Private/Game/common.hpp) excludes stay absent throughout.
+
+The following implementation notes describe the SDL2 controls and CMake fixtures. For shared combat rules see [the Windows simulation](UE5/Source/HouseRunner/Private/Game/world.cpp) and [balancing methods](05-Balancing-Methods.md).
+
 **Unlimited actions.** The shared controls stay active in both modes. Only Survival arms cooldowns and calls the fuel consumer. Exploration passes the requested thrust directly to the motion solver. The normal input gesture and full-shot charge requirement are unchanged. Changing runs clears all skill state. Survival preserves recovery timers across hero changes.
 
 **Mouse and audio sliders.** The mouse multiplier uses hundredths of the old 0.00242 radians per input count. For normalized pointer position t, the saved value is round(10 × 40^t) in [10,400]. This leaves extra travel for low sensitivity. Each audio channel uses a linear level from 0 to 100. A silent jump scare leaves the score level unchanged. A pointer release, focus loss or menu change commits a drag. Keyboard and console edits apply immediately. `Game::saveSettings` marks the profile as changed and `settleSettings` writes it after half a second without another edit, and never during play. New records, GPU restarts, minimizing and exit write at once. In the settings grid the four negative row indices denote sensitivity, music, effects and jump scares in that order.
@@ -133,15 +191,21 @@ These measurements compare successive images on a 0–255 channel scale during a
 
 ## Survival reproducibility
 
+For Windows keep the log from [RunnerDay](05-Balancing-Methods.md#the-windows-replays). The Easy script stops with a qualifying survivor. The other 18 starts span two tiers and nine initial locations and stop after 45 seconds or defeat. Record failures and time limits separately. Keep the daylight schedule, hero and starting location with the seed. The older CSV studies use a different input policy.
+
+### Replay tools for v0.2.0
+
 Open [the paired comparison](docs/Director-study.html) locally. Rebuild it without editing the saved runs using `python3 -B tools/encounter_study.py --current docs/encounters --html Build/Ubuntu/study.html`. To rerun the two Medium cases after compiling, use `./tools/director_trace.sh`. It also accepts zero-based indices in the range 0–98. For a fresh 297-run study use `python3 -B tools/encounter_study.py --current Build/Ubuntu/repeat --simulate 99 --jobs 4 --html Build/Ubuntu/repeat.html`.
 
 ### Additional diagnostics
 
-Run `JOBS=4 ./tools/survival_trials.sh Build/Ubuntu/trials` after compiling. The [study notes](docs/Survival.md) explain the cohorts and trial caps. The historical comparison uses the frozen bot and a [small harness](tools/control/control.cpp) for the control cohort. All new trial rows come from `--balance` in the shipped game.
+Run `JOBS=4 ./tools/survival_trials.sh Build/Ubuntu/trials` after compiling. The [study notes](docs/Survival.md) explain the cohorts and trial caps. The historical comparison uses the frozen bot and a [small harness](tools/control/control.cpp) for the control cohort. All new trial rows come from `--balance` in the v0.2.0 CMake executable.
 
 In a contact replay a low slanted prop could push a hovering player through the floor. Motion now checks each resolved position against the two permanent floor slabs. When a substep would end below the slab, motion rejects it and restores ground contact for an ordinary landing. The regression exercises the original wedge and a second low lip, testing hover release, retreat and Ghost phasing.
 
 ## How MazeRunner maps to the apartment
+
+The comparison and measurements below describe the original Director work. For a route in the rebuild, check the [loaded grid and changed surfaces](04-GameAI-Deep-Dive.md#which-apartment-does-a-hunter-search) before comparing an old trace with a new one.
 
 The reference is [LeEz1219/MazeRunner, main](https://github.com/LeEz1219/MazeRunner/tree/main/src/ai). The apartment adapts its evidence and pacing rules to continuous 3D movement. Its destructible surfaces are queried directly through the room collision hierarchy.
 
@@ -170,11 +234,32 @@ The wildlife hit volume uses three overlapping spheres along the spine. An attac
 
 ## Art and sound
 
+**UE5 Rebuild.** The [authoring commandlet](UE5/Source/HouseRunnerAuthor/Private/RunnerAuthorCommandlet.cpp) has independent switches for materials, room, characters, fragments and the compiled fracture bank. It waits for asset compilation before exporting that bank. Keep a copy of edited packages and the original map. For a local change, start with one [material instance](UE5/ArtDirection.md) or [rig offset](UE5/Characters.md), save and reopen before cooking. Consult [the Blender inventory](UE5/BlendSources.md) before rebuilding a character. The UE runtime deforms the saved character surfaces on the CPU.
+
+**Blender and OpenGL artist tools for v0.2.0**
+
 The [wildlife workflow](tools/fauna/README.md) covers 990 articulated mesh parts, 240 clips and 3,840 sampled poses. Runtime dual quaternions interpolate the parts on the GPU. The [jump scare workflow](tools/horror/README.md) covers 30 close-up rigs with 41 frames apiece, ID-specific shaders and an independent visual test. Humanoid apparitions share base anatomy and end at the torso. Re-exporting each Blender project in Blender 4.3.2 produced a byte-for-byte match with its runtime bank.
 
 The [audio workflow](tools/audio/README.md) describes the 160 mono wildlife cues and 30 stereo stingers. All are synthesized PCM16 at 48 kHz. The positional mixer supports up to 32 overlapping wildlife voices. Sound propagation approximates distance and direction. Each scare has a dedicated stereo voice lasting 69,600 frames. Rebuilding the sounds requires Python 3, NumPy and SciPy.
 
 ## Reproducing the checks
+
+### Win64 Development
+
+1. Confirm `ProjectVersion` in [DefaultGame.ini](UE5/Config/DefaultGame.ini) and `HR_VERSION` in [game.hpp](UE5/Source/HouseRunner/Private/Game/game.hpp). Build both targets, cook Apartment and [stage into a new folder](06-Build-TheGame-.md#cook-and-stage-the-apartment). Keep the 208 loose files with the cooked containers.
+2. Use [the two staged invocations](UE5/VERIFICATION.md#repeat-the-checks) on a copy. For `-RunnerChecks -RunnerDay -nullrhi` check both pass lines and the day totals. The release log reports 72,000 steps to dawn, 66 HP, 55 kills and 11 scares for Solwing. The 18 additional starts covered 84,520 steps and 15 defeats.
+3. For `-RunnerTour -RunnerBedTest` keep a graphics device available. Compare the [bed surface count](UE5/Source/HouseRunner/Private/RunnerBed.cpp) and [route report](UE5/Source/HouseRunner/Private/Game/RunnerBedChecks.cpp). The recorded run registered 20 surfaces and made 24,954 native moves on 72 routes, including 20 supported drops. It reported zero failures. Check for the final pass marker and a clean shutdown.
+4. Record any warnings. Both release logs include a CSV profiler toolset registration warning. Keep launcher use, physical sound, manual play, clean-machine installation and longer sessions as separate checks. The Windows Development results do not validate Shipping or a UE build on another platform.
+
+### Ubuntu and macOS port checks
+
+Follow the [native build procedure](UE5/README.md#ubuntu-and-macos-builds). Keep the revision with the result. The [port helper](https://github.com/LeEz1219/HouseRunner/blob/79c405a6155f62808412f0443951456a0e8cc3f8/UE5/Tools/native_port.py) checks the source inventory, plans or runs native targets and inspects staged layouts. The [standalone fixture](https://github.com/LeEz1219/HouseRunner/blob/79c405a6155f62808412f0443951456a0e8cc3f8/UE5/Tests/PortableChecks.cpp) can test a profile alone. With real data its simulation path calls `session.checks(false)`. It omits `RunnerDay` and has no Unreal pawn.
+
+On Ubuntu 24.04.5 x86-64 the [port checks](UE5/VERIFICATION.md#ubuntu-and-macos-checks) record successful standalone profile and simulation runs with Clang 20.1.2 and GCC 13.3.0. A separate Clang run with warnings treated as errors passed 42 of 46 files. Eleven unused declarations remain in the other four. The native build attempt stopped before UnrealBuildTool.
+
+At `79c405a` the [hosted arm64 job](https://github.com/LeEz1219/HouseRunner/actions/runs/52437583632/job/162221068055) passed eight Python fixtures, the isolated profile checks and the compile and link of 46 standalone sources with Apple Clang 17. The release data step and native Unreal job were skipped. On both platforms record compilation, cooking, package inspection, a silent client check, a rendered run and hands-on play as separate results. Native Unreal builds and gameplay remain unverified for Ubuntu and macOS. See [Build the game](06-Build-TheGame-.md#ubuntu-and-macos-with-unreal-engine) for the host-specific targets.
+
+### CMake checks on Ubuntu for v0.2.0
 
 From the extracted game folder, install CMake, build-essential, the SDL2 and GL runtime libraries, Python 3 and NumPy. SDL needs offscreen support. On a headless Mesa system the following commands run the main checks.
 

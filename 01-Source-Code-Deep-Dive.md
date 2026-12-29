@@ -1,10 +1,22 @@
-# HouseRunnerV0.2.0 · Source code deep dive
+# HouseRunner v0.9.0 · Source code deep dive
 
-> Follow the C++17 and SDL2 code for v0.2.0 below. For the v0.9.0 runtime, compare the [UE5 modules](UE5/README.md#working-on-the-project) and [collision bridge](UE5/Physics.md).
+[Overview](README.md) · [Build the game](06-Build-TheGame-.md) · [Windows project](UE5/README.md) · [Player guide](UE5/PLAYER_GUIDE.md) · [Verification](UE5/VERIFICATION.md)
 
-A delayed drill shot can remove a shelf after the player has changed characters. The room must lose the shelf, the camera must be able to pass through the gap, the creature standing on it must drop, and the next route request must consider the missing surface. The new hero must get credit if the delayed hit kills a hunter. This is a useful integration test for the entire engine. Follow that shot through the chapters below.
+A delayed drill shot can remove a shelf after the player has changed characters. The room must lose the shelf, the camera must be able to pass through the gap, the creature standing on it must drop, and the next route request must consider the missing surface. The new hero must get credit if the delayed hit kills a hunter. Treat the sequence as a proposed integration test for the entire engine. Follow that shot through the chapters below.
 
-This guide covers the C++17 game, its OpenGL shaders and the tools that produce and test the runtime data. The [symbol reference](docs/reference/README.md) is part of this guide. It gives each named runtime type and function definition its own source link and explanation, including overloads, internal helpers and conditional platform implementations. Open the chapter for the system you are changing.
+In the [UE5 runtime module](UE5/README.md#working-on-the-project) the shot crosses the boundary between a C++ simulation and an Unreal world twice. A query can change what the shot hits. The result can change what the next query sees. Waiting until the end of a rendered frame to remove the collider would allow a second strike in the same frame to hit a missing shelf.
+
+| When you are changing… | Follow the decision | Follow it into Unreal |
+|---|---|---|
+| Startup and profiles | [Initialize and advance](UE5/Source/HouseRunner/Private/Game/RunnerTick.cpp), [settings](UE5/Source/HouseRunner/Private/Game/settings.cpp) | [Game mode, player controller and viewport](UE5/Source/HouseRunner/Private/HouseRunnerGame.cpp) |
+| Timers and controls | [World](UE5/Source/HouseRunner/Private/Game/world.cpp), [run clock](UE5/Source/HouseRunner/Private/Game/session.hpp), [input](UE5/Source/HouseRunner/Private/Game/input.cpp) | [Session and frame preparation](UE5/Source/HouseRunner/Private/RunnerSession.cpp) |
+| Collision and breakage | [Motion](UE5/Source/HouseRunner/Private/Game/motion.cpp), [damage](UE5/Source/HouseRunner/Private/Game/damage.cpp) | [Collision interface](UE5/Source/HouseRunner/Private/RunnerWorld.h), [pawn](UE5/Source/HouseRunner/Private/RunnerPawn.cpp), [fracture](UE5/Source/HouseRunner/Private/RunnerFracture.cpp) |
+| A hunter's next route | [Director](UE5/Source/HouseRunner/Private/Game/director.cpp), [planner](UE5/Source/HouseRunner/Private/Game/navigation.cpp) | [Contact replacement](UE5/Source/HouseRunner/Private/RunnerContacts.cpp), [grid repair at load](UE5/Source/HouseRunner/Private/Game/RunnerGrid.cpp) |
+| Moving parts and portraits | [Pose capture](UE5/Source/HouseRunner/Private/Game/CharacterExport.cpp) | [Rig data](UE5/Source/HouseRunner/Public/RunnerRigData.h), [mesh updates](UE5/Source/HouseRunner/Private/RunnerCharacters.cpp) |
+| Menus, lighting and timing | [Page objects](UE5/Source/HouseRunner/Private/Game/screens.hpp), [display panel](UE5/Source/HouseRunner/Private/Game/panel.cpp) | [HUD drawing](UE5/Source/HouseRunner/Private/RunnerGraphics.cpp), [presets](UE5/Source/HouseRunner/Private/RunnerQualitySettings.cpp) |
+| A sound in the room | [Mixer](UE5/Source/HouseRunner/Private/Game/audio.cpp), [animal cues](UE5/Source/HouseRunner/Private/Game/FaunaAudio.hpp) | [Acoustic frame](UE5/Source/HouseRunner/Private/RunnerAudioFrame.h), [emitters](UE5/Source/HouseRunner/Private/RunnerAudioSpatial.cpp) |
+
+**Reading the two implementations.** The Win64 Development target compiles [UE5/Source/HouseRunner](UE5/Source/HouseRunner). The sections below pair the rebuild with the original C++17, SDL2 and OpenGL implementation. Links into `src/`, `shaders/`, the CMake targets and the Ubuntu commands refer to **v0.2.0**, including the subsequent fixes to that code. The [symbol reference](docs/reference/README.md) gives each named SDL runtime type and function definition its own source link and explanation, including overloads, internal helpers and conditional platform implementations. Open the chapter for the system you are changing.
 
 | When you are changing… | Find the exact implementation | Read the design first |
 |---|---|---|
@@ -16,9 +28,22 @@ This guide covers the C++17 game, its OpenGL shaders and the tools that produce 
 | Menus, HUD, map or icon drawing | [Interface](docs/reference/06-Interface.md) | [Input and interface](#input-and-interface) |
 | Synthesis, wildlife playback, scares or adaptive music | [Audio](docs/reference/07-Audio.md) | [Crossing the audio thread boundary](#crossing-the-audio-thread-boundary) |
 
-For a local build, start with the [build guide](06-Build-TheGame-.md). The examples here use paths relative to the source checkout and an Ubuntu executable named `./Build/Ubuntu/HouseRunner`. Run from the game root. If using a separate build output, point the command at its staged executable and keep the matching data beside it.
+For a local build, start with the [build guide](06-Build-TheGame-.md). The CMake examples here use paths relative to the source checkout and an Ubuntu executable named `./Build/Ubuntu/HouseRunner`. Run from the game root. If using a separate build output, point the command at its staged executable and keep the matching data beside it.
 
 ## Startup and ownership
+
+### From Apartment to the first input
+
+[HouseRunner.uproject](UE5/HouseRunner.uproject) loads the runtime module at `PostConfigInit`. [StartupModule](UE5/Source/HouseRunner/Private/HouseRunner.cpp) maps `/HouseRunner` to the project's shader directory. [DefaultEngine.ini](UE5/Config/DefaultEngine.ini) selects the Apartment level, `AHouseRunnerGameMode` and the custom viewport. The game mode supplies the player controller, HUD and `ARunnerPawn`. Start at [AHouseRunnerController::BeginPlay](UE5/Source/HouseRunner/Private/HouseRunnerGame.cpp) for an ordinary local game.
+
+1. Resolve the absolute `ProjectContentDir()/RunnerData` path and the normal `ProjectSavedDir()/HouseRunner/demo3.conf` profile. A test profile leaves the normal filename empty. The [file reader](UE5/Source/HouseRunner/Private/Game/RunnerFiles.cpp) rejects a relative data root. Reproduce a missing bank with the full path in the log before changing the working directory.
+2. Construct [Runner::Session](UE5/Source/HouseRunner/Private/RunnerSession.cpp). Its state owns the encoder, snapshot, overlay, renderer, UI, window state and game. Install the root and encoder, then load the room before constructing `Game`. Its [World](UE5/Source/HouseRunner/Private/Game/world.hpp) already needs a room for movement, damage and wildlife.
+3. [Game::initialize](UE5/Source/HouseRunner/Private/Game/RunnerTick.cpp) reads preferences, prepares navigation, travels to the initial landmark and tries the selected body. A failure to fit triggers a second attempt at standard scale and hitbox. It opens the sound banks before the controller starts a sound generator.
+4. On [EndPlay](UE5/Source/HouseRunner/Private/HouseRunnerGame.cpp) detach the spatial output, stop its emitters, release the character resources and save pending settings. Stop the stereo generator before dropping the controller's session reference. The generator holds its own shared reference.
+
+**Two sessions.** `Runner::Session` lasts across visits to the title. The smaller [Session](UE5/Source/HouseRunner/Private/Game/session.hpp) stored in `World::run` holds one run's schedule, timers, scare sequence and ranking. Starting a new hunt resets the latter. A new hunt need not reload the whole apartment.
+
+### SDL2 startup and object ownership in v0.2.0
 
 Begin at [main.cpp](src/main.cpp). `main` selects an asset directory **before** dispatching any mode. It keeps the launch directory first, because a relative `--capture` filename belongs to the caller. The shell still opens a redirected CSV output in the shell’s current directory.
 
@@ -88,6 +113,10 @@ To extend the format, append the new field behind a version gate, update validat
 
 The visual frame loop, simulation and audio callback have different clocks. A monitor refresh is a poor unit for a cooldown. A sample counter is a poor place to decide whether a player is surrounded. The code keeps each decision on the clock that owns the evidence.
 
+In the rebuild [PlayerTick](UE5/Source/HouseRunner/Private/HouseRunnerGame.cpp) forwards a viewport size and delta. [Game::advance](UE5/Source/HouseRunner/Private/Game/RunnerTick.cpp) replaces a negative or nonfinite interval with zero. The recent FPS estimate and profile retry use the full valid interval. Only Play adds `min(seconds, 0.08333) × rate` to `dtBank`. It spends that bank in steps of `1 / 120` while Play remains open. Thus a quarter-second stall can depress the displayed frame rate without advancing a quarter-second of Survival.
+
+Follow [World::step](UE5/Source/HouseRunner/Private/Game/world.cpp) for the ordering below. After the steps, `Session::prepare` packages a view of the room, actors and overlay. A frame containing several steps can have many impacts but only one final camera. The table's SDL callback and the original loop belong to the CMake build. The [Unreal audio path](#crossing-the-audio-thread-boundary) has a separate generator.
+
 | Clock | Driver | Examples of owned work |
 |---|---|---|
 | Frame | Monotonic elapsed time, with a capped delta for ordinary frame updates | Event polling, preview animation, camera input, score scene selection and rendering |
@@ -125,6 +154,12 @@ The [scare scheduler](src/session.hpp) has its own `std::mt19937` seeded from th
 
 ## Input and interface
 
+In [AHouseRunnerController::InputKey](UE5/Source/HouseRunner/Private/HouseRunnerGame.cpp) follow a physical key through its scan number, timestamp in milliseconds and [session event](UE5/Source/HouseRunner/Private/RunnerSession.cpp). Mouse axes carry fractional remainders between events. `UHouseRunnerViewport::InputChar` supplies console text. [DefaultInput.ini](UE5/Config/DefaultInput.ini) reserves **F12** for Unreal. **F2** and backquote lead to the game's [own console](UE5/Source/HouseRunner/Private/Game/console.cpp).
+
+The rebuild's [Game::input](UE5/Source/HouseRunner/Private/Game/input.cpp) updates held keys and buttons before dispatching the event to a screen. Losing focus clears them and pauses play. In [World::primary](UE5/Source/HouseRunner/Private/Game/world.cpp), left mouse and **Q** own separate bits. Press both, then release the mouse. Charging continues until the last bit clears. The [roster check](UE5/Source/HouseRunner/Private/Game/RunnerChecks.cpp) exercises that order. A second Space press uses the input timestamps for the 320 ms limit even if both edges arrive on one rendered frame.
+
+**SDL2 events and the OpenGL drawing path**
+
 [input.cpp](src/input.cpp) separates continuous state from edges. Walking and strafing poll held keys. A jump, trait use or primary release is an event. Keyboard scancodes are stored directly and named in `Key`. Mouse buttons use `Mouse::Base`, 512, plus the SDL button ID. Fixed mouse aliases make left and right attacks available alongside key bindings. `Settings::assign` swaps an occupied binding, preventing two normal actions from owning one code.
 
 A double tap can arrive entirely within a single rendered frame. `jumpKey` compares unsigned event timestamps with a 320 ms window and preserves a queued second impulse. Holding the second press for 0.14 seconds requests continuous thrust. That interval uses `dt / rate` inside a scaled simulation, approximating wall time even when the game runs slowly. On a system without relative mouse capture, middle-button motion aims and a short release can trigger the class trait. The fallback distinguishes a tap from a drag by accumulated displacement.
@@ -150,6 +185,16 @@ The map survey is 8.5 metres wide, centered at world XY (2.335, 0.61). Its Y sig
 The title accent is sampled from visible rig materials. [TitleAccent](src/title_accent.hpp) rejects low-contrast and neutral candidates and assigns triple weight near the roster’s signature color. With accumulated weight `W`, accepting a candidate of weight `w` with probability `w / W` leaves each earlier eligible candidate’s probability proportional to its own weight. Caching by model prevents flicker as the pose changes. This random stream never advances the enemy simulation.
 
 ## How the apartment stays consistent
+
+### Connect a piece number to the level
+
+In v0.9.0 the editable [Apartment map](UE5/Content/HouseRunner/Apartment.umap) and the loose room survey serve different readers. [Renderer::init](UE5/Source/HouseRunner/Private/Game/render.cpp) still needs `room.d3`. It checks the header and ranges, reads the original pieces and calls [LoadRunnerContacts](UE5/Source/HouseRunner/Private/RunnerContacts.cpp). That pass retains `Room::survey` and replaces selected triangle ranges with compiled surfaces from [fracture.bin](UE5/Content/RunnerData/assets/fracture.bin). Invalid individual records can leave the old contact shape in service. A level that opens can still have yesterday's collision.
+
+Use the zero-based piece number to find `HRPiece_N` on the corresponding map actor. The [collision interface](UE5/Source/HouseRunner/Private/RunnerWorld.h) carries rays, sphere clearances, moves and changes of presence. For a position in metres use `(x, −y, z) × 1000`. A radius of 0.00345 m becomes 3.45 Unreal units. A direction needs the reflection without the distance multiplier. The [pawn](UE5/Source/HouseRunner/Private/RunnerPawn.cpp) sweeps against world geometry and returns the resolved position to [Motion](UE5/Source/HouseRunner/Private/Game/motion.cpp). For a camera fault compare the ray with the sphere clearance along the same segment. A clear line need not admit the camera.
+
+**Why a replacement survives repair.** A [retired piece](UE5/Source/HouseRunner/Private/Game/common.hpp) has a stable ID but fails `present()` even with `gone == false`. Removing the old clothes and prints from the array would shift later indices and invalidate the baked grid. [The loader](UE5/Source/HouseRunner/Private/Game/navgrid.hpp) checks the original survey and then drops retired contributions. [The updated grid](UE5/Source/HouseRunner/Private/Game/RunnerGrid.cpp) reconstructs changed columns. For an example with a garment and a seat in one column, see [the AI guide](04-GameAI-Deep-Dive.md#which-apartment-does-a-hunter-search).
+
+### Contact geometry in v0.2.0
 
 Read [common.hpp](src/common.hpp), [motion.cpp](src/motion.cpp) and [damage.cpp](src/damage.cpp) together. Positions, camera clipping, enemy navigation and blast radii use metres. Rig builders use millimetres. A default player collider has radius **0.00345 m**. At that scale a tenth of a millimetre is almost 3% of a radius, so changing a small constant by eye can change what fits through a crack.
 
@@ -191,7 +236,7 @@ Growing a collider keeps its foot point fixed. If two tangent spheres have radii
 
 ## A shot from input to rubble
 
-Use Quarry, roster index 5 and command-line character 6. A primary press starts charging once the weapon is ready. The release calls `World::attack(false)`. The charge at release controls footprint continuously. Full primary damage changes discretely from 20 to 60 at full charge. A secondary uses 30 and an ultimate 120 before enemy-specific effects.
+Use Quarry, [roster index 5](UE5/Source/HouseRunner/Private/Game/roster.hpp). In the rebuild open **C**, choose class **5**, select Quarry and confirm. In the CMake build use command-line character 6. A primary press starts charging once the weapon is ready. The release calls [World::attack(false)](UE5/Source/HouseRunner/Private/Game/world.cpp). The charge at release controls footprint continuously. Full primary damage changes discretely from 20 to 60 at full charge. A secondary uses 30 and an ultimate 120 before enemy-specific effects.
 
 1. `World::attack` ends Veil when relevant, snapshots kill and impact counters, announces weapon noise and calls `Damage::attack` with the current camera and pose.
 2. `Damage::attack` allocates one new `volley` ID for the trigger. Quarry schedules `4 + int(5 × charge)` contacts separated by 0.051 seconds. At full charge there are nine, scheduled from zero to 0.408 seconds, with radius 0.077 m. The first is immediate. Later ones are processed on the first simulation step whose accumulated delay is sufficient.
@@ -199,6 +244,16 @@ Use Quarry, roster index 5 and command-line character 6. A primary press starts 
 4. `Fauna::blast` applies full power through the inner two thirds of the splash radius, tapering to 40% at the edge. An enemy with an earlier 24-point graze and a later 60-point hit from the same volley loses 36 more, for 60 total. The calculation subtracts the previous maximum. Each critter retains 16 recent volley records. If you substantially increase simultaneous attacks or their lifetimes, test for eviction while an earlier volley is still live.
 5. `Damage::fracture` uses **first credit** for each structural pool and volley. A second impact from that click cannot reduce the same pool again. A fresh 240 HP section needs four separate full-power primary casts under direct damage alone. A single drill can still damage multiple exposed sections. Support loss is another route to collapse.
 6. `World::impacts` reports changed counters, and `Game::on` answers with lighting and break cues. `refreshOnKill` runs after immediate casts and again around delayed simulation work. In Survival, it credits the difference in kill count, refreshes timers and fuel, and sets trait recovery to zero. This is how an earlier hero’s projectile can reward the current player.
+
+### Where the two implementations part company
+
+Set a breakpoint in [Damage::strike](UE5/Source/HouseRunner/Private/Game/damage.cpp) on the second drill contact. Compare the saved `volley`, the newly resolved piece and the structural pool's credited casts. If the first pulse exhausted the pool, the removal path has already set `gone`, incremented `Room::revision` and called `SetGone` on the live collision scene. In [RunnerPawn](UE5/Source/HouseRunner/Private/RunnerPawn.cpp) this disables collision and hides the actor before another trace. The support graph can remove a second piece during the same impact. Destroying rack 3700 takes glass 3701 with it. The reverse strike leaves the rack.
+
+The visual result follows a separate path. The simulation groups impulse samples by lost piece. The pawn asks [the fracture code](UE5/Source/HouseRunner/Private/RunnerFracture.cpp) to partition the compiled surface. If that path fails it can use the [prepared fragment meshes](UE5/Content/HouseRunner/Fragments). Chaos moves the loose bodies. They leave the player's path clear. The pawn caps the set at 84, ages it only during play and saves linear and angular velocity across a pause. The 12-second lifetime has no bearing on whether a route can pass through the opening.
+
+In Exploration [Damage::repair](UE5/Source/HouseRunner/Private/Game/damage.cpp) resets native fragments, restores lost actors, replenishes structural pools and clears pending strikes. Compare `revision`, which advances on a repair with actual removals, with `serial`, which advances on repair even if there was nothing to replace. [Session::prepare](UE5/Source/HouseRunner/Private/RunnerSession.cpp) refreshes the gone mask on a new revision and reports repair from a changed serial and zero removed pieces. A timer that merely waits for fragments to disappear cannot substitute for this operation.
+
+**A proposed regression.** The following two-plate case describes a test to add. The Windows release checks cover several of its parts independently.
 
 A concrete regression fixture can put two independently supported thin plates more than 0.077 m apart along one ray, pre-damage the front plate to 60 HP, fire one fully charged drill and switch hero before the second contact. The first pulse should open the front plate. A later pulse should reach the second for at most 60 structural damage total. Repeat with repair before the delayed pulse and expect no residual attack. This is a suggested extension to the [combat](tests/combat_test.cpp) and [durability](tests/durability_test.cpp) fixtures.
 
@@ -229,6 +284,8 @@ When all recorded supports are gone, a dependent assembly drops. A previously da
 
 ## From a clue to an attack
 
+For the drill example start in [Fauna::investigate](UE5/Source/HouseRunner/Private/Game/director.cpp). A valid plan stamped with the old room revision is cleared and increments `replans`. The [planner](UE5/Source/HouseRunner/Private/Game/navigation.cpp) recomputes occupancy from all surviving contributors. Even if the next request succeeds, its final point may fall short. Inspect that point, then [local perception and strike contact](UE5/Source/HouseRunner/Private/Game/fauna.cpp) before attributing a hit to the new opening. The rule below applies to both implementations.
+
 The [AI deep dive](04-GameAI-Deep-Dive.md) contains the mathematical and experimental treatment. The integration boundary for gameplay programmers is the distinction between an **order**, an **observation** and a **committed attack**.
 
 - `Fauna::step` estimates player displacement and refreshes the navigation budget. During Veil, the director can relax without taking fresh movement samples. `direct` handles scent and movement reports, `assess` updates pressure and `broadcast` ranks responders using a shared coarse sector.
@@ -241,6 +298,10 @@ The 4 cm grid stores per-piece contributions. Searches inside the apartment use 
 Look first at `pace.stats.remoteOrders`, `routes`, `replans`, `reroutes`, `hunts` and `attacks` when diagnosing a quiet run. Orders with no route progress suggest a geometric issue. Routes with no hunts can reflect cover, distance or an evasive player. A transition from hunting to attacking with few hits can reflect successful dodges. Inspect a trace before changing damage. The `director` console command and `--director` overlay expose a subset of this state without changing sensor policy.
 
 ## The playable rig
+
+In the rebuild [CaptureCharacterFrame](UE5/Source/HouseRunner/Private/Game/CharacterExport.cpp) copies the live hero's part axes, pigment and coat. The [rig](UE5/Source/HouseRunner/Public/RunnerRigData.h) associates parts with a saved mesh and possible accessories. [RunnerCharacters](UE5/Source/HouseRunner/Private/RunnerCharacters.cpp) reads LOD 0 on the CPU, recovers joint-local vertices and applies the moving pose and offsets. Wildlife uses six looping clips. An apparition uses a clamped affine sequence to preserve its changes of scale. The three cases share a portrait stage. The [workshop](03-Character-Art-Gallery.md#unreal-editor) follows a joint from the editor to the image.
+
+**Roster, command-line numbering and OpenGL rendering**
 
 The stable key is an index into [roster.hpp](src/roster.hpp). CLI and menu numbers add one. A `CharacterInfo` contains weapon names, windup, accent and class. A `HeroClass` owns a shared ability, duration and cooldown. `classRow`, `classMember` and `classSize` derive the browser groups without duplicating a second roster. Compile-time checks enforce class membership and the four-member minimum. Saves, portraits, attack switches, workshop data and audio tables all depend on index stability.
 
@@ -263,6 +324,16 @@ Persistent edits run first. The one-second ultimate has 12 samples and fades to 
 The live animation path reads real charge and motion. The browser drives a separate synthetic `Pose` through `posePreview`. If an edit is visible only in one view, compare the active action ages, the selected model, part order and the camera fit before modifying the mesh. The [art gallery](03-Character-Art-Gallery.md) covers the actual Blender files and exporter workflow.
 
 ## What happens to a frame
+
+### Apartment, portrait and HUD in v0.9.0
+
+Read [PlayerTick and DrawHUD](UE5/Source/HouseRunner/Private/HouseRunnerGame.cpp) in order. At a usable viewport size the controller prepares a [WorldFrame](UE5/Source/HouseRunner/Private/RunnerWorld.h), synchronizes the pawn and updates the apartment. The snapshot carries pose, camera, daylight blend, impact counters, missing pieces, effects and character poses. Lighting and characters consume the same view of the tick.
+
+The overlay travels separately. The [encoder](UE5/Source/HouseRunner/Private/RunnerFrame.h) owns bytes, resource IDs and draw parameters. `submit` moves the frame out and resets the dynamic stream index. [RunnerGraphics](UE5/Source/HouseRunner/Private/RunnerGraphics.cpp) binds the vertex data, two texture slots and the studio target for the [UI shader](UE5/Shaders/HouseRunner.usf). The HUD composites the resulting texture. If a portrait vanishes but its controls survive, inspect the capture and the third texture before changing layout code.
+
+The [detail preset](UE5/Source/HouseRunner/Private/RunnerQualitySettings.cpp) scales the 3D view. The HUD uses output dimensions. [F3](UE5/Source/HouseRunner/Private/Game/play.cpp) reports recent tick timing and actual output. The triangle count in `status` now sums intact source contacts. Neither quantity is a GPU triangle counter.
+
+**OpenGL renderer in v0.2.0**
 
 ### Asset contracts
 
@@ -294,6 +365,12 @@ The [shader walkthrough](docs/reference/08-Shaders.md) identifies every pass and
 
 ## Crossing the audio thread boundary
 
+**Windows UE5 Rebuild.** [UHouseRunnerAudio](UE5/Source/HouseRunner/Private/HouseRunnerGame.cpp) requests stereo at 48 kHz. [Session::audio](UE5/Source/HouseRunner/Private/RunnerSession.cpp) supplies half the interleaved sample count to the frame mixer. Separately, `Session::spatial` sends an [AcousticFrame](UE5/Source/HouseRunner/Private/RunnerAudioFrame.h) containing the listener, wildlife positions, distances and levels. The game thread can move an emitter without asking the audio generator to inspect a live animal.
+
+Trace a broken support through [Game::on](UE5/Source/HouseRunner/Private/Game/session.cpp) and [Audio::impact](UE5/Source/HouseRunner/Private/Game/audio.cpp). A break can use a fixed contact point. A [wildlife cue](UE5/Source/HouseRunner/Private/Game/FaunaAudio.hpp) can follow its species. [The spatial output](UE5/Source/HouseRunner/Private/RunnerAudioSpatial.cpp) reserves up to 32 mono voices, limited by the device's channel count minus one. A failed impact emission can fall back to a mixer event. To distinguish a silent sample from a misplaced emitter, inspect the mixer output first, then the published position, the voice allocation and finally a real device. The release's silent checks only cover part of that path.
+
+**SDL2 callback in v0.2.0**
+
 The SDL callback receives raw bytes, interprets stereo float samples and passes `bytes / 8` frames to `Audio::render`. A 512-frame request at 48 kHz represents roughly 10.67 ms. There is no requirement that a callback coincide with a 120 Hz tick. The main thread owns spatial decisions. The callback owns oscillator phases, filtering, active voices and delay lines. Startup loads files before the device is unpaused.
 
 | Publication mechanism | Producer and consumer | What can be lost |
@@ -311,6 +388,17 @@ The score has two paths for changing arrangements. Pursuit and surrounded share 
 During a full-volume scare the music gain target falls to 17%. A silent scare does not request this attenuation. The room mix uses separate delay taps of 1,399 and 2,131 samples with cross-feedback. Interface events and stereo stingers are inserted after the room pause envelope so each can follow its own playback rules. The final per-channel soft limiter is `x / (1 + abs(x))`. Avoid allocating, loading assets, waiting on a lock or querying actor geometry in this path.
 
 ## Tests and experiments
+
+### Which side of the boundary failed?
+
+| Observation in the rebuild | First check | What remains open |
+|---|---|---|
+| The hero still stands on a missing surface. | [RunnerChecks](UE5/Source/HouseRunner/Private/Game/RunnerChecks.cpp) breaks a ceiling, tests the ray, grid and fall, repairs it and checks the route again. | Compare the same piece on the native pawn. The simulation fixture can run without that bridge. |
+| The hero wedges under a corner. | [RunnerBedChecks](UE5/Source/HouseRunner/Private/Game/RunnerBedChecks.cpp) tests the live pawn against the [bed closures](UE5/Source/HouseRunner/Private/RunnerBed.cpp). | A pass covers this geometry. Other corners need their own paths. |
+| A preset change erases a personal best. | [RunnerProfileChecks](UE5/Source/HouseRunner/Private/Game/RunnerProfileChecks.cpp) reloads independent profiles, merges edits and exercises a blocked write and recovery. | Inspect the real save directory and permissions separately. |
+| A weapon never becomes available again. | Compare the [cooldown, kill and full-day fixtures](UE5/Source/HouseRunner/Private/Game/RunnerChecks.cpp). | A passing day gives one input history. Reproduce the actual charge, switch and strike order. |
+
+Use the [staged commands and pass markers](UE5/VERIFICATION.md#repeat-the-checks). The following tools and launch flags are the **CMake test suite for v0.2.0**.
 
 ### Why some tests are compiled into the executable
 
@@ -367,6 +455,10 @@ Each lab row checks `damage = 100 + actual healing − final HP`. A row ending a
 For the changed shelf example, the acceptance condition spans several systems. The next camera ray and the next weapon ray must agree with the rendered opening. A planner may still choose a detour, but it must consult the surviving contributors. The same click cannot repeatedly charge the same structural pool. A later kill can restore the current player’s tools exactly once. These are the contracts to preserve when optimizing or replacing individual systems.
 
 ## Build tools and release data flow
+
+The Windows [game target](UE5/Source/HouseRunner.Target.cs) uses the [runtime module](UE5/Source/HouseRunner/HouseRunner.Build.cs). The [editor target](UE5/Source/HouseRunnerEditor.Target.cs) also includes [HouseRunnerAuthor](UE5/Source/HouseRunnerAuthor). [Packaging](UE5/Config/DefaultGame.ini) cooks Apartment and includes the character, material and fragment directories. It stages `RunnerData` as loose files. Keep all 208 files with the containers. Reauthoring a level, regenerating fracture surfaces and staging a build are distinct operations. See [the Windows recipe](06-Build-TheGame-.md#cook-and-stage-the-apartment) and [physics notes](UE5/Physics.md).
+
+### CMake build and packaging tools for v0.2.0
 
 The [step-by-step build guide](06-Build-TheGame-.md) is the installation path. For maintainers, the important distinction is between restoring a checked-in binary asset, compiling the game and packaging its runtime dependencies.
 

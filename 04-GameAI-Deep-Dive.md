@@ -1,34 +1,36 @@
-# HouseRunnerV0.2.0 · Game AI deep dive
+# HouseRunner v0.9.0 · Game AI deep dive
 
-> The examples trace AI and navigation in v0.2.0. Compare the [v0.9.0 contact surfaces and movement queries](UE5/Physics.md#movement-and-camera) when investigating a route in Unreal.
+[Overview](README.md) · [Windows project](UE5/README.md) · [Player controls](UE5/PLAYER_GUIDE.md) · [Verification](UE5/VERIFICATION.md) · [The UE5 navigation grid](#which-apartment-does-a-hunter-search) · [Reading the Windows checks](#what-the-windows-checks-exercise)
 
 [Survival experiments](05-Balancing-Methods.md) · [Source guide](01-Source-Code-Deep-Dive.md) · [Navigation bake](tools/navigation/README.md)
 
-The implementation below describes v0.2.0. The linked replay data and timing tables document earlier builds. Re-run the examples to measure this version.
+Follow the Director from a report to an attempted strike in the **Windows UE5 Rebuild**. The game still makes these decisions in C++. The [Director](UE5/Source/HouseRunner/Private/Game/director.cpp), [wildlife controller](UE5/Source/HouseRunner/Private/Game/fauna.cpp) and [climbing code](UE5/Source/HouseRunner/Private/Game/climb.cpp) match their `src/` counterparts at v0.9.0. The same inputs to the assignment rule can produce the same order. Change which side of a chair is open and the hunter may arrive with different evidence. Compare the [movement queries](UE5/Physics.md#movement-and-camera) with the cells visited by the planner. The examples below separate the decision rule from the geometry on which it operates.
 
 A useful test of a hunter is how long it takes to turn a sound behind a wall into a credible threat. In [Hollow's old Medium replay](docs/encounters/replays-baseline.csv), animals spent 528.867 seconds of the second ten-minute cycle searching on radio reports. They recorded zero seconds of sight. The Director could create search work faster than the animals could reach it. That failure motivates the architecture of the release Director.
 
-The simulation combines a global encounter controller, local perception, a finite-state machine per species, graph search, and geometric checks on actual movement and damage. It has no trained policy. This chapter derives guarantees for the components, gives counterexamples to stronger claims and ends with a reproducible comparison of three search priorities on the shipped geometry.
+The simulation combines a global encounter controller, local perception, a finite-state machine per species, graph search, and geometric checks on actual movement and damage. It has no trained policy. This chapter derives guarantees for the components, gives counterexamples to stronger claims and examines the Windows fixtures. The replay files, timings and Ubuntu experiments are **SDL2 and CMake measurements**. The three search priorities were compared on that earlier geometry.
 
 [Perception](#2-evidence-uncertainty-and-loss-of-contact) · [Orders](#3-from-a-movement-report-to-a-search-party) · [Pacing](#4-feedback-control-and-withdrawal) · [40 species](#species-policy-ledger) · [Graph search](#graph-search-and-failure-semantics) · [Latency tests](#release-preparation-benchmark) · [Validation](#8-validation-and-research-directions)
 
 ## 1. Follow one step through the simulation
 
-World units are metres and seconds. IDs below are zero-based indices into [`wildlife`](src/fauna.hpp). Do not reorder the array without migrating the banks, behavior switches, audio and test fixtures.
+World units are metres and seconds. IDs below are zero-based indices into [the UE5 wildlife table](UE5/Source/HouseRunner/Private/Game/fauna.hpp). Do not reorder the array without migrating the banks, behavior switches, audio and test fixtures. The first column of links below follows the rebuild. The adjacent links follow the [v0.2.0 wildlife table](src/fauna.hpp) and CMake implementation.
 
-| Stage | Read this function | What changes |
-|---|---|---|
-| Start | [`World::start`](src/world.cpp), [`Fauna::reset`](src/fauna.cpp) | Snapshot clock, repair room, place player, choose roster, reset orders. Survival calls `morning` to prepare navigation and protection. |
-| Tick | [`World::step`](src/world.cpp) | Advance session, scares and light, process dawn, move player, resolve delayed weapon hits and kill rewards. |
-| Observe | [`Fauna::step`](src/fauna.cpp) | Filter player velocity, replenish a single navigation request, run strategic logic before individual brains. |
-| Coordinate | [`direct`, `assess`, `pressureWave`, `broadcast`](src/director.cpp) | Read cached actor evidence, update danger, service periodic sweeps, sample steps and send eligible movement reports. |
-| Decide | [`think`, `sense`, `enter`](src/fauna.cpp) | Update gravity or climb, sensory memory, the state machine and animation phase. An individual can also alert the local pack. |
-| Move | [`investigate`](src/director.cpp), [`Navigation::plan`](src/navigation.cpp), [`beginClimb`](src/climb.cpp), `steer` | Turn a search clue into waypoints and test actual mesh contacts. Chase uses short-range steering. |
-| Resolve | `strike`, [`World::tickTrait`](src/traits.cpp) | Evaluate committed contacts, process defense, then expire player effects and check defeat. |
+| Stage | UE5 Rebuild | SDL2 v0.2.0 | What changes |
+|---|---|---|---|
+| Start | [World::start](UE5/Source/HouseRunner/Private/Game/world.cpp), [Fauna::reset](UE5/Source/HouseRunner/Private/Game/fauna.cpp) | [World](src/world.cpp), [Fauna](src/fauna.cpp) | Snapshot clock, repair room, place player, choose roster, reset orders. Survival calls `morning` to prepare navigation and protection. |
+| Tick | [World::step](UE5/Source/HouseRunner/Private/Game/world.cpp) | [World](src/world.cpp) | Advance session, scares and light, process dawn, move player, resolve delayed weapon hits and kill rewards. |
+| Observe | [Fauna::step](UE5/Source/HouseRunner/Private/Game/fauna.cpp) | [Fauna](src/fauna.cpp) | Filter player velocity, replenish a single navigation request, run strategic logic before individual brains. |
+| Coordinate | [direct, assess, pressureWave, broadcast](UE5/Source/HouseRunner/Private/Game/director.cpp) | [Director](src/director.cpp) | Read cached actor evidence, update danger, service periodic sweeps, sample steps and send eligible movement reports. |
+| Decide | [think, sense, enter](UE5/Source/HouseRunner/Private/Game/fauna.cpp) | [Fauna](src/fauna.cpp) | Update gravity or climb, sensory memory, the state machine and animation phase. An individual can also alert the local pack. |
+| Move | [investigate](UE5/Source/HouseRunner/Private/Game/director.cpp), [Navigation::plan](UE5/Source/HouseRunner/Private/Game/navigation.cpp), [beginClimb](UE5/Source/HouseRunner/Private/Game/climb.cpp), `steer` | [Director](src/director.cpp), [planner](src/navigation.cpp), [climb](src/climb.cpp) | Turn a search clue into waypoints and test actual mesh contacts. Chase uses short-range steering. |
+| Resolve | [strike](UE5/Source/HouseRunner/Private/Game/fauna.cpp), [World::tickTrait](UE5/Source/HouseRunner/Private/Game/traits.cpp) | [Traits](src/traits.cpp) | Evaluate committed contacts, process defense, then expire player effects and check defeat. |
 
 At 120 Hz a nominal tick has 8.333 ms of simulated time. Actors within 0.55 m and dying actors think each step. Others accumulate time in `bank` until it reaches 0.1 s. Their next `think` consumes that whole interval. Cooldown, poise, retreat from assignment (`excluded`, `withdraw`) and report lifetime are updated in `step` on the finer clock. Memory, sense timer and state age advance in `think`. Distant agents can therefore see a report expire between decisions. Timers use floats in the actor layer. Treat a threshold as the first update at or past the deadline.
 
 This ordering matters. A Director call counted as `unsensed` sees the last stored `visible` and `heard` flags of living animals. The first animal can acquire sight later in the **same tick**. A local alert emitted by one animal can reach another before its turn in the loop. Traversal order is stable by ID. No round-robin fairness guarantee protects an investigator waiting for the single navigation request.
+
+**Do not time a decision by watching the wings.** A third clock controls the [Unreal mesh update](UE5/Source/HouseRunner/Private/RunnerCharacters.cpp). On Performance a distant visible patrol can share uploads across two frames. For a hidden animal the interval can reach 16 frames. A change of clip, a nearby actor or a changed attack pose can bring the upload forward. The actor still receives its world transform. To diagnose a missed intercept, record the step of the state change and the step of the hit before comparing the rendered frames.
 
 ### Spawn and patrol
 
@@ -81,6 +83,14 @@ Only grounded, nonflying movement inserts marks in the 28-slot ring. A ground se
 [Veil](src/traits.cpp) clears the trail, heading, habit, sector validity and actor evidence, returns searching or fighting actors and mutes fresh dispatch. During concealment `assess` still advances the continuous gap and pressure decays. The within-day quiet clock pauses because `pressureWave` does not run. Movement history used for velocity still advances in `step`. Firing ends Veil. Dawn clears pursuit, trail and sector validity, resets habit and pressure, and grants protection. Some state persists, including cumulative statistics and the heading vector. A new run performs the broader reset.
 
 ## 3. From a movement report to a search party
+
+### Read the counters in a Windows run
+
+Start Survival and open the HouseRunner console with **F2**. Enter `director on`, resume with **Esc**, move through cover, then reopen the console and enter `director`. The [command](UE5/Source/HouseRunner/Private/Game/game.cpp) prints a snapshot. Take the difference between two readings from the same run. The console stops the simulation.
+
+* **Radio** counts remote calls that placed at least one order. **Orders** counts the assignments in those calls. **No detection** counts the subset of calls that saw no cached detection. Thus `No detection ≤ Radio ≤ Orders`. A movement pulse can find no eligible animal. A sweep can also issue orders. A pulse counter and a call counter answer different questions.
+* **Routes** increases when `investigate` obtains a plan. A short final approach can be steered locally. A long route can end short of its goal. For a stalled search inspect **Replans** for a stale room revision and **Reassignments** for a failed assignment released to another investigator.
+* Compare **Chases** and the current and longest lulls with those counts. More orders and a longer lull can coexist. Repeat with the same support intact and missing. Record the last point reached, the remaining distance, the first clear ray and any actual contact. A cumulative order count alone cannot tell you which obstacle mattered.
 
 ### Two radio channels
 
@@ -259,7 +269,20 @@ Cooldown at entry is $W+R+0.13$ s or $W+R+0.27$ for the shrew. A heavy hit of at
 
 ## 6. Destructible-space navigation
 
+### Which apartment does a hunter search?
+
+The [Windows bank](UE5/Content/RunnerData/assets/apartment.nav) and the [original bake](assets/apartment.nav) are byte-identical in this revision. Each has 5,601,840 bytes. Yet the search can see different solids. Follow one cell that used to contain both a garment and a seat.
+
+1. [Renderer::init](UE5/Source/HouseRunner/Private/Game/render.cpp) reads `room.d3`. [LoadRunnerContacts](UE5/Source/HouseRunner/Private/RunnerContacts.cpp) keeps the original survey while installing replacement surfaces. The piece numbers must survive. The [loader](UE5/Source/HouseRunner/Private/Game/navgrid.hpp) validates the file against that survey, including the layout tag, length, checksum and record order.
+2. Only after validation does it remove records for [retired pieces](UE5/Source/HouseRunner/Private/Game/common.hpp). Removing every record at a retired garment's cell would also remove an intact seat. Filtering by piece preserves the seat. Repair clears battle damage. The obsolete garment stays retired.
+3. [updateSculpted](UE5/Source/HouseRunner/Private/Game/RunnerGrid.cpp) compares the first index of each piece with the survey. It removes the old contributions of changed pieces and clips replacement triangles to each column's vertical prism. The resulting height interval marks occupied cells. An upward face with `normal.z ≥ 0.65 × length(normal)` can supply a walking height at the column centre. Paired downward and upward crossings fill interiors. Records are sorted again by cell and piece.
+4. [Grid::sync](UE5/Source/HouseRunner/Private/Game/navigation.cpp) handles later destruction and repair. It revisits the affected cells on a revision change. A hunter with a valid plan from an earlier revision clears it in [investigate](UE5/Source/HouseRunner/Private/Game/director.cpp). The next plan still competes for the single request available on that step.
+
+**A counterexample to testing only the empty space.** The [garment survey](UE5/Source/HouseRunner/Private/Game/RunnerChecks.cpp) expects the point `(1.74, −0.77, 0.68)` m to be open. At the same horizontal position the cell at 0.44 m must be occupied. A downward ray must find piece 2317 at 0.4555 m within 0.1 mm. A grid that simply deletes the whole column passes the first observation and fails the other occupancy test. A collision mesh left at the old height can still fail the ray test. The fixture runs on both sides of a movement and repair exercise.
+
 ### Constructing the graph
+
+The following counts and bake algorithm describe the **original room survey** shared by the two loaders. Apply the replacement and retirement steps above before using any of these counts to reason about the live Unreal room.
 
 The apartment's high-detail stream has 4,838 pieces, 3,265,813 vertices and 3,768,084 collision triangles. [The baker](tools/navigation/bake.cpp) writes [`apartment.nav`](assets/apartment.nav), a 48-byte header followed by 466,816 records of 12 bytes each. These represent 318,759 occupied cells. A cell can have several contributing pieces. A record count does not measure navigable volume.
 
@@ -333,6 +356,8 @@ Differentiating twice gives vertical acceleration $-8L/T^2=-5.8$ m/s². This hol
 
 ## 7. Cost model and measured latency
 
+The table bounds the original C++ search and bake. For the rebuild, count the records **after** replacement when bounding the runtime index. Add the load-time prism clips, per-piece column sorts and final record sort separately. A timing of an already prepared `plan` call excludes this work, the [native pawn's sweeps](UE5/Source/HouseRunner/Private/RunnerPawn.cpp) and the cost of drawing the animal.
+
 Use $N$ for roster slots, $S$ for roles, $P$ for room pieces, $F$ for triangles, $V$ for runtime grid slots, $R$ for records, $B$ for the heap-removal budget and $H\le55$ for the maximum supports examined in one column.
 
 | Work | Time or space bound | Why |
@@ -350,6 +375,8 @@ Use $N$ for roster slots, $S$ for roles, $P$ for room pieces, $F$ for triangles,
 A snap scans bounded rings and height candidates. In parameterized form its candidates are $O((2r+1)^2(2r+1))$ for air or $O((2r+1)^2H)$ for ground. Repeated square loops also cost $O((r+1)^3)$ in ring filtering. An indoor request can use three solves, up to 13,821 air or 7,197 ground heap removals. A roof crossing can try three openings, each with one indoor leg of up to three solves and one outdoor solve. The separate twice-per-second ranking check can also plan a route. It leaves variable ray costs, climb checks, asset loading and rendering outside the bound.
 
 ### Release preparation benchmark
+
+**CMake benchmark for v0.2.0** · “Shipped” in this table denotes the original CMake planner. The Windows checks below supply no replacement latency distribution.
 
 A local benchmark on Ubuntu 26.04 x86-64, Intel Core i9-13900H, GCC 15.2, compared the shipping rank with two temporary rank-only variants. The room was already loaded, navigation prepared and geometry unchanged. We warmed each route once, then timed 20 repeats of every directed travel pair using `steady_clock` around `plan` alone. Ground excludes the desk and coffee table and uses a 4 cm climb allowance. A success in this table means the endpoint is within 6.1 cm. The three coefficient runs used the same budgets and doorway policy.
 
@@ -418,6 +445,22 @@ Each line prints close / partial / failed counts followed by median, p95, p99 an
 
 
 ## 8. Validation and research directions
+
+### What the Windows checks exercise
+
+Run the [staged Win64 checks](UE5/VERIFICATION.md#repeat-the-checks) on a disposable copy. In [RunnerChecks](UE5/Source/HouseRunner/Private/Game/RunnerChecks.cpp) separate five quite different propositions.
+
+| Fixture | Intervention and assertion | Limit of the inference |
+|---|---|---|
+| `travel` | Land at all nine map points. Plan nine successive flights, closing the circuit, and one ground trip from 0 to 7. Require the current revision and an endpoint less than 6.1 cm from the target. | A circuit covers only nine of the 72 directed flights between distinct points. |
+| `motion` | Break the ceiling above the gripped hero. Check that the ray clears and the grid sees an opening. Restore with **T** and check that the opening disappears. | An opening alone cannot establish a complete pursuit route. |
+| Director | Set the Hard clock to 40 s, clear the pulse timer and advance 36 steps with forward input. Require a pulse, a remote call and an order. | The assertion permits prior detection. It does not require a strike. |
+| Live hunt | Use Hard seed 123456, set the clock to 32 s and advance for up to 30 s. Require a hunt, attack, hit, lethal result and identified slayer. | This is a separate start. It cannot attribute the kill to the previous order. |
+| Roof | Place the hero at `(0.5, 0.3, 2.2)` m. Check the warning, eligibility at 1,199 accumulated steps out of reach and loss at 1,200. | The fixture tests a ranking boundary. A particular flier's attack is a separate question. |
+
+The [release record](UE5/VERIFICATION.md#current-windows-build) reports a pass with rendering disabled. The **72 routes** in the other Windows log are [dog-bed movement checks](UE5/Source/HouseRunner/Private/Game/RunnerBedChecks.cpp) with a live pawn. They would be the wrong denominator for a hunter success rate. For the continuous day and the 18 shorter starts see [Balancing methods](05-Balancing-Methods.md#the-windows-replays).
+
+### CMake validation on Ubuntu for v0.2.0
 
 From the project root on Ubuntu, with the build dependencies in [the build guide](06-Build-TheGame-.md), run
 

@@ -1,14 +1,20 @@
-# HouseRunnerV0.2.0 • Player guide
+# HouseRunner v0.9.0 • Player guide
 
-> These controls and launch options cover v0.2.0 with SDL2 and OpenGL. See the [Windows v0.9.0 controls](UE5/PLAYER_GUIDE.md) for the Unreal build.
+[Windows UE5 Rebuild](README.md) · [Launch and build](06-Build-TheGame-.md) · [Source project](UE5/README.md) · [Quick controls](UE5/PLAYER_GUIDE.md) · [Windows checks](UE5/VERIFICATION.md)
 
 You are a few millimetres tall. A coffee table is a cliff, a housefly can dive on you from above and the table itself can give way under your feet. **Exploration** gives you a room to dismantle and rebuild. **Survival** asks how many times you can see the sun come up.
 
-**Before you press Play** · Both modes feature sudden full-screen creatures, moving light effects and sharp sounds. Set **Controls & audio → Jump scares** to 0% to silence the stingers. Visual scares still appear. They deal zero damage. A live opponent can still hit you during one.
+**Before you press Play** · The apartment contains lingerie and pin-up art. Both modes feature sudden full-screen creatures, flashes and sharp sounds. Set **Controls & audio → Jump scares** to 0% to silence the stingers. Visual scares still appear. They deal zero damage. A live opponent can still hit you during one.
 
 [First run](#your-first-run) · [Controls](#controls) · [Movement](#movement) · [Survival](#survival) · [Combat](#combat) · [Class skills](#class-skills) · [All 33 heroes](#all-33-heroes) · [Hunting](#how-to-lose-a-hunter) · [All 40 monsters](#all-40-monsters) · [Jump scares](#jump-scares) · [Settings](#settings) · [Console](#console) · [Troubleshooting](#troubleshooting)
 
 ## Your first run
+
+Extract the whole [Win64 Development package](https://github.com/LeEz1219/HouseRunner/releases/tag/v0.9.0) to a writable folder. Run **HouseRunner.exe** beside **Engine** and **HouseRunner**. Leave the files in `HouseRunner/Content/RunnerData` together. For a temporary 1920 × 1200 window, use **Play-1920x1200.cmd** instead. A new profile starts on **Balanced**. On a 4 GB graphics card choose **Graphics → Detail preset → Performance** before starting.
+
+[![The coffee table between the plant cart, the sofa and the tall rack](docs/ue5/apartment.png)](docs/ue5/apartment.png)
+
+*The living room from above. Use the plant cart at the left of the sofa to get your bearings. This is a [reduced-setting editor view](UE5/VERIFICATION.md#screenshot-provenance). Your camera follows a much smaller traveller.*
 
 1. On the title screen, use **Left / Right** to cycle heroes. Choose **Cindercrest** for a straightforward beam and a blast that reaches behind you. Use **Up / Down** and **Enter** to open **Exploration**.
 2. Find the coffee table with **M**, then **2**. Look down and tap **X** twice from the same place. The first Shockwave takes a fresh breakable section to half integrity. If both casts catch it, the second can drop you through. **T** rebuilds the room and returns you to the current landmark.
@@ -19,11 +25,13 @@ You are a few millimetres tall. A coffee table is a cliff, a housefly can dive o
 
 For installation or launch problems see [Build and run](06-Build-TheGame-.md). This guide uses the default bindings. The symbols at the bottom of the screen follow your saved controls.
 
+**Try the same crossing twice.** In Exploration fly from the coffee table toward the plant cart. Release Space, land beside a solid face, then toggle **E** and walk into it. Look back at the table. Press **R** to return to your landmark. Break a section away from the landing and press **R** again. The hole stays. **T** brings the support back as well. In Survival you have to find your own way back. Neither key will rescue you.
+
 ## Controls
 
 | While playing | Default input |
 |---|---|
-| Move, run | **W A S D**, hold **Shift** to sprint |
+| Move, run | **W A S D**, hold **Left Shift** to sprint |
 | Look, zoom | Mouse or arrow keys, scroll the wheel |
 | Jump or push off a wall | **Space** |
 | Double jump | Tap **Space** twice quickly |
@@ -45,6 +53,8 @@ For installation or launch problems see [Build and run](06-Build-TheGame-.md). T
 **Menu shortcuts.** Use arrows and Enter or click a row. From title or pause, **G** opens the Field guide. From pause, **Tab** opens Characters, **Backspace** ends the run and **K** quits the game. **Esc** backs out. On compact keyboards, use the laptop's function-key modifier if your first press adjusts brightness or sound. There is a mouse route to the setup controls too.
 
 **Pause before changing settings.** A map, menu or console stops the simulation, including enemy attacks, fuel recovery and the scare clock. Leaving play also clears a held charge and the flight gesture. After unpausing, start a fresh charge or tap-and-hold again. During play you can press early. Hold primary through its recovery to begin the next charge at once, or press secondary just before it is ready. Music can continue while the simulation is paused.
+
+**If the game loses focus**, look for the pause screen when you return. Resume and start the gesture again. If you are running in Unreal Editor, click the viewport first. Use **P** to pause there and **Shift+F1** to release the pointer. The editor can take **Esc** for itself.
 
 ## Movement
 
@@ -83,6 +93,8 @@ In Exploration, **R** returns you to your current travel destination. Travel pre
 Open **Survival** from the main menu. You can also open **Controls & audio** at the title and press **F6**. For a record attempt, use **F1** or **Reset**. To try a quick night, set all three sliders to 30 seconds first.
 
 ![Survival setup with the three phase sliders and difficulty choices](docs/Survival.jpg)
+
+*Survival setup in v0.2.0. In the UE5 Rebuild use **Tab** to reach the three clock rows.*
 
 | Phase | Standard | What changes |
 |---|---|---|
@@ -158,13 +170,19 @@ The opening fanfare can cut short if danger reaches you. Calm music alternates 1
 
 A fresh destructible section has **240 integrity**. Twelve taps, four full charges, eight secondaries or two ultimates can break the same section. Small props share integrity across pieces. Larger ones break in patches. A single cast can reach several patches, with at most one damage application per patch. Taking out all supports can bring down a prop early.
 
-A hole can open a new route for you and a hunter. Broken objects stay broken through travel, a hero swap and dawn. Outer boundaries and permanent floors stay solid. Some pieces simply vanish, cosmetic debris clears after about 12 seconds and a baked shadow can outlive the object. If the table is your escape route, fire away from your feet.
+A hole can open a new route for you and a hunter. Broken objects stay broken through travel, a hero swap and dawn. Outer boundaries and permanent floors stay solid. If the table is your escape route, fire away from your feet.
+
+**Watch the support, then the pieces.** A hanging glass can break while its rack stays up. Remove the support and the glass can come down with it. In the UE5 apartment the loose pieces tumble against the room. You can move through them. They clear within 12 seconds of play and pausing stops their clock. Waiting for them to clear will never rebuild the rack. In Exploration use **T** for that. See [destruction and repair](UE5/Physics.md#destruction-and-repair).
+
+*OpenGL in v0.2.0* · In this build some pieces simply vanish, cosmetic debris clears after about 12 seconds and a baked shadow can outlive the object.
 
 ## Class skills
 
 **All 33 heroes and all four skills are available from the start.** There is no XP, point spending, branching skill tree or permanent upgrade ladder. Choose a class for the fourth skill and a hero within it for three attack patterns. You can switch during a run.
 
 ![Biscuit in Characters, with classes to the left and ability cards to the right](docs/Biscuit.jpg)
+
+*Characters in v0.2.0. In the Unreal portrait, **H** draws a circle over the model. Compare that circle with the ruler before trying to squeeze through a gap.*
 
 1. Press **C**. Use **1–8** or Left and Right to choose a class. Move Up and Down, scroll or click a name to select a hero.
 2. Drag the model to turn it. Space toggles flight preview. Click a skill card to preview its motion and sound. Page Up and Page Down browse the 12 sound examples. Click the center of the sound strip to replay one.
@@ -287,6 +305,8 @@ Use **G** from the title or while paused. Choose a name, scroll or use Up and Do
 
 ![Field guide showing a monster, six animation choices and counterplay](docs/Field-guide.jpg)
 
+*Field guide in v0.2.0. In the UE5 guide compare **3** (Alert) with **5** (Attack). The first sound you hear in the room need not be the start of a strike.*
+
 The ID matches the Field guide. **Pin** is a starting territory, never a guarantee that the animal is still there. **Windup** runs from commitment to the first strike. **Base** is the damage printed in the Field guide. Survival scales that number by difficulty, time and day, with a ceiling of 42 per strike. For example, an ant's 9 becomes about 17 on Medium late on Day 1.
 
 **Movement key** · Wall climbers can follow a continuous face up to 80 cm in a climb. A leap clears a smaller ledge, up to 10.5 cm for crickets and fleas and 6.5 cm for the small vertebrate jumpers. Walkers can handle small steps up to 4.5 cm. Fliers can attack from above. Those are movement limits, separate from attack reach.
@@ -363,13 +383,35 @@ In ordinary play, starts are 22 to 92 seconds apart. The scheduler shortens the 
 
 ![Controls and audio with the speed, music, effects and jump-scare sliders](docs/Controls.jpg)
 
+*Controls & audio in v0.2.0. The four sliders below also apply to the Windows rebuild.*
+
+**Listen from two places.** Use the Field guide to learn an animal's call. In play the rebuild places wildlife and impacts in the apartment. A preview lets you recognize the sound without having to find its source. Use the target panel and the attack warning as well, especially with effects turned down.
+
 **Mouse speed** ranges from 0.10× to 4.00×, initially 0.50×. **Music** starts at 40% and covers title, menus, themes and the room score. **Sound FX** starts at 100% and covers wildlife, movement, attacks, impact and interface cues. **Jump scares** starts at 100% and affects stingers in play and preview. The three volume sliders run from 0% to 100%. **J** is a separate master mute.
 
 Drag a slider or use Left and Right. Enter resets the selected slider. Tab advances through the sliders and then goes to Graphics. Down moves into the controls. Choose any of the 29 actions, press Enter or click, and then press a key or the middle or either side mouse button. If the key is taken, the two bindings trade places. Esc cancels capture. **F1** on this page restores the bindings when you are outside capture. It has a different purpose on the Survival page.
 
-Esc, backquote, F11, camera arrows, keypad travel, wheel zoom and the two main mouse attacks remain fixed. The keyboard alternatives for attacks can be reassigned. Menus use their own navigation keys. When mouse capture fails, try arrow keys for aim. With the default middle button, tap for the trait and drag to aim.
+Esc, backquote, F11, camera arrows, keypad travel, wheel zoom and the two main mouse attacks remain fixed. The keyboard alternatives for attacks can be reassigned. Menus use their own navigation keys. In the Windows rebuild **F12** belongs to Unreal. Use **F2** for HouseRunner commands. In the SDL2 build, if mouse capture fails, try arrow keys for aim. With the default middle button, tap for the trait and drag to aim.
 
 ### Graphics
+
+**Windows UE5 Rebuild** · Start with **GPU selection**. The row reads **Automatic**. Check **Active GPU** on the right. If you have two adapters, set your preference in Windows before launching the game.
+
+1. Choose **Target resolution**. Check **Output** after the window settles. Windows may shrink a large window to fit the desktop. **F11** switches to borderless fullscreen at desktop resolution.
+2. Use **F3** during play. Read the recent average frame rate, milliseconds per frame, actual output size and preset. The interface uses that output size. The room can be drawn at a different scale.
+3. **F4** cycles the presets. A change can stall the game. If the picture stays slow, choose Performance and restart before beginning a record attempt.
+
+| Detail preset | What changes | Usual / reduced 3D target scale |
+|---|---|---|
+| Performance | Direct light and ambient occlusion. **B** can show lens blur as on but inactive. Start here on a 4 GB card. | 55% / 50% |
+| Balanced | Adds indirect light and reflections. Smaller cards get reduced settings. | 100% / 80% |
+| High | Adds finer lighting and front-layer reflections on glass. The full setting draws above target resolution. | 125% / 100% |
+
+The [scale](UE5/Source/HouseRunner/Private/RunnerQualitySettings.cpp) applies to each target dimension. For instance, 80% of 1280 × 800 is 1024 × 640 when the target and output agree. The **3–4, 8 and 12–16 GB** figures in Graphics are memory targets. Balanced and High can still exceed the available memory. [Earlier tests](UE5/VERIFICATION.md#earlier-performance-measurements) include a GPU fault on unrestricted High.
+
+### SDL2 and OpenGL graphics in v0.2.0
+
+The next table applies to the SDL/OpenGL program built with CMake.
 
 Use Left and Right or click either half of a row. Begin with **Balanced** and **1280 × 720**. Press F3 to see timing while moving and F4 to compare presets over the same route.
 
@@ -390,7 +432,13 @@ Restarting can end a run and clear room damage. On Ubuntu a saved GPU request th
 
 ### What persists
 
-The hero, scale, hitbox, input, sound and display preferences, night-vision tint, clock setup and standard records are saved locally. Map position, current phase, camera zoom and room damage belong to the current session. To back up preferences and records, close the game before copying the entire **houserunner** settings folder. If the game finds a settings file it cannot use (damaged, edited by hand or written by a newer HouseRunner), it starts with default settings, keeps the personal bests it can read from that file and shows a notice. The next time settings are saved, the old file is renamed `demo3.conf.bak` instead of being overwritten.
+The hero, scale, hitbox, input, sound and display preferences, night-vision tint, clock setup and standard records are saved locally. Map position, current phase, camera zoom and room damage belong to the current session. Leaving a run ends it.
+
+**Windows UE5 Rebuild** · Close the game and back up the **HouseRunner** folder under the game's Unreal **Saved** directory. The [profile](UE5/Source/HouseRunner/Private/HouseRunnerGame.cpp) there is `HouseRunner/demo3.conf`. The temporary 1920 × 1200 launch choice leaves your saved display size alone. For a permanent change use Graphics.
+
+If the game finds a settings file it cannot use (damaged, edited by hand or written by a newer HouseRunner), it starts with default settings, keeps the personal bests it can read from that file and shows a notice. The next time settings are saved, the old file is renamed `demo3.conf.bak` instead of being overwritten.
+
+**SDL2 v0.2.0** · Close the game before copying the entire **houserunner** settings folder. These are its usual locations.
 
 | Platform | Usual location |
 |---|---|
@@ -400,6 +448,8 @@ The hero, scale, hitbox, input, sound and display preferences, night-vision tint
 ## Console
 
 Press F2 in play, type a command, then press Enter. Up and Down recall commands. Esc resumes. **Start in Exploration** if you want to experiment. Console previews and live wildlife can be startling.
+
+In the Windows rebuild, `status` counts **intact source triangles** in the apartment. For a slow frame, use **F3**. For a missing shelf, compare the removed piece count before and after `repair`. The console counts the source geometry even when the camera faces away from it.
 
 | Type | Result |
 |---|---|
@@ -420,13 +470,15 @@ Press F2 in play, type a command, then press Enter. Up and Down recall commands.
 
 | What happened | Try this |
 |---|---|
+| I extracted the game and it cannot find the apartment. | Check the [complete Windows folder](06-Build-TheGame-.md#play-the-windows-build). The launcher, cooked files and loose data travel together. |
+| The window is smaller than the setting I chose. | Compare **Target resolution** with **Output**. Try **F11** to fill the desktop. Changing detail alone changes the room's scale. |
 | I can jump but cannot fly. | Check **FILL**, let go of Space, tap once, then hold a second press immediately. Test beside the table with open air above you. |
 | The picture went dark and green. | Night began. Press **3** in Survival for white phosphor. In Exploration press **1** for daylight. |
 | My hero keeps changing shape but my attack is unavailable. | A switch keeps remaining cooldowns. Check the countdown and use another ready skill. |
 | I killed everything here and something came back. | A sweep or dawn can refill defeated slots. Use the lull to reach new cover. |
 | My heal fired but I got no HP. | Check your health cap and **AT DAWN**. Dread call also needs an unobstructed living target close enough. |
 | I cannot warp, repair or choose Bright. | Those controls belong to Exploration. The Survival map is still useful to plan a route. |
-| My best time did not change. | Check the exact three phase durations, difficulty and whether the run ended in defeat. F1 on Survival setup restores the qualifying schedule. An **UNRANKED** results card means the run used a custom clock, body size, hitbox or timescale. |
+| My best time did not change. | Check the exact three phase durations, difficulty and whether the run ended in defeat. F1 on Survival setup restores the qualifying schedule. If the results card reads **UNRANKED**, check for a custom clock, body size, hitbox or timescale. Ten seconds out of reach across the run also disqualifies it. |
 | I resized the window in the scare guide. | The preview and menus follow the new window size. F11 also works while the console is open. |
 | My settings reset and a notice said the file was unreadable. | Your records were kept. The previous file becomes `demo3.conf.bak` in the settings folder at the next save. Close the game and rename it back to `demo3.conf` only if it came from this version. |
 | Sound is missing. | Check master mute first, then each slider. Compare a character sound, a wildlife clip and a quiet music passage. |

@@ -1,8 +1,131 @@
-# HouseRunnerV0.2.0 · Build the game with CMake
+# HouseRunner v0.9.0 · Build the game
 
-> Use CMake for v0.2.0 on Ubuntu, Windows or Apple silicon. For v0.9.0, see the [Windows UE5 build](UE5/README.md) and [experimental Ubuntu and macOS builds](UE5/README.md#ubuntu-and-macos-builds). Neither port has a verified game package.
+Both games produce a `HouseRunner` executable. To choose the right build instructions, look for [UE5/HouseRunner.uproject](UE5/HouseRunner.uproject) for the Unreal game and [CMakeLists.txt](CMakeLists.txt) at the repository root for the SDL2 game.
 
-[Get the HouseRunner v0.2.0 source](https://github.com/LeEz1219/HouseRunner/archive/refs/heads/main.zip), extract the entire folder and follow the instructions for your computer.
+| Project | Ubuntu | Windows | Apple silicon |
+|---|---|---|---|
+| v0.9.0 · [Unreal Engine 5.9.0](UE5/HouseRunner.uproject) | [Linux port source](#ubuntu-and-macos-with-unreal-engine) | [Play](#play-the-windows-build) · [Compile](#build-the-editor-and-the-game) · [Cook and stage](#cook-and-stage-the-apartment) · [Checks](#check-the-windows-copy) | [Mac port source](#ubuntu-and-macos-with-unreal-engine) |
+| v0.2.0 · [CMake, SDL2 and OpenGL](#build-the-game-with-cmake) | [Ubuntu](#ubuntu) | [Windows](#windows) | [Apple silicon](#apple-silicon) |
+
+The published **v0.9.0** game is a Windows x64 **Development** build. The Ubuntu and macOS port source is available for inspection and native build attempts. Neither port has a verified Unreal build, packaged launch or play test. The CMake recipes and results apply to **v0.2.0**.
+
+## Play the Windows build
+
+If you want to play **HouseRunner v0.9.0**, get **HouseRunner-v0.9.0-Win64-Development.zip** and its `.sha256` file from the [release](https://github.com/LeEz1219/HouseRunner/releases/tag/v0.9.0). To compile it yourself, go to [Get the project and its assets](#get-the-project-and-its-assets).
+
+1. In PowerShell, open the folder containing both files. Compare the two digests below. If they differ, stop before extracting.
+
+   ```powershell
+   $zip = 'HouseRunner-v0.9.0-Win64-Development.zip'
+   (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash
+   Get-Content -LiteralPath "$zip.sha256"
+   ```
+
+2. Extract the entire `Windows` folder to a writable location. Check that `Engine` and `HouseRunner` sit beside `HouseRunner.exe`. Keep the second executable under `HouseRunner\Binaries\Win64` where it is. Start the **top-level** executable. [Play-1920x1200.cmd](UE5/Build/Windows/Play-1920x1200.cmd) beside it requests a temporary window size.
+3. Check for DX12 and Shader Model 6 support. The archive omits the Unreal prerequisite installer. A fresh profile selects **Balanced**. On a 4 GB card open **Graphics → Detail preset** and select **Performance**. Read the [first run and content warning](02-Game-Guide.md) before playing.
+
+## Get the project and its assets
+
+For a source build use Windows x64, **Unreal Engine 5.9.0**, the Visual Studio C++ game tools and a Windows SDK. The recorded build used MSVC 14.44.35230 and SDK 10.0.26100.0. Allow several GB for the checkout, build products and a separate staged copy. The map and characters are already authored. You can leave Blender closed.
+
+Use Git with Git LFS configured. For a fresh checkout of the release, run these commands in PowerShell from a writable parent folder. If you already have this revision, begin with `git lfs pull` in its root.
+
+```powershell
+git clone --branch v0.9.0 --depth 1 https://github.com/LeEz1219/HouseRunner.git HouseRunner-0.9.0
+if ($LASTEXITCODE -ne 0) { throw 'Clone failed' }
+Set-Location -LiteralPath .\HouseRunner-0.9.0
+git lfs pull
+if ($LASTEXITCODE -ne 0) { throw 'Asset download failed' }
+git lfs fsck
+if ($LASTEXITCODE -ne 0) { throw 'Check the LFS objects' }
+Get-Item .\UE5\Content\HouseRunner\Apartment.umap, .\UE5\Content\RunnerData\assets\room.d3, .\UE5\Content\RunnerData\assets\fracture.bin |
+    Select-Object Name, Length
+```
+
+Expect **8,413,207**, **164,130,920** and **1,069,254,460** bytes respectively. A few lines beginning with `version https://git-lfs.github.com/spec/v1` describe a missing asset. Check the [LFS rules](.gitattributes) and restore the objects before opening the project. The root CMake build extracts its own survey from `assets/room.zip`. That step leaves the Unreal map and fracture data unresolved.
+
+## Build the editor and the game
+
+Close the editor. Stay in the repository root and set `$engine` to the **Engine** folder in your installation. Keep this PowerShell window open for staging.
+
+```powershell
+$engine = 'D:\unreal\UE_5.9\Engine'
+$project = (Resolve-Path -LiteralPath .\UE5\HouseRunner.uproject).Path
+$build = Join-Path $engine 'Build\BatchFiles\Build.bat'
+foreach ($target in 'HouseRunnerEditor', 'HouseRunner') {
+    & $build $target Win64 Development "-Project=$project" -WaitMutex -NoHotReloadFromIDE
+    if ($LASTEXITCODE -ne 0) { throw "$target build failed" }
+}
+```
+
+The [editor target](UE5/Source/HouseRunnerEditor.Target.cs) includes the authoring module. The [game target](UE5/Source/HouseRunner.Target.cs) builds the client that you will stage. To inspect the level, open [HouseRunner.uproject](UE5/HouseRunner.uproject). The [startup map](UE5/Config/DefaultEngine.ini) is `/Game/HouseRunner/Apartment`. In Play in Editor click the viewport, press **P** to pause and use **Shift+F1** to release the pointer. To try a separate game window with editor binaries and leave the usual profile alone, run
+
+```powershell
+& "$engine\Binaries\Win64\UnrealEditor.exe" $project -game -windowed -ResX=1280 -ResY=720 -RunnerTestProfile
+```
+
+## Cook and stage the apartment
+
+Close the editor and game. Choose a **new** staging folder. A profile or a log in an old stage can be lost when you reuse it. The skip options depend on both successful builds above.
+
+```powershell
+$stage = Join-Path (Split-Path $project) 'Saved\Release-0.9.0'
+if (Test-Path -LiteralPath $stage) { throw 'Choose a new stage' }
+& "$engine\Build\BatchFiles\RunUAT.bat" BuildCookRun "-project=$project" -noP4 -platform=Win64 -clientconfig=Development -skipbuildeditor -nocompileeditor -skipbuild -unattended -utf8output -cook -stage -pak -map=/Game/HouseRunner/Apartment "-stagingdirectory=$stage"
+if ($LASTEXITCODE -ne 0) { throw 'Cook or stage failed' }
+Copy-Item -LiteralPath .\UE5\Build\Windows\Play-1920x1200.cmd -Destination "$stage\Windows" -ErrorAction Stop
+(Get-ChildItem -LiteralPath "$stage\Windows\HouseRunner\Content\RunnerData" -File -Recurse).Count
+```
+
+The [packaging settings](UE5/Config/DefaultGame.ini) give the cook and the file copier different jobs. Keep the `.pak`, `.utoc` and `.ucas` files together under `HouseRunner\Content\Paks`. Beside that folder expect **208 loose files** under `RunnerData`, including the notices. The [file reader](UE5/Source/HouseRunner/Private/Game/RunnerFiles.cpp) opens the banks directly. A successful cook can still leave you with an incomplete copy if you move only the containers.
+
+## Check the Windows copy
+
+Keep a clean stage. On a disposable copy, follow the [two PowerShell checks](UE5/VERIFICATION.md#repeat-the-checks). Set `$stage` to the directory containing the copied `Windows` folder. The checks use the inner Win64 client. Check the exit code, errors and the end of each log.
+
+| Check | What to look for | If it fails |
+|---|---|---|
+| `-RunnerChecks -RunnerDay -nullrhi` | `PASS RunnerChecks` and `PASS RunnerDay: 72000` | Check the reported test stage, the absolute content path and the loose banks. This run skips rendering. |
+| `-RunnerTour -RunnerBedTest -RenderOffScreen` | 20 of 20 surfaces, 72 routes, 20 supported drops, zero failures and `PASS RunnerBedTest` | Keep the graphics device available. Check the level, query surfaces and [bed test](UE5/Source/HouseRunner/Private/Game/RunnerBedChecks.cpp). |
+
+Both release checks used `-nosound`. Test the launcher, audio and prerequisites separately on the intended machine. Keep debug symbols separately and exclude personal saves, logs, captures and crash reports from a distribution. See the [verification limits](UE5/VERIFICATION.md) before drawing conclusions about other hardware, a clean install or Shipping. The v0.9.0 release provides no validated Ubuntu or macOS UE build.
+
+[Overview](README.md) · [Windows build notes](UE5/README.md) · [Quick player guide](UE5/PLAYER_GUIDE.md) · [Development notes](DEVELOPMENT.md)
+
+## Ubuntu and macOS with Unreal Engine
+
+Start with the [native build instructions](UE5/README.md#ubuntu-and-macos-builds) and [checks for both hosts](UE5/VERIFICATION.md#ubuntu-and-macos-checks). Use a checkout containing the [port source at 79c405a](https://github.com/LeEz1219/HouseRunner/tree/79c405a6155f62808412f0443951456a0e8cc3f8/UE5) or its integrated changes. The `v0.9.0` tag used in the Windows recipe predates these files. From the repository root look for [UE5/Tools/native_port.py](UE5/Tools/native_port.py). Keep the Windows stage and your local saves separate.
+
+| Native host | Target | Tools for the build and graphics checks |
+|---|---|---|
+| Ubuntu x86-64 | `Linux` | UE 5.9.0 for Linux, its matching Linux toolchain and a Vulkan SM6 driver and device |
+| macOS on Apple silicon | `Mac` | UE 5.9.0 for arm64, compatible Xcode and Metal tools, and Metal SM6 graphics |
+
+Use a native filesystem and a fresh destination. Set `UE_ENGINE` to your installation's **Engine** directory. With Git LFS data present, use the [build helper](https://github.com/LeEz1219/HouseRunner/blob/79c405a6155f62808412f0443951456a0e8cc3f8/UE5/Tools/native_port.py) to check the release assets and print the proposed commands. On Apple silicon set `target=Mac` in the first line.
+
+```sh
+target=Linux
+work=$(mktemp -d "$HOME/HouseRunner-0.9.0-XXXXXX") &&
+stage="$work/stage" &&
+python3 UE5/Tools/native_port.py preflight &&
+python3 UE5/Tools/native_port.py plan "$target" --engine "$UE_ENGINE" --stage "$stage"
+```
+
+Check the host, toolchain paths, `HouseRunnerEditor` and `HouseRunner` targets and Apartment map. The plan prints commands. To attempt a native Development build after preflight succeeds, run the next commands in order. Stop at the first failure.
+
+```sh
+python3 UE5/Tools/native_port.py build "$target" --engine "$UE_ENGINE" --stage "$stage" &&
+python3 UE5/Tools/native_port.py verify "$target" --stage "$stage" &&
+python3 UE5/Tools/native_port.py smoke "$target" --stage "$stage"
+```
+
+On Linux check `Linux/HouseRunner.sh`, its executable bit and the accompanying libraries. On Mac check the arm64 executable, signature and `Contents/UE/HouseRunner/Content` inside `Mac/HouseRunner.app`. Keep the engine files, cooked containers, notices and loose data together. A layout check reads files. The smoke command needs a runnable client. On a graphics host add `--render` to the smoke command to include the live pawn and bed checks. Sound stays off. Check the normal launcher, input, sound, profile persistence and both modes separately.
+
+The [Apple silicon job](https://github.com/LeEz1219/HouseRunner/actions/runs/52437583632/job/162221068055) ran standalone checks. It skipped the simulation with release data. The [Unreal package job](https://github.com/LeEz1219/HouseRunner/actions/runs/52437583632/job/162221070040) was skipped too. See [development notes](DEVELOPMENT.md#ubuntu-and-macos-port-checks) for what each check can establish.
+
+## Build the game with CMake
+
+For **HouseRunner v0.2.0** use the root CMake project with **SDL2 and OpenGL**. [Get the original v0.2.0 source at 63967d6](https://github.com/LeEz1219/HouseRunner/archive/63967d6ba851093dbf852bfa38d20bf91465636b.zip), extract the entire folder and follow the instructions for your computer. Use the root `CMakeLists.txt` for this game. The [last pre-rebuild snapshot at 7942fcd](https://github.com/LeEz1219/HouseRunner/archive/7942fcd143b1b29816bb226189a2570ae856499e.zip) also contains the subsequent fixes and the full suite described under [Checks for maintainers](#checks-for-maintainers).
 
 [Ubuntu](#ubuntu) · [Windows](#windows) · [Apple silicon](#apple-silicon) · [Test your copy](#test-your-copy) · [Troubleshooting](#troubleshooting) · [Checks for maintainers](#checks-for-maintainers)
 
@@ -18,7 +141,7 @@ The [platform tests](RELEASE.md) use Ubuntu 24.04, Windows x64 and Apple silicon
 
 1. **Check your computer.** On Ubuntu, open Terminal and run `uname -m`. Look for `x86_64`. On Windows, open **Settings → System → About** and check System type. On macOS, open **Apple menu → About This Mac** and look for an Apple M chip.
 2. **Pick a writable local folder.** Use Downloads or a folder you own. Allow a few gigabytes for compilers, downloads and working copies. Avoid building directly inside an archive viewer, a cloud-only folder, an external read-only drive or Program Files.
-3. **Get the code.** Download [the current project ZIP](https://github.com/LeEz1219/HouseRunner/archive/refs/heads/main.zip). Extract it and open the folder that actually contains `CMakeLists.txt`, `Build`, `assets`, `src` and `tools`. There can be two nested folders with similar names. You can also clone the repository if Git is already installed.
+3. **Get the code.** For v0.2.0 use one of the two fixed revisions above. The [current project ZIP](https://github.com/LeEz1219/HouseRunner/archive/refs/heads/main.zip) and the Git example below track the moving `main` branch and include the UE5 directory too. Extract your chosen archive and open the folder that actually contains `CMakeLists.txt`, `Build`, `assets`, `src` and `tools`. There can be two nested folders with similar names. You can also clone the repository if Git is already installed.
 
 ```sh
 git clone --depth 1 --branch main https://github.com/LeEz1219/HouseRunner.git HouseRunner
@@ -173,7 +296,7 @@ python3 Build/package_game.py Ubuntu-x86_64
 
 The suite includes smoke, graphics and startup tests, navigation bake verification, AI and combat checks, audio, settings, statistical fixtures and single-worker versus multi-worker comparisons. Use `ctest --test-dir Build/Ubuntu -N` to list them. To run only a few, append `-R 'nav|director|climb'` to the CTest command. CMake remembers the option. Configure again with `-DHR_FULL_TESTS=OFF` for just the game and smoke test.
 
-Run the 22 gameplay regression checks alone with `LIBGL_ALWAYS_SOFTWARE=1 SDL_AUDIODRIVER=dummy ctest --test-dir Build/Ubuntu -R '^review$' --output-on-failure`. They use the apartment, temporary profiles and an offscreen SDL window. The full Ubuntu configuration has 39 CTest entries.
+Run the 22 gameplay regression checks alone with `LIBGL_ALWAYS_SOFTWARE=1 SDL_AUDIODRIVER=dummy ctest --test-dir Build/Ubuntu -R '^review$' --output-on-failure`. They use the apartment, temporary profiles and an offscreen SDL window. The full Ubuntu configuration at `7942fcd` has 39 CTest entries. The original `63967d6` predates the platform, capture and standalone world tests.
 
 CMake supplies the version shown by `--help`, the title and console, Windows resources and the Mac bundle. The packager reads that build’s CMake cache. The v0.2.0 packages use the prefix `HouseRunnerV0.2.0-` followed by `Ubuntu-x86_64`, `Windows-x64` or `macOS-arm64` and `.zip`.
 

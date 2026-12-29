@@ -1,16 +1,30 @@
-# HouseRunnerV0.2.0 • Character art gallery and workshop
+# HouseRunner v0.9.0 • Character art gallery and workshop
 
-> Explore the Blender projects and v0.2.0 animation banks here. For the v0.9.0 meshes and joint data, see [character rigs](UE5/Characters.md) and [Blender sources](UE5/BlendSources.md).
+[Windows UE5 Rebuild](README.md) · [Choose the project](#choose-the-right-project) · [Unreal Editor](#unreal-editor) · [Apartment gallery](#the-apartment-in-unreal-editor) · [Windows build](UE5/README.md) · [Quick player guide](UE5/PLAYER_GUIDE.md) · [Capture notes](UE5/VERIFICATION.md#screenshot-provenance)
 
 This collection contains **33 playable heroes, 40 wildlife opponents and 30 jump-scare performances**. Start with one pose you can recognize in silhouette. For a first edit, try a brighter crest on Cindercrest, a wider opening on the mantis forelegs or a slightly later second lunge for the Raven. Each example exercises a different path from Blender to the screen.
 
 [Heroes](#heroes) · [Hero workshop](#hero-workshop) · [Wildlife](#wildlife) · [Wildlife workshop](#wildlife-workshop) · [Apparitions](#apparitions) · [Lunge workshop](#lunge-workshop) · [Sound design](#sound-design) · [Unreal Editor](#unreal-editor) · [Verification](#verification)
 
-**Content note** · The apparition plate contains close-up horror imagery. Its sound links open sudden stereo cues. The illustrated plates are static. Open a plate at full resolution to inspect small parts. For abilities, targeting and counterplay see the [player guide](02-Game-Guide.md).
+**Content note** · The apparition plate contains close-up horror imagery. Its sound links open sudden stereo cues. The apartment views include lingerie and pin-up artwork. The illustrated plates are static. Open a plate at full resolution to inspect small parts. For abilities, targeting and counterplay see the [player guide](02-Game-Guide.md).
 
 ## Choose the right project
 
-HouseRunner uses a native C++ renderer and OpenGL. The game reads three compact banks at runtime. Neither Blender nor Unreal Editor is required for play. Work on a copy of each scene. The included authorship notes specify Blender 4.3.2. Use that series for the original F-curve scripts. Opening a file in a later editor alone does not verify that its Python export API is compatible.
+For the **v0.9.0 UE5 Rebuild**, open [HouseRunner.uproject](UE5/HouseRunner.uproject) in Unreal Engine 5.9.0 after [checking the LFS assets](06-Build-TheGame-.md#get-the-project-and-its-assets). Under **Content → HouseRunner → Characters** look for a `DA_` rig beside each `SM_` mesh. There are **103 rigs and 136 meshes**. The extra 33 meshes carry the heroes' deployed parts and ornaments.
+
+**Find a model from its plate.** The gallery starts at 01 in each family. The [Unreal cast](UE5/Source/HouseRunner/Private/RunnerCharacterFrame.h) counts continuously from zero. Subtract one from the number on the plate, then add the family's first index.
+
+| Plate and example | First index | Open in the Content Browser | Check the result |
+|---|---:|---|---|
+| Heroes · 01 Cindercrest | 0 | [Heroes/DA_00_Cindercrest](UE5/Content/HouseRunner/Characters/Heroes/DA_00_Cindercrest.uasset) | **C** → class **1**. Compare the folded crest and flight pose. |
+| Wildlife · 29 Green mantis | 33 | [Wildlife/DA_61_Green_mantis](UE5/Content/HouseRunner/Characters/Wildlife/DA_61_Green_mantis.uasset) | **G** from title or pause → 29 → **5**. Watch the forelegs meet. |
+| Apparitions · 26 Clockwork Raven | 73 | [Apparitions/DA_98_Clockwork_Raven](UE5/Content/HouseRunner/Characters/Apparitions/DA_98_Clockwork_Raven.uasset) | **G** → **Tab** → 26 → **Enter**. Check the lower bill on the second lunge. |
+
+Read the three plates alongside the [character rigs](UE5/Characters.md) in the editor. The portraits, wildlife meshes and lunge poses document the **v0.2.0 source art** used for the rebuild. The [Unreal authoring pass](UE5/Source/HouseRunnerAuthor/Private/RunnerCharacters.cpp) adds geometry, so a count in a plate need not match a saved Static Mesh. The [Blender recovery notes](UE5/BlendSources.md) explain which parts and keys reached the new workshop.
+
+### Blender projects and v0.2.0 bank exports
+
+HouseRunner v0.2.0 uses a native C++ renderer and OpenGL. The game reads three compact banks at runtime. Neither Blender nor Unreal Editor is required for play. Work on a copy of each scene. The included authorship notes specify Blender 4.3.2. Use that series for the original F-curve scripts. Opening a file in a later editor alone does not verify that its Python export API is compatible. The Bash exercises, root `assets/` replacements and `Build/Ubuntu` examples throughout this workshop belong to that game.
 
 | Edit | Open | What survives export | Runtime destination |
 |---|---|---|---|
@@ -34,6 +48,8 @@ Only copy the files at the beginning of a new exercise. Repeating those commands
 ## Heroes
 
 [![All 33 playable characters in the Blender portrait studio](docs/Roster.jpg)](docs/Roster.jpg)
+
+*Blender portrait plate from v0.2.0. The poses and object counts refer to the original scenes.*
 
 **Reading the portraits.** Compare the large shapes before the trim. Cindercrest and Volta both have a bright outline. One opens a fan of armor plates while the other folds smaller wings behind larger ones. The difference has to remain visible from behind, in night vision and with the overhead camera squeezed against furniture. Try looking at just the dark outline, then recovering one accent on a weapon or eye. Check this again on a tiny hero at 50% size.
 
@@ -115,6 +131,12 @@ Only copy the files at the beginning of a new exercise. Repeating those commands
 ## Hero workshop
 
 ### How the hero reaches the screen
+
+**UE5 Rebuild** · Start with the [live pose](UE5/Source/HouseRunner/Private/Game/beast.cpp) and [insignia](UE5/Source/HouseRunner/Private/Game/insignia.cpp). In [copyRig](UE5/Source/HouseRunner/Private/Game/CharacterExport.cpp), follow the center of a crest plate relative to the root. A source metre becomes 1,000 Unreal centimetres in this miniature apartment. The conversion reflects Y. Apply it a second time and a feature can end up on the opposite side. Compare the same part in flight, on a wall and at rest.
+
+Open [Cindercrest's body](UE5/Content/HouseRunner/Characters/Heroes/SM_00_Cindercrest.uasset) and [accessories](UE5/Content/HouseRunner/Characters/Heroes/SM_00_Cindercrest_Accessories.uasset) together. A floating ornament in the accessory mesh can be perfectly well placed during Titan surge. The hero's rig receives a pose from play each frame. Motion slots from 1024 up address the keyed ornaments. Use the [offset exercise](#unreal-editor) before changing a reference pose.
+
+**Blender workshop** · Follow the same gesture back to the Blender scene and compact bank below.
 
 The body starts with the pose and surface normal in [Beast::update](src/beast.cpp). A planted foot, a wall grip, a takeoff and a slide under a shelf each change the available space. The live rig computes the resulting positions, including recoil, gaze and clearance. The [pose capture tool](tools/heroes/capture.cpp) samples representative actions. [build.py](tools/heroes/build.py) reconstructs those instances as editable Blender objects with animation curves. The return trip through [export.py](tools/heroes/export.py) sends carefully selected corrections back to [Insignia::apply](src/insignia.cpp). This lets a gesture survive a change of pose.
 
@@ -213,6 +235,8 @@ For a genuinely new roster slot, coordinate [roster.hpp](src/roster.hpp), [attac
 
 [![All forty wildlife designs, with each specimen framed independently](docs/HouseRunner-Fauna.jpg)](docs/HouseRunner-Fauna.jpg)
 
+*Wildlife plate from v0.2.0. The lengths, part counts and triangles in the table describe the source bank.*
+
 The gallery frames each animal separately so that the smallest flea remains visible. Use the runtime lengths below to compare size. A 155 mm brown rat and a 6 mm cat flea should feel dramatically different on the same tabletop. Counts come from the shipped mesh bank. The links play or download the **attack** sample for each animal.
 
 | Opponent · attack audio | Length | Rigid parts | Triangles | What to inspect in motion |
@@ -259,6 +283,12 @@ The gallery frames each animal separately so that the smallest flea remains visi
 | [40 Dwarf hamster](assets/fauna/wav/39_attack.wav) | 93 mm | 19 | 5,248 | Read the short tail tuft and two full cheek pouches before detailing the whiskers. Keep the jaw free to close. |
 
 ## Wildlife workshop
+
+### Follow one foreleg through the UE5 rig
+
+The mantis entry is 29 on the plate, 28 in the wildlife bank and 61 in the [combined cast](UE5/Content/HouseRunner/Characters/Wildlife). The **Attack** button is 5. Its clip index is 4. Pick a foreleg label in **Bind Pose**. For joint `j` of `N` joints, find its first attack sample at `(4 × 16) × N + j` and the next one `N` rows farther on. The six clips each have 16 samples. The [pose reader](UE5/Source/HouseRunner/Private/RunnerCharacters.cpp) wraps from the last sample to the first and interpolates rigid motion with dual quaternions.
+
+Rotate the specimen and compare **Alert**, **Attack** and **Hurt**. Check the claw at the joint as well as at the tip. A point attached to the wrong part can look plausible in one frame. A one-frame slip at the loop boundary suggests checking the last-to-first pair before adjusting the pivot. The following Blender exercise uses the original object hierarchy.
 
 ### Build the hierarchy around contact
 
@@ -310,6 +340,8 @@ After installing a verified bank, use **G**, select the mantis and press **5**. 
 **Close-up horror imagery follows.** [Skip to sound design](#sound-design) or [Unreal Editor](#unreal-editor).
 
 [![Thirty jump-scare characters at the first lunge, as drawn by HouseRunner](tools/horror/JumpScares.jpg)](tools/horror/JumpScares.jpg)
+
+*First lunge in the v0.2.0 OpenGL renderer. The sound links follow the original family numbering. Raven's stinger is still number 25 on disk.*
 
 The first two families share facial and upper-body construction. Many rigs end around the shoulders so the artist can spend geometry on a face, hair, hands and foreground props. A camera close-up can use a partial body. A walking conversion will need new anatomy below the crop. The last ten build their own nonhuman shapes. Each row links to a stereo stinger and identifies a moving form, an effect composited around it and an audio gesture.
 
@@ -378,6 +410,12 @@ blender -b Build/work/art/JumpScares.blend --python-exit-code 1 \
 
 ### Composite and audio timing
 
+**UE5 Rebuild** · [CaptureCharacterFrame](UE5/Source/HouseRunner/Private/Game/CharacterExport.cpp) chooses between the Field guide's preview age and the live scare clock. The guide divides elapsed time by 1.45 seconds. Live play uses 174 fixed steps. A 41-sample apparition clamps its phase to the ends and multiplies by 40. At 0.30 inspect sample 12 and at 0.65 inspect sample 26, both counted from zero. Preserve the affine axes so a stretched bill retains its shape.
+
+The [studio](UE5/Source/HouseRunner/Private/RunnerCharacters.cpp) captures the model into a 2048 × 2048 HDR target. The [apparition shader](UE5/Shaders/Apparition.ush) emphasizes phases 0.31 and 0.65 and fades the image from 0.77. If the silhouette is on time and only the flash is early, check that envelope and the [palette](UE5/Source/HouseRunner/Private/Game/RunnerScareHues.inl) before moving a key. The [interface](UE5/Shaders/Interface.ush) composites the portrait separately from the room.
+
+**OpenGL composite and timing sheet for v0.2.0**
+
 [HorrorRender](src/horror_render.cpp) creates a separate color and depth target, capped at 2560 × 1080. The [surface shader](shaders/horror.frag) supplies highlights and surface variation. [horror_fx.frag](shaders/horror_fx.frag) then grades and composites the image with per-ID motifs, mist, split color channels and a dissolve. The room has already rendered and the interface draws later. The encounter has no gameplay collision.
 
 | Event | Normalized time | Time from start | Edit here |
@@ -392,6 +430,8 @@ blender -b Build/work/art/JumpScares.blend --python-exit-code 1 \
 The first visual emphasis peaks 14.5 ms after the first audio impact. Keep that small offset when comparing a new take. A changed lunge duration requires coordinated changes to the [scheduler](src/session.hpp), guide preview, shader timing, WAV length, mixer and timing tests.
 
 ## Sound design
+
+**Audition and placement in v0.9.0.** Start with a low volume. Listen to a wildlife call in **Field guide** before trying to locate it in the room. The [guide](UE5/Source/HouseRunner/Private/Game/guide.cpp) asks for a preview. During play [the session](UE5/Source/HouseRunner/Private/RunnerSession.cpp) supplies the listener, animal positions and distances to the [spatial audio code](UE5/Source/HouseRunner/Private/RunnerAudioSpatial.cpp). A useful review separates a click in the clip from a change in level as you turn or move. The original sound design and source-bank exercises follow.
 
 ### Hero actions and score
 
@@ -435,7 +475,30 @@ The mixer separates Music, Sound FX and Jump scares. At a low monitoring volume,
 
 ## Unreal Editor
 
-**Optional adaptation workflow.** This section describes a proposed port for a separate Unreal project. This release ships native HouseRunner assets. It includes no Unreal project, one-click FBX importer or tested Unreal build. Keep the Blender source and the game-ready banks as the master copies. The suggested bridge uses a conventional skeletal mesh with one rigidly weighted bone per moving section. Begin with a small wildlife rig before attempting a 303-object hero.
+**Edit one saved rig in v0.9.0.** Work on a copy with play stopped. Use **Content → HouseRunner → Characters**. The [rig declaration](UE5/Source/HouseRunner/Public/RunnerRigData.h) gives the units for each field.
+
+1. Open `Heroes/DA_00_Cindercrest`. Find one crest part under **Bind Pose** and record its index. Copy the original transform at the same index in **Joint Offsets**. Make a small translation along one local axis there. The reference pose is used to recover local vertices, so moving the reference itself can give the inverse result.
+2. Save the asset and start a new session. In **Characters** rotate the model, toggle flight with **Space** and compare the ornament at rest and during its action. Press **H**. The contact sphere follows the size and hitbox settings. Extending a visible plate does not move that sphere.
+3. If the pose is right but the shape needs work, inspect LOD 0. Preserve **Allow CPU Access**, normals, tangents and all three UV channels. UV0 carries material coordinates, UV1 U selects a joint and UV2 holds roughness and metallic response. Keep the three corners of a hero triangle on the same joint. Keep the character material in slot zero. The [runtime reader](UE5/Source/HouseRunner/Private/RunnerCharacters.cpp) needs the mesh buffers to build its movable procedural surface.
+4. Check a fresh session again and compare one view from behind the hero. Record the rig name, changed joint and pose with your before and after views. Restore the original offset if the experiment is over. See [character editing](UE5/Characters.md#edit-a-character) for the material and sample fields.
+
+### The apartment in Unreal Editor
+
+[![Plant cart, sectional and wall prints seen from the coffee table](docs/ue5/living.png)](docs/ue5/living.png)
+
+*Apartment in UE 5.9.0. These four views use inspection cameras at 1280 × 800 with reduced shadow and lighting settings. They show the saved level. See the [capture record](UE5/VERIFICATION.md#screenshot-provenance) for the viewport warning and the limits of the comparison.*
+
+| [![Three separate pin-up prints above a cabinet](docs/ue5/corner.png)](docs/ue5/corner.png) | [![Garnet on the left cushion with stockings over the edge](docs/ue5/garnet.png)](docs/ue5/garnet.png) | [![Pearl arranged over the blue fold on the chaise](docs/ue5/pearl.png)](docs/ue5/pearl.png) |
+|---|---|---|
+| **Prints** · Compare the thin paper edge with the wall. | **Garnet** · Follow the seam over the front of the cushion. | **Pearl** · Check the edge of the translucent fabric against the fold. |
+
+In **Apartment → Prints** count 25 prints at 24 locations. In the [layout](UE5/Source/HouseRunnerAuthor/Private/Lounge.inl), Cherry Sundae and Rosie share group 339. Look for each print's own mesh, material instance and texture under [Lounge](UE5/Content/HouseRunner/Lounge). The older atlas still serves other surfaces.
+
+In **Apartment → Sectional → CouchSets** inspect a [garment](UE5/Content/HouseRunner/CouchSets) from the front and at a grazing angle. Separate the translucent nylon from the opaque trim. Keep the support tags when editing. The folds are authored into the mesh. When a support breaks, [the pawn](UE5/Source/HouseRunner/Private/RunnerPawn.cpp) hides dependent props until every missing support group returns. Check both partial loss and a full repair. See [materials and clothing](UE5/ArtDirection.md#pin-up-prints-and-clothing).
+
+### Build a skeletal rig from the Blender objects
+
+**FBX exercise.** Use a separate Unreal project for this experiment. Build a conventional skeletal mesh with one rigidly weighted bone per moving section. This lets you compare a bone animation with the same object motion in Blender. The v0.9.0 game uses the Static Mesh and Data Asset workflow above. Keep the Blender source and the game-ready banks as master copies. Begin with a small wildlife rig before attempting a 303-object hero. The steps below describe a proposed conversion. The Windows release checks cover no FBX round trip.
 
 ### 1 · Make a calibration asset
 
@@ -464,9 +527,13 @@ The mixer separates Music, Sound FX and Jump scares. At a low monitoring volume,
 
 ### 4 · Bring a design back to HouseRunner
 
-Return approved edits to the matching Blender project. Unreal asset files do not load directly into HouseRunner. For a rigid wildlife or scare animation created on bones, sample each bone's change relative to bind, apply it to the matching child object, bake its object transforms and inspect the original local axes again. Preserve the appropriate root ID. For heroes translate the approved change into supported offsets, scale, pigment, ornament keys or native rig changes. Then follow the matching bank export above.
+Return approved edits to the matching Blender project. Unreal asset files do not load directly into the v0.2.0 SDL2 game. For a rigid wildlife or scare animation created on bones, sample each bone's change relative to bind, apply it to the matching child object, bake its object transforms and inspect the original local axes again. Preserve the appropriate root ID. For heroes translate the approved change into supported offsets, scale, pigment, ornament keys or native rig changes. Then follow the matching bank export above.
 
 ## Installation and review
+
+**UE5 Rebuild** · Keep edited packages with the project and [cook a fresh copy](06-Build-TheGame-.md#cook-and-stage-the-apartment). Replacing a root bank alone cannot update a cooked mesh. To regenerate characters, first read the [source recovery procedure](UE5/BlendSources.md#repeat-the-audit-on-windows) and [regeneration rules](UE5/Characters.md#rebuilding-the-cast). The authoring pass needs `Verification/Blend/Objects.csv`, the recovered hero banks, the wildlife and scare banks and `MI_Character`. A missing package can regenerate its whole character. `-ForceCharacters` can overwrite the entire cast. Back up manual edits first.
+
+**Installing and reviewing a bank in v0.2.0**
 
 Work in a disposable game copy. Quit the running game first. Install only the files you have generated and tested. For an unchanged export, compare each scratch bank against the shipped one with `cmp` before making any edits. For a changed export, preserve the original and substitute its replacement. The example for wildlife is below.
 
@@ -490,7 +557,9 @@ Build/work/art/horror-proof
 
 ## Verification
 
-The following checks ran against the supplied libraries while preparing this release. They establish what the shipped files contain and whether the export paths reproduce the banks. They do not establish that a future change looks good or that an Unreal port has been tested.
+**Windows v0.9.0** · The [recorded checks](UE5/VERIFICATION.md) include [roster and combat](UE5/Source/HouseRunner/Private/Game/RunnerChecks.cpp). The simulation equips the heroes, exercises class effects and checks the pose data with rendering disabled. It cannot judge a silhouette, the portrait lighting or the sound at a listener's ears. The four editor views above contain no character turntables. Use the [portraits](#heroes), [wildlife plate](#wildlife) and [lunge plate](#apparitions) to compare all 103 designs.
+
+**Blender and SDL2 v0.2.0** · The following checks ran against the supplied libraries while preparing the SDL release. They establish what the original files contain and whether the export paths reproduce the banks. They do not establish how a changed rig looks in the UE5 apartment.
 
 | Check | Outcome |
 |---|---|

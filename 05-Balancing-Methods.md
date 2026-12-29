@@ -1,14 +1,29 @@
-# HouseRunnerV0.2.0 · Balancing methods
+# HouseRunner v0.9.0 · Balancing methods
 
-> The experiments below use the CMake simulation. See the [v0.9.0 verification record](UE5/VERIFICATION.md) for the separate Unreal results and the limits of the port checks.
+[Windows UE5 Rebuild](README.md) · [Windows replays](#the-windows-replays) · [Release checks](UE5/VERIFICATION.md) · [Windows project](UE5/README.md) · [Quick player guide](UE5/PLAYER_GUIDE.md)
 
 [Game AI](04-GameAI-Deep-Dive.md) · [Run data](docs/encounters/) · [Survival tables](docs/encounters/validation.md) · [Build and test](06-Build-TheGame-.md)
 
 [Damage](#damage-breakpoints-and-the-first-input) · [Progression](#incoming-damage-recovery-and-daily-progression) · [Calibration](#isolated-calibration) · [Player model](#simulated-player) · [Statistics](#5-statistical-methods) · [Reproduction](#6-reproduce-and-audit-the-results) · [Future studies](#7-proposed-next-study)
 
-**Scope of the data.** The comparisons below use two historical datasets, the baseline and the Director trials in [docs/encounters](docs/encounters/). Changes to pursuit, cover and spawn locations in v0.2.0 can change seeded outcomes. Keep new measurements in a separate directory and record the commit and settings before comparing them with these tables.
+**Scope of the data.** The Windows release gives us a continuous Survival check and a short exercise at each landing with the two larger packs. The [baseline](docs/lab/) and [Director trials](docs/encounters/) give us individual runs, paired comparisons and censored outcomes. Keep the three sources separate. The CMake commands, bot policies, CSV files and fitted intervals in this chapter belong to the SDL2 build. No comparable v0.9.0 population study accompanies the Windows build.
 
 ## What changed, and how much?
+
+### The Windows replays
+
+Suppose a log says that Solwing reached dawn with 66 HP. Before treating that as a measure of difficulty, ask which fight was allowed to count. The [Windows harness](UE5/Source/HouseRunner/Private/Game/RunnerChecks.cpp) asks for **one** uninterrupted qualifying day. Its second exercise asks whether **every** starting position can run through the early encounter or end in a valid defeat. A defeat can satisfy the second check.
+
+| Exercise | Fixed conditions and stopping rule | [Recorded result](UE5/VERIFICATION.md#current-windows-build) |
+|---|---|---|
+| `continuousDay` | Easy, seed `0x41524941`, standard 300 / 180 / 120 s, 100% body and hitbox. Try hero indices 4, 12, 16, 6, 0 and 14 in order. Stop at the first complete day. | Solwing, index 4, reached dawn after 72,000 consecutive steps with 66 HP, 55 kills and 11 scares. |
+| `packStarts` | Medium and Hard, nine landings each. Set the starting location before launch. Use the base seed plus `9 × tier + landing` with tiers 1 and 2 and landings 0 through 8. Stop each run at defeat or 45 s. | 18 starts, 84,520 steps in total, 15 defeats. The other three reached the time limit. |
+
+**What can we recover from the second line?** At 120 Hz the maximum exposure is $18 \times 45 \times 120 = 97{,}200$ steps. The observed exposure is $84{,}520 / 120 = 704.33$ s. Dividing by 18 gives **39.13 seconds** observed per start, counting a survivor at the 45-second limit. This is the mean of the capped times for these fixtures. For a survival analysis the three survivors are right-censored at 45 s. There is no observation of their next 555 s to dawn. The totals do not say which difficulty or landing accounts for each loss. They cannot supply a Medium median, a Hard survival curve or a human success rate.
+
+A kill also answers two questions. It removes a current threat and it refreshes the kit. In a continuing match a fallen hunter can return. Easy starts with ten hunters, so the 55 kills already rule out interpreting that number as a count of distinct opponents. To estimate sustained pressure collect each return, first contact and removal time.
+
+### Earlier apartment trials
 
 A stationary defender won every recorded isolated tracking duel. In the apartment a later bot could spend a full cycle without a nearby threat. Those findings pointed to different problems. The first measures what happens **after** the opponent is in range. The second measures whether contact happens at all. Improving navigation while leaving full-hit damage alone shortened the ordinary Medium bot's median survival from 1.95 to 1.25 cycles in the matched baseline-to-release comparison. The comparison includes changes to collision and pacing as well. It cannot identify the separate effect of each change.
 
@@ -40,7 +55,7 @@ Exploration enables free abilities and ordinarily disables wildlife. It is usefu
 
 ### Damage breakpoints and the first input
 
-See [`Damage::attack` and `ultimate`](src/damage.cpp), [`Fauna::blast`](src/fauna.cpp), [the roster](src/roster.hpp) and [the skill clocks](src/session.hpp).
+For v0.9.0 read [Damage::attack and ultimate](UE5/Source/HouseRunner/Private/Game/damage.cpp), [Fauna::blast](UE5/Source/HouseRunner/Private/Game/fauna.cpp), [the starting population and HP](UE5/Source/HouseRunner/Private/Game/fauna.hpp), [the roster](UE5/Source/HouseRunner/Private/Game/roster.hpp) and [the skill clocks](UE5/Source/HouseRunner/Private/Game/session.hpp). The corresponding v0.2.0 sources are [damage](src/damage.cpp), [wildlife](src/fauna.cpp), [roster](src/roster.hpp) and [clocks](src/session.hpp). The next table gives the counts implied by the rules. A script that misses its intended contact will give a different answer.
 
 | Consequence at the start of day one | Easy | Medium | Hard |
 |---|---:|---:|---:|
@@ -76,6 +91,8 @@ The inner two thirds receive full strength. A 60-point blast at the rim gives 24
 
 ### Kill resets, class incentives and flight
 
+**Check the order on Windows.** In [World::attack and World::ultimate](UE5/Source/HouseRunner/Private/Game/world.cpp) a successful cast sets its recovery before `refreshOnKill` compares the kill counts. A delayed contact gets a second comparison around `d.step`. For example, spending an ultimate on a fresh Medium opponent leaves 40 HP after a full hit. A clean 60-point primary can pay back both cooldowns. On Hard the same pair leaves 20 HP and pays back neither. If two enemies die to the same cast on Medium, the heal request is two points. At 99 HP only one can be credited. Record requested healing separately from the health actually restored.
+
 [`World::refreshOnKill`](src/world.cpp) heals per credited kill, refreshes all weapon timers and the complete tank, and zeroes the trait cooldown. The active effect can continue. The player receives the cooldown reset even on Hard where the per-kill HP reward is zero. A simultaneous multi-kill pays for each kill with one refresh of the kit. Immediate and delayed weapon paths both check kill counts.
 
 A full tank holds 9,600 integer units. Normal flight and hover cost 20 per powered tick. Sprint without hover costs 35. Emptying from full takes 480 or $\lceil9600/35\rceil=275$ ticks respectively. Passive refill adds 16 units each tick, 600 ticks or 5 s from empty. Depletion prevents powered reuse until full. A kill, active trait or an early stop can change observed uptime.
@@ -102,7 +119,7 @@ This model deliberately ignores clustering, aim, trait duration, resource choice
 
 ### Incoming damage, recovery and daily progression
 
-[`balance::levels`](src/fauna.cpp) supplies base tier parameters. [`Pacing::morning`](src/pacing.hpp) transforms them using completed cycle count $n=\mathrm{day}-1$.
+In the rebuild [balance::levels](UE5/Source/HouseRunner/Private/Game/fauna.cpp) supplies base tier parameters. [Pacing::morning](UE5/Source/HouseRunner/Private/Game/pacing.hpp) transforms them using completed cycle count $n=\mathrm{day}-1$. Compare the [v0.2.0 level table](src/fauna.cpp) and [morning update](src/pacing.hpp). Both pairs agree at this revision. The [replacement surfaces](04-GameAI-Deep-Dive.md#which-apartment-does-a-hunter-search) can still change the time of first contact.
 
 | Base parameter | Easy | Medium | Hard |
 |---|---:|---:|---:|
@@ -145,6 +162,10 @@ The first two bounds follow by summing finite per-cycle allowances and rewards. 
 
 ### Destruction, clock and jump scares
 
+**UE5 Rebuild** · Count the revision of the [damage ledger](UE5/Source/HouseRunner/Private/Game/damage.cpp) and the time of lost support. The last moving fragment can disappear much later. Its lifetime measures a [Chaos effect](UE5/Source/HouseRunner/Private/RunnerPawn.cpp). A useful matched observation is the interval between the lost support and a hunter's first successful replan, with the same player motion and starting layout in the control. Also record trials in which no replan is requested.
+
+**CMake checks and shared timer model.** The following CMake fixtures describe the earlier validation. For the Windows definitions see [CycleSettings](UE5/Source/HouseRunner/Private/Game/clock.hpp) and [ScareTrack](UE5/Source/HouseRunner/Private/Game/session.hpp).
+
 A weapon can shorten future routes or remove a support under the player. [Durability checks](tests/durability_test.cpp) use 240-point destructible units, shared compact props, localized partition damage, supported stacks, repair and unaffected permanent geometry. The real apartment test examines the coffee table and a partition after one and two unboosted Shockwaves. Logging only kills hides these changes to the arena. Record geometry revision, failed approaches and unintended falls when comparing a new area attack.
 
 Each phase can take 40 values from 30 through 1,200 s by 30 s. [Session tests](tests/session_test.cpp) check all $40^3=64,000$ schedules for exact phase boundaries, display rounding, snapshot behavior and long integer clocks. This exhaustive check covers timer arithmetic. Balance data cover a much smaller set of schedules. Shorter cycles increase the number of dawn heals, refill opportunities, protection periods and HP stair steps per real minute. Compare survival in seconds alongside cycles.
@@ -152,6 +173,14 @@ Each phase can take 40 values from 30 through 1,200 s by 30 s. [Session tests](t
 The scare scheduler [`ScareTrack`](src/session.hpp) draws integer ticks equivalent to a gap of 22 s through $\min(92,299-g_{i-1}-g_{i-2}-g_{i-3})$ s. Missing initial gaps are zero. Since $3\times92=276$, the upper bound is always at least 23 s. Every four successive intervals sum to at most 299 s. A five-minute active-play window beginning immediately after any start therefore contains the next four starts, and the initial window has the same bound. Each scare lasts 174 ticks (1.45 s), uses a separate random stream, and deals no direct damage. It disrupts the bot's decisions. One recorded scheduler test exercised 512 half-hour seeds, all 30 IDs and 16,219 starts, with a maximum four-gap span of 298.992 s. Distribution implementations can vary by toolchain. Treat the inequality as the invariant.
 
 ## 3. The test ladder and its limits
+
+### Separate a rule check from a full day
+
+In the Windows [Survival fixture](UE5/Source/HouseRunner/Private/Game/RunnerChecks.cpp), find the assignment to `g.fauna.enabled` before measuring a cooldown. Wildlife is disabled to prevent an accidental kill from clearing a timer. The test then puts a one-HP target at the hero, sets fuel to one unit and fires a ready ultimate. Full fuel and cleared recovery show that the reset happened. The placement supplies no estimate of how often the attack lands.
+
+The clock fixture moves to one step before Afternoon, Night and dawn. At the Medium dawn it sets health to 50 and requires 65 after the transition. The flight fixture empties a normal tank across 480 powered steps after the takeoff hold, then checks the 600-step refill. These operations isolate boundaries cheaply. In `dayAttempt` the clock advances one step at a time. It must visit all three phases, keep the run eligible, count at least eight scares and reach Day 2 alive. Moving a clock directly to the boundary would remove the evidence that the intervening steps work.
+
+### Calibration and regression fixtures in v0.2.0
 
 ### Isolated calibration
 
@@ -198,6 +227,14 @@ Earlier reports are useful controls when read with their own rules and output sc
 
 
 ## 4. Full-session experimental design
+
+### What the Windows player can see
+
+Every 12 steps the day script reads the centres of living opponents and tests for an unobstructed line within 1.5 m. It converts the nearest direction into relative mouse input. At 30-step intervals it considers a class action, ultimate, secondary and primary. It can know the target position while an apparition covers the screen. Movement goes directly into `tick`. For Solwing it alternates lateral direction every 210 steps, moves backward inside 0.30 m and considers Second sun at 80 HP or below.
+
+The shorter starts use a different policy. They request a jump every 360 steps, secondary every 180 steps and reverse forward input every 300 steps. They also change the seed with the landing. A comparison of two landings would change two inputs at once. To estimate a location effect, cross each landing with the **same** set of seeds at a fixed tier, hero and policy. Keep the original 18 starts as separate regression cases.
+
+The following player model, cohorts and statistical estimates refer to the **CMake simulation laboratory**. Its reaction delays and scare responses cannot be assigned to the Windows scripts.
 
 ### Simulated player
 
@@ -337,6 +374,14 @@ The Medium War Marine–Robot difference of 15.18 minutes merits targeted review
 
 ## 6. Reproduce and audit the results
 
+### Recheck the Windows result
+
+Use the [staged Development client](06-Build-TheGame-.md#check-the-windows-copy) and the [verification commands](UE5/VERIFICATION.md#repeat-the-checks). Keep the `-RunnerChecks -RunnerDay -nullrhi` log. Record the revision, final hero, any earlier defeats in the same line, health, kills, scares, number of starts, steps and losses. A `PASS RunnerChecks` without the day marker does not establish a completed day. A change in one of the totals deserves investigation even if the assertions pass. The harness checks invariants and prints the totals. It has no equality assertion against 55 kills.
+
+For a new comparison retain the outcome and tick of each individual defeat or time limit. Record hero, seed, starting pad, tier, input policy, contact times and room revisions on the same row or in a keyed event log. Keep output apart from `docs/encounters`. The aggregate release message cannot be expanded back into those rows.
+
+### Reproduce the v0.2.0 measurements
+
 **Release preparation check.** On Ubuntu x86-64, the release-candidate simulation reproduced all 7,821 rows of the calibration CSV and the summary byte for byte. Fresh runs also reproduced all 297 ordinary preset session rows, 99 Medium first-day rows and 33 short-cycle rows byte for byte. Those 429 rows include repeated identities at different caps. The baseline was read from the archive. A repeat on another standard library, compiler or processor may diverge after a rounding difference, random distribution draw or tie. Cross-platform testing should also check the invariants, distributions and failure cases independently.
 
 ### Run the Ubuntu checks
@@ -445,6 +490,8 @@ print("complete pairs", len(delta), "median delta", median(delta), "mean delta",
 ## 7. Proposed next study
 
 This section describes future experiments. The shipping controller does not adapt its tuning from these estimates.
+
+For the UE5 Rebuild begin with a matched run on the unchanged Windows project. Check that the logger itself leaves the day outcome and short-start totals alone. Then change one support at a time and measure elapsed time to the first **reachable** attack, reporting missed contacts as censored observations. Compare scene scale or frame pacing in a separate rendered study. The headless fixture supplies no frame-time or player-response observations.
 
 ### Specify what “perfect” would mean
 
