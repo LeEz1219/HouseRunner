@@ -1,6 +1,8 @@
 #pragma once
 
+#ifndef HR_PORTABLE_CHECKS
 #include "HAL/Platform.h"
+#endif
 #include <array>
 #include <cstdint>
 #include <string>

@@ -16,7 +16,7 @@ if content.is_dir():
     shutil.rmtree(content)
 content.mkdir(parents=True)
 pages = {p: ('index' if p == 'README.md' else wiki.slug(p)) + '.md' for p in wiki.sources()}
-groups = {k: [] for k in ['UE5 Rebuild', 'Release', 'Legacy guides', 'Legacy source', 'Legacy tools', 'Legacy studies']}
+groups = {k: [] for k in ['Guides', 'UE5 Rebuild', 'Source reference', 'Release', 'Studio tools', 'Simulation studies']}
 labels = {'README.md': 'Home', 'docs/reference/README.md': 'Symbol index',
           'DEVELOPMENT.md': 'Engineering notes',
           'RELEASE.md': 'Release notes', 'CONTRIBUTING.md': 'Contributing', 'NOTICES.md': 'Credits and notices'}
@@ -52,14 +52,14 @@ for source, page in pages.items():
     if source.startswith('UE5/'):
         group = 'UE5 Rebuild'
     elif source.startswith('docs/reference/'):
-        group = 'Legacy source'
+        group = 'Source reference'
     elif '/' not in source and page[:2] in wiki.GUIDES:
-        group = 'Legacy guides'
+        group = 'Guides'
         title = page[:2] + ' · ' + wiki.GUIDES[page[:2]][0]
     elif source.startswith('tools/'):
-        group = 'Legacy tools'
+        group = 'Studio tools'
     elif source.startswith('docs/') or source == 'DEVELOPMENT.md':
-        group = 'Legacy studies'
+        group = 'Simulation studies'
         if source.startswith(('docs/lab/', 'docs/encounters/')):
             title = ('Release' if '/encounters/' in source else 'Baseline') + ' · ' + Path(source).stem.capitalize()
     else:
@@ -80,7 +80,7 @@ for source, page in pages.items():
         lines.append(line)
     (content / page).write_text(''.join(lines) + f'\n\n---\n\n[Read the Markdown on GitHub]({wiki.REPO}/blob/main/{source})\n', encoding='utf-8')
 
-groups['Legacy source'].sort(key=lambda row: next(iter(row)) != 'Symbol index')
+groups['Source reference'].sort(key=lambda row: next(iter(row)) != 'Symbol index')
 config = {
     'site_name': 'HouseRunner   /   Wiki', 'site_url': 'https://leez1219.github.io/HouseRunner/',
     'repo_url': wiki.REPO, 'repo_name': 'LeEz1219/HouseRunner', 'edit_uri': '',

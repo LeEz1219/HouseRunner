@@ -1,6 +1,6 @@
 # HouseRunnerV0.2.0 · Build the game with CMake
 
-> **Legacy v0.2.0 reference** — This page covers the SDL/OpenGL game. For the Windows v0.9.0 UE5 Rebuild, see the [overview](README.md), [build instructions](UE5/README.md), [player guide](UE5/PLAYER_GUIDE.md) and [verification](UE5/VERIFICATION.md).
+> Use CMake for v0.2.0 on Ubuntu, Windows or Apple silicon. For v0.9.0, see the [Windows UE5 build](UE5/README.md) and [experimental Ubuntu and macOS builds](UE5/README.md#ubuntu-and-macos-builds). Neither port has a verified game package.
 
 [Get the HouseRunner v0.2.0 source](https://github.com/LeEz1219/HouseRunner/archive/refs/heads/main.zip), extract the entire folder and follow the instructions for your computer.
 

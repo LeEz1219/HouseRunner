@@ -2,17 +2,30 @@
 
 **Windows 64-bit · Unreal Engine 5.9.0 · Development build**
 
-Ubuntu and macOS ports are deferred. For the Windows Development build and checksum, see [GitHub Releases](https://github.com/LeEz1219/HouseRunner/releases).
+Ubuntu and macOS ports are in development. Neither has a verified game package. For the Windows Development build and checksum, see [GitHub Releases](https://github.com/LeEz1219/HouseRunner/releases).
 
-[Play on Windows](#play-on-windows) · [Player guide](UE5/PLAYER_GUIDE.md) · [Build from source](UE5/README.md) · [Release notes](RELEASE.md) · [Verification](UE5/VERIFICATION.md) · [Wiki](https://github.com/LeEz1219/HouseRunner/wiki)
+[Play on Windows](#play-on-windows) · [Six guides](#six-guides) · [Player guide](UE5/PLAYER_GUIDE.md) · [Build from source](UE5/README.md) · [Release notes](RELEASE.md) · [Verification](UE5/VERIFICATION.md) · [Wiki](https://github.com/LeEz1219/HouseRunner/wiki)
 
-**Legacy v0.2.0 (C++/SDL2)** · [Main menu](#main-menu-and-survival) · [Model gallery](#model-gallery) · [Ubuntu and macOS builds](#compile-with-cmake)
+**v0.2.0 (C++/SDL2)** · [Main menu](#main-menu-and-survival) · [Model gallery](#model-gallery) · [Ubuntu and macOS builds](#compile-with-cmake)
 
 A coffee table is a launch pad when you're only a few millimetres tall. Fly between the plant shelves, grip a wall to evade a hunter or break through a piece of furniture to open a shortcut.
 
 ![The apartment from above the table, with shelves, wall prints and the sectional](docs/ue5/apartment.png)
 
 *Apartment map in the UE 5.9.0 editor. All four UE5 views on this page are 1280 × 800 editor captures with reduced rendering settings. Full High gameplay was not captured on the 4 GB GPU.*
+
+## Six guides
+
+| Open a guide | What you’ll find |
+|---|---|
+| [01 · Source code deep dive](01-Source-Code-Deep-Dive.md) | Follow a shot through the engine, with a [C++ symbol index](docs/reference/README.md) and [shader reference](docs/reference/08-Shaders.md). |
+| [02 · Game guide](02-Game-Guide.md) | Controls, class skills, every opponent, jump scares, custom clocks and survival records. |
+| [03 · Character art gallery](03-Character-Art-Gallery.md) | Explore Blender models, rigs, animation and sound design. Compare the [v0.9.0 character assets](UE5/Characters.md). |
+| [04 · Game AI deep dive](04-GameAI-Deep-Dive.md) | Perception, Director pacing, navigation, climbing, runtime analysis and the limits of weighted search. |
+| [05 · Balancing methods](05-Balancing-Methods.md) | Compare matched sessions, reproduce the bot studies and plan human playtests. |
+| [06 · Build the game](06-Build-TheGame-.md) | Compile, launch, test and package v0.2.0 with CMake. See [UE5 builds](UE5/README.md) for v0.9.0. |
+
+[Search the guides](https://leez1219.github.io/HouseRunner/) · [Development notes](DEVELOPMENT.md) · [Platform checks](UE5/VERIFICATION.md)
 
 ## Play on Windows
 
@@ -47,9 +60,11 @@ The rebuild uses a native Unreal level, a swept movement sphere, destructible su
 
 Start with [UE5/HouseRunner.uproject](UE5/HouseRunner.uproject) and **Git LFS**. The apartment, meshes and large runtime banks must be present as real files before opening Unreal. The [Windows build guide](UE5/README.md) covers compilation, cooking and staging. [Verification and hardware limits](UE5/VERIFICATION.md) distinguishes release checks from earlier measurements. High can exceed the memory budget on smaller GPUs.
 
-The root `CMakeLists.txt`, `src/`, SDL/OpenGL assets, [numbered guides](06-Build-TheGame-.md) and platform workflows belong to the [legacy v0.2.0 game](DEVELOPMENT.md). Their packages and tests do not establish v0.9.0 support on any platform.
+The [Ubuntu and macOS build instructions](UE5/README.md#ubuntu-and-macos-builds) cover Ubuntu x86-64 with Vulkan and Apple silicon with Metal. The Ubuntu standalone simulation passed with Clang and GCC. On Apple silicon the profile check passed and the standalone sources compiled and linked. Both ports still need native builds and play tests. See the [verification record](UE5/VERIFICATION.md#ubuntu-and-macos-checks) for the limits of each test.
 
-## Legacy v0.2.0 · C++/SDL2 and OpenGL
+For [v0.2.0](DEVELOPMENT.md), the [build guide](06-Build-TheGame-.md) covers the root `CMakeLists.txt`, `src/` and SDL/OpenGL assets. The [CMake workflow](.github/workflows/platforms.yml) tests those builds separately from Unreal.
+
+## HouseRunner v0.2.0 · C++/SDL2 and OpenGL
 
 ### Main menu and Survival
 
@@ -104,7 +119,7 @@ That blur over the table might be a housefly. The shape under it might be a blac
 
 ### Compile with CMake
 
-**These steps build the legacy v0.2.0 C++17 game with SDL2 and desktop OpenGL.** Ubuntu and macOS ports of the [v0.9.0 UE5 rebuild](#build-status) remain deferred.
+**These steps build the v0.2.0 C++17 game with SDL2 and desktop OpenGL.** For the experimental Ubuntu and macOS ports of the [v0.9.0 UE5 rebuild](#build-status), use the Unreal instructions above.
 
 [Ubuntu](#ubuntu) · [macOS on Apple silicon](#apple-silicon) · [Tests and packaging](#tests-and-packaging)
 

@@ -1,4 +1,4 @@
-name: Build and test legacy CMake v0.2.0
+name: Build and test HouseRunner v0.2.0 CMake
 on:
   workflow_dispatch:
     inputs:

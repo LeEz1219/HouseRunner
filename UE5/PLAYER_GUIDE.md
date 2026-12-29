@@ -1,6 +1,6 @@
 # HouseRunner UE5 Rebuild v0.9.0 player guide
 
-This guide covers the **Windows 64-bit Development build**. The Ubuntu and macOS ports are deferred.
+This guide covers the [Windows 64-bit Development build](https://github.com/LeEz1219/HouseRunner/releases/tag/v0.9.0). The [Ubuntu and macOS ports](README.md#ubuntu-and-macos-builds) are in development. Neither has a verified download for players.
 
 **Both modes have sudden close-ups, flashes and loud sounds.** Before playing, open **Controls & audio** and adjust **Jump scares**. At zero volume the visuals still appear. They can briefly obscure your view but deal no damage.
 

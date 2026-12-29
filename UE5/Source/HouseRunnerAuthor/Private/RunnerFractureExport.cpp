@@ -54,7 +54,7 @@ void ExportRunnerFractureData()
         Vertices += Record.VertexCount;
         Triangles += Record.IndexCount / 3;
         Manifest += FString::Printf(TEXT("%d,%s,%d,%d,%d,%lld,%08X\n"), Id, *Package, Record.VertexCount,
-            Record.IndexCount / 3, Record.SectionCount, Record.Offset, Record.CRC);
+            Record.IndexCount / 3, Record.SectionCount, static_cast<int64>(Record.Offset), Record.CRC);
         if (++Count % 400 == 0)
         {
             UE_LOG(LogTemp, Display, TEXT("Fracture export %d/%d"), Count, PieceCount);

@@ -1,6 +1,6 @@
 # HouseRunner v0.2.0 development notes
 
-> **Legacy v0.2.0 reference** — This page covers the SDL/OpenGL game. For the Windows v0.9.0 UE5 Rebuild, see the [overview](README.md), [build instructions](UE5/README.md), [player guide](UE5/PLAYER_GUIDE.md) and [verification](UE5/VERIFICATION.md).
+> These measurements and build notes cover v0.2.0 with SDL2 and OpenGL. For v0.9.0, see the [UE5 build instructions](UE5/README.md) and [platform verification](UE5/VERIFICATION.md).
 
 The native Linux game builds with C++17, SDL2 and desktop OpenGL 3.3 core. The repository contains sources, room data, three Blender projects, the runtime banks, sound generators and tests. Survival combines movement reports, encounter recovery, route planning and traversal. Exploration keeps the shared skills and scares with free attacks and unlimited thrust.
 

@@ -1,6 +1,6 @@
 # HouseRunnerV0.2.0 · Balancing methods
 
-> **Legacy v0.2.0 reference** — This page covers the SDL/OpenGL game. For the Windows v0.9.0 UE5 Rebuild, see the [overview](README.md), [build instructions](UE5/README.md), [player guide](UE5/PLAYER_GUIDE.md) and [verification](UE5/VERIFICATION.md).
+> The experiments below use the CMake simulation. See the [v0.9.0 verification record](UE5/VERIFICATION.md) for the separate Unreal results and the limits of the port checks.
 
 [Game AI](04-GameAI-Deep-Dive.md) · [Run data](docs/encounters/) · [Survival tables](docs/encounters/validation.md) · [Build and test](06-Build-TheGame-.md)
 

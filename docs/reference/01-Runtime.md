@@ -167,7 +167,7 @@ Pair an action label with its factory scancode or mouse code.
 | [`void ProfileValues::defaults()`](../../src/settings.cpp#L224) | Restore factory keys while leaving graphics, audio and records alone. |
 | [`int ProfileValues::action(int code) const`](../../src/settings.cpp#L228) | Scan for the action owning a physical code. |
 | [`int ProfileValues::assign(int id,int code)`](../../src/settings.cpp#L233) | Reject a reserved input or swap occupied keys, reporting the displaced action. |
-| [`bool Settings::load()`](../../src/settings.cpp#L242) | Parse a bounded file into a candidate, migrate legacy profiles and commit on full validation. |
+| [`bool Settings::load()`](../../src/settings.cpp#L242) | Parse a bounded file into a candidate, migrate earlier profile formats and commit on full validation. |
 | [`bool Settings::saveChanges(int (&priorRecords)[3])`](../../src/settings.cpp#L272) | Merge local edits and the best time per tier over a newly read profile. |
 | [`bool Settings::save()`](../../src/settings.cpp#L306) | Serialize a validated profile to temporary storage and replace the old file after writing. |
 

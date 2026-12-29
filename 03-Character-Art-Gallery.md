@@ -1,6 +1,6 @@
 # HouseRunnerV0.2.0 • Character art gallery and workshop
 
-> **Legacy v0.2.0 reference** — This page covers the SDL/OpenGL game. For the Windows v0.9.0 UE5 Rebuild, see the [overview](README.md), [build instructions](UE5/README.md), [player guide](UE5/PLAYER_GUIDE.md) and [verification](UE5/VERIFICATION.md).
+> Explore the Blender projects and v0.2.0 animation banks here. For the v0.9.0 meshes and joint data, see [character rigs](UE5/Characters.md) and [Blender sources](UE5/BlendSources.md).
 
 This collection contains **33 playable heroes, 40 wildlife opponents and 30 jump-scare performances**. Start with one pose you can recognize in silhouette. For a first edit, try a brighter crest on Cindercrest, a wider opening on the mantis forelegs or a slightly later second lunge for the Raven. Each example exercises a different path from Blender to the screen.
 

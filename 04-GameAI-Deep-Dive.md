@@ -1,6 +1,6 @@
 # HouseRunnerV0.2.0 · Game AI deep dive
 
-> **Legacy v0.2.0 reference** — This page covers the SDL/OpenGL game. For the Windows v0.9.0 UE5 Rebuild, see the [overview](README.md), [build instructions](UE5/README.md), [player guide](UE5/PLAYER_GUIDE.md) and [verification](UE5/VERIFICATION.md).
+> The examples trace AI and navigation in v0.2.0. Compare the [v0.9.0 contact surfaces and movement queries](UE5/Physics.md#movement-and-camera) when investigating a route in Unreal.
 
 [Survival experiments](05-Balancing-Methods.md) · [Source guide](01-Source-Code-Deep-Dive.md) · [Navigation bake](tools/navigation/README.md)
 

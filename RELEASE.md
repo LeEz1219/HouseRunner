@@ -2,7 +2,7 @@
 
 **Windows x64 · Unreal Engine 5.9.0 · Development configuration**
 
-Ubuntu and macOS ports are deferred. For the Windows Development build and checksum, see [GitHub Releases](https://github.com/LeEz1219/HouseRunner/releases).
+The [published v0.9.0 release](https://github.com/LeEz1219/HouseRunner/releases/tag/v0.9.0) provides the Windows Development build and checksum. The [Ubuntu and macOS port work](UE5/README.md#ubuntu-and-macos-builds) is experimental and separate from the published release. Neither platform has a verified playable build.
 
 [Overview](README.md) · [Player guide](UE5/PLAYER_GUIDE.md) · [Build and package](UE5/README.md) · [Verification and limits](UE5/VERIFICATION.md)
 
@@ -26,9 +26,9 @@ Fresh profiles select Balanced. Choose **Performance** on a 4 GB GPU. Higher pre
 
 ---
 
-## Legacy release notes · HouseRunnerV0.2.0
+## HouseRunner v0.2.0 · SDL2 and OpenGL
 
-The following notes, platform checks and launch options belong to the older CMake and SDL/OpenGL game. They establish no platform support for the UE5 Rebuild.
+The following notes, platform checks and launch options belong to the v0.2.0 CMake and SDL/OpenGL game. They establish no platform support for the UE5 Rebuild.
 
 [Build v0.2.0 from source](06-Build-TheGame-.md) · [Player guide](02-Game-Guide.md) · [Regression tests](tests/review_test.cpp)
 
@@ -40,7 +40,7 @@ The following notes, platform checks and launch options belong to the older CMak
 - **Combat.** Secondary pulses and Volta's chain hops respect cover at impact. Breaking a blocker can open a path for the next hit. A new secondary or Veil clears a waiting secondary input.
 - **Interface.** F11 works in the console. The idle scare guide follows window resizes.
 
-### Legacy changes after v0.2.0
+### Changes after v0.2.0
 
 These changes were recorded in the SDL/OpenGL source after the v0.2.0 release.
 
@@ -52,13 +52,13 @@ These changes were recorded in the SDL/OpenGL source after the v0.2.0 release.
 - **Same rounding on every compiler.** Clang no longer merges a multiplication and an addition into one rounding. A navigation grid rebuilt on a Mac now follows the same rules as the supplied one. Simulated results on Macs can shift slightly.
 - **Code structure.** Each page is its own object, each control is defined once, and the simulation is a separate library that runs without a renderer, sound or settings. These changes leave the gameplay alone. The [source guide](01-Source-Code-Deep-Dive.md#the-simulation-stands-alone) explains the layout.
 
-### Legacy verification
+### Verification for v0.2.0
 
 At v0.2.0 the Linux Release build passed all 36 CTest entries, including 22 gameplay checks in `review_test`. On Hard seed 311, hunters defeated Cindercrest at both rooftop positions. The profile tests restored a 100-second Medium best and a 54-second Hard best after an outage, then verified that a new 160-second Medium time still wins. These are controlled simulation checks.
 
-The [v0.2.0 platform checks](https://github.com/LeEz1219/HouseRunner/actions/runs/51199822334) passed on Ubuntu, Windows and Apple silicon. The Mac job verified the app signature and captured a gameplay frame from the extracted app.
+The v0.2.0 release notes recorded passes on Ubuntu, Windows and Apple silicon. The Mac job verified the app signature and captured a gameplay frame from the extracted app. Run `51199822334` is no longer available for inspection.
 
-### Running the legacy game
+### Running v0.2.0
 
 [Get the source](https://github.com/LeEz1219/HouseRunner/archive/refs/heads/main.zip) and follow the [CMake instructions](06-Build-TheGame-.md). Windows builds have no publisher signature. Apple silicon builds use ad hoc signing without notarization.
 

@@ -1,4 +1,4 @@
-name: Check legacy CMake v0.2.0 packages
+name: Check HouseRunner v0.2.0 CMake packages
 on:
   workflow_dispatch:
     inputs:

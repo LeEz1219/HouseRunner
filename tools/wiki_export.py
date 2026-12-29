@@ -1,8 +1,8 @@
 """Mirror repository Markdown into a flat GitHub wiki checkout.
 
-Run `python3 tools/wiki_export.py ../HouseRunner.wiki` from the project.
-This writes local pages only. Review the wiki diff before committing it.
-Keep other hand-written pages in separate files. No pages are deleted.
+Run `python3 tools/wiki_export.py ../wiki-preview` from the project.
+Compare this local preview with the current wiki and retain its edits.
+No pages are deleted.
 """
 
 import argparse
@@ -24,7 +24,7 @@ GUIDES = {
     "03": ("Character art gallery", "Inspect the Blender projects, animation timing and sound banks."),
     "04": ("Game AI deep dive", "Study perception, the Director, navigation and the limits of the search algorithm."),
     "05": ("Balancing methods", "Reproduce the trials and compare difficulty across play styles."),
-    "06": ("CMake build guide", "Reproduce the older SDL/OpenGL builds and tests."),
+    "06": ("Build the game", "Build and test v0.2.0 with CMake. Follow the UE5 instructions for v0.9.0."),
 }
 
 
@@ -61,6 +61,12 @@ def slug(path):
     return re.sub(r"[^A-Za-z0-9]+", "-", "-".join(parts)).strip("-")
 
 
+def wiki_name(path):
+    """Preserve the native wiki's U+2010 filenames without changing Pages URLs."""
+    name = slug(path)
+    return name.replace("-", "\u2010") if path.startswith("UE5/") else name
+
+
 def link(source, target, pages):
     url = urlsplit(target)
     if url.scheme or url.netloc or not url.path or url.path.startswith("/"):
@@ -72,7 +78,7 @@ def link(source, target, pages):
     if file.is_dir() and path + "/README.md" in pages:
         path += "/README.md"
     if path in pages:
-        dest = f"{WIKI}/{pages[path]}"
+        dest = f"{WIKI}/{quote(pages[path])}"
     elif file.suffix.lower() in IMAGES:
         dest = f"{RAW}/{quote(path)}"
     else:
@@ -117,7 +123,7 @@ def index(pages, documents):
         number = name[:2]
         if "/" not in path and name[2:3] == "-" and number in GUIDES:
             title, description = GUIDES[number]
-            guides.append((f"[{number} · {title}]({WIKI}/{name})", description))
+            guides.append((f"[{number} · {title}]({WIKI}/{quote(name)})", description))
             continue
         if path.startswith("UE5/"):
             group = "UE5 Rebuild"
@@ -132,43 +138,45 @@ def index(pages, documents):
                 label = f"{cohort} trials · {PurePosixPath(path).stem.capitalize()}"
         else:
             group = "Release"
-        groups[group].append(f"- [{label}]({WIKI}/{name})")
+        groups[group].append(f"- [{label}]({WIKI}/{quote(name)})")
 
     # Reuse the overview's version, platform status and actual editor images.
     overview = documents["README.md"]
     intro = overview.split("[Play on Windows]", 1)[0].strip()
     home = [
         intro, "",
-        f"[Release overview]({WIKI}/Release-overview) · [Play]({WIKI}/UE5-PLAYER-GUIDE) · "
-        f"[Windows build]({WIKI}/UE5-Rebuild) · [Release notes]({WIKI}/RELEASE) · "
-        f"[Checks and limitations]({WIKI}/UE5-VERIFICATION)", "",
+        f"[Release overview]({WIKI}/Release-overview) · [All 103 models]({WIKI}/Release-overview#model-gallery) · "
+        f"[Player guide]({WIKI}/02-Game-Guide) · [Build the game]({WIKI}/06-Build-TheGame) · "
+        f"[Release notes]({WIKI}/RELEASE)", "",
         "Fly through the apartment in Exploration or survive a hunt against 10, 25 or 40 animals. "
         "Choose from 33 heroes in eight classes. Both modes have sudden flashes, close-ups and loud scares.", "",
+        "## Guides", "", "| Guide | What you can do |", "|---|---|",
+    ]
+    home.extend(f"| {label} | {description} |" for label, description in guides)
+    home.extend([
+        "", f"[UE5 build and staging]({WIKI}/{quote(pages['UE5/README.md'])}) · "
+        f"[Platform checks]({WIKI}/{quote(pages['UE5/VERIFICATION.md'])})", "",
         "## Apartment gallery", "",
         "The UE 5.9.0 editor views below show the pin-up prints and the Garnet and Pearl lingerie sets. "
         "They were captured at 1280 × 800 with reduced settings on a 4 GB GPU. "
         "Full High gameplay was not captured.", "",
-    ]
+    ])
     for line in overview.splitlines():
         if "](docs/ue5/" in line:
             if line.startswith("|"):
                 home.extend(["| Garnet | Pearl |", "|---|---|"])
             home.extend([INLINE.sub(lambda m: link("README.md", m["url"], pages)
                                     if m["url"] else m[0], line), ""])
-    sidebar = [f"**[HouseRunner]({WIKI}/Home)**", "", f"- [Release overview]({WIKI}/Release-overview)"]
-    for group in ("UE5 Rebuild", "Release"):
+    sidebar = [f"**[HouseRunner]({WIKI}/Home)**", "", f"**[Guides]({WIKI}/Home#guides)**", ""]
+    sidebar.extend(f"- {label}" for label, _ in guides)
+    sidebar.extend(["", f"- [Release overview]({WIKI}/Release-overview)",
+                    f"- [Model gallery]({WIKI}/Release-overview#model-gallery)"])
+    for group in ("Release", "UE5 Rebuild"):
         entries = groups.pop(group)
         if group == "Release":
             entries = [row for row in entries if "/Release-overview)" not in row]
         home.extend([f"## {group}", "", *entries, ""])
         sidebar.extend(["", f"**{group}**", "", *entries])
-    home.extend(["## Legacy CMake guides", "",
-                 "These pages, references and studies describe v0.2.0. "
-                 "Their platform tests do not cover the Windows UE5 build.", "",
-                 "| Guide | What you can do |", "|---|---|"])
-    home.extend(f"| {a} | {b} |" for a, b in guides)
-    sidebar.extend(["", f"**[Legacy CMake guides]({WIKI}/Home#legacy-cmake-guides)**", ""])
-    sidebar.extend(f"- {label}" for label, _ in guides)
     for group, entries in groups.items():
         if entries:
             home.extend(["", f"## {group}", "", *entries])
@@ -186,7 +194,7 @@ def main():
     destination = parser.parse_args().destination.resolve()
     if destination == ROOT or ROOT in destination.parents:
         parser.error("Choose a destination outside the game source tree.")
-    pages = {path: slug(path) for path in sources()}
+    pages = {path: wiki_name(path) for path in sources()}
     names = [name.casefold() for name in pages.values()] + ["home", "_sidebar"]
     if not all(names) or len(names) != len(set(names)):
         parser.error("Two Markdown files share a wiki name. Disambiguate them in slug().")

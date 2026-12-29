@@ -1,6 +1,6 @@
 # HouseRunnerV0.2.0 · Source code deep dive
 
-> **Legacy v0.2.0 reference** — This page covers the SDL/OpenGL game. For the Windows v0.9.0 UE5 Rebuild, see the [overview](README.md), [build instructions](UE5/README.md), [player guide](UE5/PLAYER_GUIDE.md) and [verification](UE5/VERIFICATION.md).
+> Follow the C++17 and SDL2 code for v0.2.0 below. For the v0.9.0 runtime, compare the [UE5 modules](UE5/README.md#working-on-the-project) and [collision bridge](UE5/Physics.md).
 
 A delayed drill shot can remove a shelf after the player has changed characters. The room must lose the shelf, the camera must be able to pass through the gap, the creature standing on it must drop, and the next route request must consider the missing surface. The new hero must get credit if the delayed hit kills a hunter. This is a useful integration test for the entire engine. Follow that shot through the chapters below.
 
