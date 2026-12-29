@@ -14,3 +14,22 @@ __pycache__/
 *.pyc
 *.ppm
 .DS_Store
+
+# UE5 Rebuild. Build/Windows/Play-1920x1200.cmd is a source file.
+/UE5/Binaries/
+/UE5/DerivedDataCache/
+/UE5/Intermediate/
+/UE5/Saved/
+/UE5/LocalBuilds/
+/UE5/Verification/
+/UE5/Build/Windows/FileOpenOrder/
+/UE5/Content/Developers/
+/UE5/Content/Collections/
+/UE5/.vs/
+/UE5/.idea/
+/UE5/*.sln*
+/UE5/*.VC.db
+/UE5/*.user
+/UE5/*.suo
+/UE5/*.log
+/UE5/*-Exits.txt

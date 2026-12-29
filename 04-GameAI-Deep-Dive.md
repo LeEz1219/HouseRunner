@@ -1,5 +1,7 @@
 # HouseRunnerV0.2.0 · Game AI deep dive
 
+> **Legacy v0.2.0 reference** — This page covers the SDL/OpenGL game. For the Windows v0.9.0 UE5 Rebuild, see the [overview](README.md), [build instructions](UE5/README.md), [player guide](UE5/PLAYER_GUIDE.md) and [verification](UE5/VERIFICATION.md).
+
 [Survival experiments](05-Balancing-Methods.md) · [Source guide](01-Source-Code-Deep-Dive.md) · [Navigation bake](tools/navigation/README.md)
 
 The implementation below describes v0.2.0. The linked replay data and timing tables document earlier builds. Re-run the examples to measure this version.
@@ -445,4 +447,3 @@ Three experiments could improve the next revision.
 1. **Planner starvation.** Log request age by species and retry reason. Compare the current fixed order with a round-robin cursor under identical seeds. Report the maximum and 99th percentile wait, endpoint misses and actual time to sight.
 2. **Unreachable sectors.** Reproduce Domino on Easy seed 320573, Orryx on Medium seed 748199 and Tidelock on Hard seed 146355. Their continuous quiet maxima were 619.3, 404.8 and 250.0 seconds. Capture snap failures, path endpoints, remaining support, Veil and doors before attributing a gap to AI.
 3. **Pareto comparison.** Hold the map and target movements fixed. Vary heuristic weight, resolution and portal use. Evaluate latency, path cost relative to an unrestricted exact search on the same graph, collision rejections and fraction of agents achieving local sight. Include damaged rooms and targets near cell boundaries. Only then test the candidate against human escape and suspense ratings described in [Balancing methods](05-Balancing-Methods.md).
-

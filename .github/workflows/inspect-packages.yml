@@ -1,4 +1,4 @@
-name: Check packaged games
+name: Check legacy CMake v0.2.0 packages
 on:
   workflow_dispatch:
     inputs:

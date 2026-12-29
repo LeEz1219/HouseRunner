@@ -16,10 +16,10 @@ if content.is_dir():
     shutil.rmtree(content)
 content.mkdir(parents=True)
 pages = {p: ('index' if p == 'README.md' else wiki.slug(p)) + '.md' for p in wiki.sources()}
-groups = {k: [] for k in ['Guides', 'Source reference', 'Release', 'Studio tools', 'Simulation studies']}
+groups = {k: [] for k in ['UE5 Rebuild', 'Release', 'Legacy guides', 'Legacy source', 'Legacy tools', 'Legacy studies']}
 labels = {'README.md': 'Home', 'docs/reference/README.md': 'Symbol index',
           'DEVELOPMENT.md': 'Engineering notes',
-          'RELEASE.md': 'Release checks', 'CONTRIBUTING.md': 'Contributing', 'NOTICES.md': 'Credits and notices'}
+          'RELEASE.md': 'Release notes', 'CONTRIBUTING.md': 'Contributing', 'NOTICES.md': 'Credits and notices'}
 
 def dest(source, target):
     url = urlsplit(target)
@@ -49,15 +49,17 @@ def dest(source, target):
 for source, page in pages.items():
     data = Path(source).read_text(encoding='utf-8')
     title = labels.get(source, data.splitlines()[0].lstrip('# ').strip())
-    if source.startswith('docs/reference/'):
-        group = 'Source reference'
+    if source.startswith('UE5/'):
+        group = 'UE5 Rebuild'
+    elif source.startswith('docs/reference/'):
+        group = 'Legacy source'
     elif '/' not in source and page[:2] in wiki.GUIDES:
-        group = 'Guides'
+        group = 'Legacy guides'
         title = page[:2] + ' · ' + wiki.GUIDES[page[:2]][0]
     elif source.startswith('tools/'):
-        group = 'Studio tools'
+        group = 'Legacy tools'
     elif source.startswith('docs/') or source == 'DEVELOPMENT.md':
-        group = 'Simulation studies'
+        group = 'Legacy studies'
         if source.startswith(('docs/lab/', 'docs/encounters/')):
             title = ('Release' if '/encounters/' in source else 'Baseline') + ' · ' + Path(source).stem.capitalize()
     else:
@@ -78,7 +80,7 @@ for source, page in pages.items():
         lines.append(line)
     (content / page).write_text(''.join(lines) + f'\n\n---\n\n[Read the Markdown on GitHub]({wiki.REPO}/blob/main/{source})\n', encoding='utf-8')
 
-groups['Source reference'].sort(key=lambda row: next(iter(row)) != 'Symbol index')
+groups['Legacy source'].sort(key=lambda row: next(iter(row)) != 'Symbol index')
 config = {
     'site_name': 'HouseRunner   /   Wiki', 'site_url': 'https://leez1219.github.io/HouseRunner/',
     'repo_url': wiki.REPO, 'repo_name': 'LeEz1219/HouseRunner', 'edit_uri': '',

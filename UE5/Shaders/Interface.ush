@@ -1,0 +1,62 @@
+// Native capture stores linear HDR colour and inverse coverage.
+float4 Studio(float2 p)
+{
+    // Resolve four subpixel positions in premultiplied HDR before tonemapping.
+    float2 uv=float2(p.x,1.-p.y);
+    float2 dx=.25*ddx(uv),dy=.25*ddy(uv);
+    float4 s=.25*(Tex2.SampleLevel(Samp2,uv+dx+dy,0)+Tex2.SampleLevel(Samp2,uv-dx+dy,0)
+                  +Tex2.SampleLevel(Samp2,uv+dx-dy,0)+Tex2.SampleLevel(Samp2,uv-dx-dy,0));
+    float a = 1.-s.a;
+    float3 x = max(0.,s.rgb) / max(a,.05);
+    x = saturate((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14));
+    return float4(pow(x,.454545),a);
+}
+#include "Apparition.ush"
+float4 titleRoom(float2 p)
+{
+    float2 d = (p - float2(.72, .405))*float2(3.85, 3.);
+    float halo = exp(-dot(d,d));
+    float window = (.05+.90*smoothstep(.06,.72,p.x+.14*p.y-.08))*
+                   (1.-.89*smoothstep(.63,.95,p.y))*(.56+.44*smoothstep(0.,.17,p.y));
+    // The live lit apartment is already rendered behind the HUD.
+    return float4(lerp(float3(.026,.052,.078),float3(.09,.20,.25),halo),1.-.64*window);
+}
+void MainPS(FHouseInterpolants In, out float4 color : SV_Target0)
+{
+    float2 uv = In.TexCoord;
+    float4 ink = In.Ink;
+
+    if(uv.x>15.5)
+    {
+        color=Apparition(float2(uv.x-16.,1.-uv.y),In.Clip.xy,HR_size.x/HR_size.y,
+                         saturate(HRData[56].x),int(HRData[50].x),HRData[51].rgb);
+    }
+    else if (uv.x > 11.5)
+    {
+        float2 p = uv - float2(12., 0.);
+        float d = length(p - .5);
+        float4 shot = Studio(p);
+        color = float4(lerp(float3(.075,.117,.15),shot.rgb,shot.a), 1. - smoothstep(.5 - fwidth(d), .5, d));
+    }
+    else if (uv.x > 5.5)
+    {
+        bool glow = uv.x > 8.5;
+        float radius = length(uv - float2(glow ? 10. : 7., 0.));
+        float aa = max(.0001, fwidth(radius) * .8);
+        float coverage = glow ? pow(max(0., 1. - radius * radius), 2.) : 1. - smoothstep(1. - aa, 1., radius);
+        color = float4(ink.rgb, ink.a * coverage);
+    }
+    else if (uv.x > 3.5)
+        color = titleRoom(uv - float2(4., 0.));
+    else if (uv.x > 1.5)
+        color = ink * Studio(float2(uv.x - 2., uv.y));
+    else if (uv.x < 0.)
+        color = ink * Tex1.Sample(Samp1, float2(-uv.x, uv.y));
+    else
+    {
+        float a = Tex0.Sample(Samp0, uv).a;
+        if (length(fwidth(uv) * Dimensions(Tex0)) < 1.25)
+            a = smoothstep(.16, .84, a);
+        color = float4(ink.rgb, ink.a * a);
+    }
+}

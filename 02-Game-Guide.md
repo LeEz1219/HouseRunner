@@ -1,5 +1,7 @@
 # HouseRunnerV0.2.0 • Player guide
 
+> **Legacy v0.2.0 reference** — This page covers the SDL/OpenGL game. For the Windows v0.9.0 UE5 Rebuild, see the [overview](README.md), [build instructions](UE5/README.md), [player guide](UE5/PLAYER_GUIDE.md) and [verification](UE5/VERIFICATION.md).
+
 You are a few millimetres tall. A coffee table is a cliff, a housefly can dive on you from above and the table itself can give way under your feet. **Exploration** gives you a room to dismantle and rebuild. **Survival** asks how many times you can see the sun come up.
 
 **Before you press Play** · Both modes feature sudden full-screen creatures, moving light effects and sharp sounds. Set **Controls & audio → Jump scares** to 0% to silence the stingers. Visual scares still appear. They deal zero damage. A live opponent can still hit you during one.

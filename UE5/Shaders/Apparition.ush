@@ -1,0 +1,153 @@
+// UE HUD adaptation of the supplied 30 procedural apparition envelopes.
+// The square HDR studio records inverse coverage. Keep the central projection
+// at its native field of view and let the vignette extend into the sidebars.
+float4 ScareStage(float2 uv)
+{
+    float aspect=HR_size.x/HR_size.y;
+    float2 q=(uv-.5)*float2(aspect,1.)*min(1.,aspect*.85);
+    float4 f=Studio(q+.5);
+    f.a*=1.-smoothstep(.475,.50,max(abs(q.x),abs(q.y)));
+    f.rgb*=f.a;
+    return f;
+}
+float ScareHash(float2 p){
+    float3 a=frac(p.xyx*float3(.1031,.103,.0973));
+    a+=dot(a,a.yzx+33.33);
+    return frac((a.x+a.y)*a.z);
+}
+float ScareNoise(float2 p){
+    float2 a=floor(p),t=frac(p);
+    t=t*t*(3.-2.*t);
+    return lerp(lerp(ScareHash(a),ScareHash(a+float2(1,0)),t.x),
+               lerp(ScareHash(a+float2(0,1)),ScareHash(a+float2(1,1)),t.x),t.y);
+}
+float ScareStroke(float x,float w){
+    return 1.-smoothstep(.0,w,abs(x));
+}
+float ScareEmber(float2 p,float t){
+    float2 cell=floor(p);
+    float seed=ScareHash(cell);
+    float2 dist=frac(p)-float2(.5+.29*sin(64.*seed+t),.12+.74*seed);
+    return smoothstep(.63,.93,seed)*ScareStroke(length(dist),.08+.18*seed*seed);
+}
+float4 Apparition(float2 uv, float2 pixel, float aspect, float phase, int who, float3 hue){
+    float k=float(who);
+    float t=phase;
+    float2 ratio=float2(aspect,1.);
+    float2 p=(uv*2.-1.)*ratio;
+    float r=length(p);
+    float a=atan2(p.y,p.x+.00001);
+    float hit=exp(-pow(abs(t-.31)*12.,2.))+.73*exp(-pow(abs(t-.65)*16.,2.));
+    float presence=smoothstep(0.,.09,t)*(1.-smoothstep(.77,1.,t));
+    float mist=.52*ScareNoise(p*2.5+float2(k,t*2.))+.29*ScareNoise(p*6.-t*2.)+
+               .19*ScareNoise(p*17.+float2(t,k));
+    float2 distorted=uv;
+    float ink=0.;
+    float gleam=0.;
+    float halo=ScareStroke(r-.9,.86);
+    float angle=a+sin(13.*t+k)*.058;
+    // One visual signature for every cast member. All effects are mixed
+    // continuously so the creature can be paused at any point in a clip.
+    if(who==0){ // widow's silk
+        ink=ScareStroke(sin(11.*a+.82*mist),.05)+ScareStroke(sin(15.*r+mist*4.-3.*t),.07);
+    }else if(who==1){ // bell pressure
+        float ripple=sin(26.*r-t*32.);
+        distorted+=p*.006*ripple;gleam=ScareStroke(ripple,.21);
+    }else if(who==2){ // wedding gauze
+        ink=ScareStroke(sin(36.*p.x+4.*mist+t*5.),.19);
+        gleam=ScareEmber(p*6.-float2(.3,t*6.),t);
+    }else if(who==3){ // hoarfrost
+        gleam=ScareStroke(mist-.55,.03)+ScareEmber(p*11.+t*5.,t);
+    }else if(who==4){ // wing scales
+        gleam=ScareEmber(p*8./(.22+t)+t*4.,t*5.);
+        ink=ScareStroke(sin(7.*angle+8.*r),.18);
+    }else if(who==5){ // distorted heat and votive flames
+        distorted.x+=.018*(mist-.5);
+        gleam=ScareEmber(p*13.-float2(1.,11.*t),t)+smoothstep(.57,.8,mist-p.y*.18);
+    }else if(who==6){ // underwater caustics
+        distorted+=.005*sin(p.yx*22.+t*21.+mist*2.);
+        gleam=ScareStroke(sin(33.*mist+5.*t),.2);
+    }else if(who==7){ // ash and embers
+        gleam=ScareEmber(p*21.-float2(0.,13.*t),4.*t)+ScareEmber(p*8.-t*3.,t);
+        ink=smoothstep(.42,.65,mist);
+    }else if(who==8){ // split reflection
+        distorted.x+=sign(p.x)*.013*hit;
+        gleam=ScareStroke(p.x-.016*sin(p.y*33.),.012)+ScareStroke(sin(4.*angle+2.*mist),.054);
+    }else if(who==9){ // choral waves
+        gleam=ScareStroke(sin(14.*p.y+3.*cos(8.*p.x+18.*t)),.16);
+    }else if(who==10){ // dripping shadows
+        ink=smoothstep(.49,.68,ScareNoise(float2(27.*p.x,1.5*p.y+5.*t)));
+    }else if(who==11){ // creeping roots
+        ink=ScareStroke(sin(8.*angle-3.*r-8.*mist),.23);
+        gleam=ScareStroke(mist-.634,.054);
+    }else if(who==12){ // diving glass
+        distorted+=p*.015*sin(11.*r+13.*t);
+        gleam=ScareStroke(r-.94,.022)+ScareEmber(p*11.-t*4.,t);
+    }else if(who==13){ // spore storm
+        gleam=ScareEmber(p*8.+t*5.,t)+ScareEmber(p*17.-t*8.,2.*t)+ScareEmber(p*4.+t,t);
+    }else if(who==14){ // sutures
+        float2 q=float2(1.2*p.x+.74*p.y,p.y-.8*p.x);
+        ink=ScareStroke(sin(q.x*4.),.045)+ScareStroke(sin(q.x*4.),.42)*ScareStroke(sin(q.y*31.),.13);
+    }else if(who==15){ // knife cuts
+        gleam=ScareStroke(sin(3.*p.x+5.*p.y-4.*t),.065);
+        ink=ScareStroke(sin(3.*p.x+5.*p.y-4.*t+.12),.13);
+    }else if(who==16){ // rib shadows
+        ink=ScareStroke(sin(r*19.+3.*cos(2.*a)-t*8.),.61);
+    }else if(who==17){ // furnace grille
+        ink=ScareStroke(sin(11.*p.x+.48*cos(t*6.)),.28);
+        gleam=ScareEmber(p*11.-float2(4.,13.*t),t*2.);
+    }else if(who==18){ // frayed signal
+        float wire=ScareHash(float2(floor(uv.y*39.),floor(t*24.)));
+        distorted.x+=(wire-.5)*.044*hit;
+        gleam=ScareStroke(sin(41.*p.y+3.*sin(11.*p.x+t*9.)),.118);
+    }else if(who==19){ // rotating bone saw
+        ink=smoothstep(.02,.6,sin(24.*a-r*12.+18.*t));
+        gleam=ScareStroke(r-.874+.046*sin(24.*angle),.03);
+    }else if(who==20){ // nerve net
+        gleam=ScareStroke(mist+.126*sin(18.*angle)-.51,.031);
+        distorted+=p*.011*sin(31.*r+15.*t);
+    }else if(who==21){ // branches
+        ink=ScareStroke(sin(7.*angle+p.y*5.+mist*6.),.18)+ScareStroke(mist-.5,.019);
+    }else if(who==22){ // taut radial web
+        gleam=ScareStroke(sin(11.*angle),.061)+ScareStroke(sin(r*16.+.49*cos(22.*angle)+t*5.),.113);
+    }else if(who==23){ // ring of cinders
+        gleam=ScareEmber(p*17.+float2(t*7.,-t*6.),t)+ScareStroke(r-.912+.099*sin(6.*angle+9.*t),.087);
+    }else if(who==24){ // sepals
+        ink=ScareStroke(cos(12.*angle)-2.*r+1.43,.38);
+        gleam=ScareEmber(p*12./(.4+t),t);
+    }else if(who==25){ // escapement
+        gleam=ScareStroke(sin(42.*angle+9.*t),.209)*ScareStroke(r-.874,.178)+ScareStroke(r-1.,.013);
+    }else if(who==26){ // closing teeth
+        ink=smoothstep(.62,.74,abs(p.y)+.175*cos(14.*p.x)+.22*hit);
+    }else if(who==27){ // ink vortex
+        distorted+=float2(p.y,-p.x)*.028*sin(8.*r-6.*t);
+        gleam=ScareStroke(sin(6.*a+12.*r+6.*t+3.*mist),.17);
+    }else if(who==28){ // shattering glass
+        float crack=sin(9.*angle+mist*.52);
+        distorted+=sign(crack)*.008*hit;
+        gleam=ScareStroke(crack,.054)+ScareStroke(mist-.423,.014);
+    }else{ // eclipse
+        gleam=ScareStroke(r-.867-hit*.11,.041);
+        ink=ScareStroke(sin(27.*angle+3.*mist),.29);
+    }
+    float2 split=p/ratio*(.0016+.005*hit);
+    float4 f=ScareStage(distorted);
+    float3 ghost=float3(ScareStage(distorted+split).r,f.g,ScareStage(distorted-split).b);
+    float3 streaks=float3(0.,0.,0.);
+    for(int i=1;i<=5;++i){
+        float2 d=.5+(distorted-.5)*(1.-(.008+.006*hit)*float(i));
+        streaks+=max(ScareStage(d).rgb-.39,float3(0.,0.,0.))*.19;
+    }
+    float dust=ScareHash(floor(pixel)+floor(t*36.));
+    float3 fog=hue*halo*(.057+.21*mist*mist)+float3(.012,.009,.018);
+    // The three displaced channels already include their own coverage.
+    float3 colour=fog*(1.-f.a)+ghost;
+    float surround=smoothstep(.36,1.43,r)*(1.-.78*f.a);
+    colour+=hue*gleam*surround*.54;
+    colour*=1.-.75*surround*clamp(ink,0.,1.);
+    colour+=streaks*(.41+.41*hit);
+    colour+=.064*(dust-.5)*(.41+mist);
+    colour*=1.-.74*smoothstep(.67,2.,r);
+    float alpha=lerp(.69+.18*hit,.986,f.a);
+    return float4(colour,presence*alpha);
+}
