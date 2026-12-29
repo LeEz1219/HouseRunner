@@ -2,7 +2,7 @@
 
 **Windows 64-bit · Unreal Engine 5.9.0 · Development build**
 
-Ubuntu and macOS ports are deferred. This release candidate has no published download here.
+Ubuntu and macOS ports are deferred. For the Windows Development build and checksum, see [GitHub Releases](https://github.com/LeEz1219/HouseRunner/releases).
 
 [Play on Windows](#play-on-windows) · [Player guide](UE5/PLAYER_GUIDE.md) · [Build from source](UE5/README.md) · [Release notes](RELEASE.md) · [Verification](UE5/VERIFICATION.md) · [Wiki](https://github.com/LeEz1219/HouseRunner/wiki)
 
