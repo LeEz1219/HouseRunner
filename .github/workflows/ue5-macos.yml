@@ -12,12 +12,13 @@ on:
   workflow_dispatch:
     inputs:
       suite:
-        description: Select the check. All except link require the Git LFS assets.
+        description: Select the check. Replay takes its data from the v0.9.0 release ZIP. Standalone and both native suites download all Git LFS assets.
         type: choice
         required: true
         default: link
         options:
           - link
+          - replay
           - standalone
           - native
           - native-render
@@ -28,7 +29,7 @@ permissions:
 jobs:
   portable:
     if: >-
-      inputs.suite == 'link' || inputs.suite == 'standalone' ||
+      inputs.suite == 'link' || inputs.suite == 'replay' || inputs.suite == 'standalone' ||
       (github.event_name == 'push' && !github.event.deleted &&
       (github.ref_name == 'checks/ue5-mac-link-0.9.0' || github.ref_name == 'checks/ue5-mac-standalone-0.9.0'))
     name: Apple silicon standalone checks without Unreal
@@ -51,6 +52,22 @@ jobs:
       - name: Link all standalone sources without loading data
         if: env.SUITE == 'link'
         run: python3 UE5/Tools/portable_checks.py --compile-only
+      # The published ZIP holds the same 208 loose files. A release download
+      # leaves the repository's Git LFS bandwidth alone. The hash check rejects
+      # anything other than the 0.9.0 data.
+      - name: Replay the simulation with data from the release ZIP
+        if: env.SUITE == 'replay'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          zip=HouseRunner-v0.9.0-Win64-Development.zip
+          gh release download v0.9.0 --repo "$GITHUB_REPOSITORY" --pattern "$zip" --dir "$RUNNER_TEMP"
+          for name in fracture.bin room.d3 prints.rgba; do
+            unzip -o -q -j "$RUNNER_TEMP/$zip" "Windows/HouseRunner/Content/RunnerData/assets/$name" -d UE5/Content/RunnerData/assets
+          done
+          rm "$RUNNER_TEMP/$zip"
+          python3 -c 'import sys; sys.path.insert(0, "UE5/Tools"); import native_port as port; port.check_content(port.PROJECT / "Content/RunnerData")'
+          python3 UE5/Tools/portable_checks.py --day
       - name: Check release data and exercise the simulation
         if: env.SUITE == 'standalone'
         run: |
