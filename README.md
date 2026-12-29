@@ -2,7 +2,7 @@
 
 **Windows 64-bit · Unreal Engine 5.9.0 · Development build**
 
-Ubuntu and macOS ports are in development. Neither has a verified game package. For the Windows Development build and checksum, see [GitHub Releases](https://github.com/LeEz1219/HouseRunner/releases).
+Ubuntu and macOS ports are in development. Their gameplay code passes its tests on Ubuntu x86-64 and Apple silicon. Neither has a verified game package yet. For the Windows Development build and checksum, see [GitHub Releases](https://github.com/LeEz1219/HouseRunner/releases).
 
 [Play on Windows](#play-on-windows) · [Six guides](#six-guides) · [Player guide](UE5/PLAYER_GUIDE.md) · [Build from source](UE5/README.md) · [Release notes](RELEASE.md) · [Verification](UE5/VERIFICATION.md) · [Wiki](https://github.com/LeEz1219/HouseRunner/wiki)
 
@@ -60,7 +60,7 @@ The rebuild uses a native Unreal level, a swept movement sphere, destructible su
 
 Start with [UE5/HouseRunner.uproject](UE5/HouseRunner.uproject) and **Git LFS**. The apartment, meshes and large runtime banks must be present as real files before opening Unreal. The [Windows build guide](UE5/README.md) covers compilation, cooking and staging. [Verification and hardware limits](UE5/VERIFICATION.md) distinguishes release checks from earlier measurements. High can exceed the memory budget on smaller GPUs.
 
-The [Ubuntu and macOS build instructions](UE5/README.md#ubuntu-and-macos-builds) cover Ubuntu x86-64 with Vulkan and Apple silicon with Metal. The Ubuntu standalone simulation passed with Clang and GCC. On Apple silicon the profile check passed and the standalone sources compiled and linked. Both ports still need native builds and play tests. See the [verification record](UE5/VERIFICATION.md#ubuntu-and-macos-checks) for the limits of each test.
+The [Ubuntu and macOS build instructions](UE5/README.md#ubuntu-and-macos-builds) cover Ubuntu x86-64 with Vulkan and Apple silicon with Metal. The standalone simulation passes with GCC and Clang on Ubuntu and [with Apple Clang on Apple silicon](https://github.com/LeEz1219/HouseRunner/actions/runs/52460915200), and a ranked day plays out [the same on both](UE5/VERIFICATION.md#one-replay-on-every-host). Both ports still need native Unreal builds and play tests. See the [verification record](UE5/VERIFICATION.md#ubuntu-and-macos-checks) for the limits of each test.
 
 For [v0.2.0](DEVELOPMENT.md), the [build guide](06-Build-TheGame-.md) covers the root `CMakeLists.txt`, `src/` and SDL/OpenGL assets. The [CMake workflow](.github/workflows/platforms.yml) tests those builds separately from Unreal.
 

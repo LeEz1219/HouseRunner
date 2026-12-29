@@ -2,7 +2,7 @@
 
 [Overview](../README.md) · [Player guide](PLAYER_GUIDE.md) · [Release notes](../RELEASE.md) · [Verification](VERIFICATION.md)
 
-Build **Win64 Development** from [HouseRunner.uproject](HouseRunner.uproject) with Unreal Engine **5.9.0**. For Ubuntu x86-64 and Apple silicon, see [Ubuntu and macOS builds](#ubuntu-and-macos-builds) and the [verification record](VERIFICATION.md#ubuntu-and-macos-checks). Both ports still need native validation. The root CMake project builds the v0.2.0 SDL/OpenGL game.
+Build **Win64 Development** from [HouseRunner.uproject](HouseRunner.uproject) with Unreal Engine **5.9.0**. For Ubuntu x86-64 and Apple silicon, see [Ubuntu and macOS builds](#ubuntu-and-macos-builds) and the [verification record](VERIFICATION.md#ubuntu-and-macos-checks). The gameplay code passes the same tests on both. The Unreal builds still need native validation. The root CMake project builds the v0.2.0 SDL/OpenGL game.
 
 ![The sectional below the pin-up art with Garnet on the cushion and Pearl on the chaise](../docs/ue5/living.png)
 
@@ -54,18 +54,18 @@ Start `Windows\HouseRunner.exe` or use [Play-1920x1200.cmd](Build/Windows/Play-1
 
 ## Ubuntu and macOS builds
 
-**Experimental. Neither native package has been verified.** These targets share the [UE 5.9.0 project](HouseRunner.uproject), Development configuration, Apartment map, 120 Hz gameplay, characters, audio and version 6 profiles from the Windows game. The [CMake instructions](../06-Build-TheGame-.md) cover v0.2.0.
+**Experimental. Neither native package has been verified.** The gameplay code compiles and passes its simulation tests on Ubuntu x86-64 and Apple silicon, with [the same replay on both](VERIFICATION.md#one-replay-on-every-host). No Unreal build, cook or rendered frame has been made on either system. These targets share the [UE 5.9.0 project](HouseRunner.uproject), Development configuration, Apartment map, 120 Hz gameplay, characters, audio and version 6 profiles from the Windows game. The [CMake instructions](../06-Build-TheGame-.md) cover v0.2.0.
 
 The ports build on the published `v0.9.0` commit `f7343d91a2f54a6abeadca94162516f3f91f84a9`. The original Windows source at `ca2c7743701f41bc9a63bb77593a5106434d32bb` has [the same project and assets](https://github.com/LeEz1219/HouseRunner/compare/ca2c7743701f41bc9a63bb77593a5106434d32bb...f7343d91a2f54a6abeadca94162516f3f91f84a9). Use a checkout containing the port changes. Keep the verified Windows checkout, staged files, player saves and distribution ZIP separate.
 
 | First target | Required for native testing | What to inspect |
 | --- | --- | --- |
-| Ubuntu x86-64 | Native UE 5.9.0 editor, Linux toolchain matching the engine's `Linux_SDK.json` (v26 Clang 20.1.8 here), Vulkan SM6 GPU and driver for graphics | Exact path casing, launch permissions, mouse capture and Vulkan rendering |
+| Ubuntu x86-64 | Native UE 5.9.0 editor, Linux toolchain matching the engine's `Linux_SDK.json` (v26 Clang 20.1.8 here), Vulkan SM6 GPU and driver for graphics. [Epic lists](https://dev.epicgames.com/documentation/en-us/unreal-engine/linux-development-requirements-for-unreal-engine) NVIDIA 570 or later, or AMD RADV 24.2.8 or later, and recommends Ubuntu 22.04. | Exact path casing, launch permissions, mouse capture and Vulkan rendering |
 | macOS arm64 | Native Apple silicon UE 5.9.0 editor, compatible Xcode and Metal tools, Metal SM6 hardware for graphics | Bundle paths, local signature, Retina scaling, modifier keys and mouse capture |
 
 Use a non-root account and a separate source tree on the native filesystem. Have Python 3.9+, Git LFS and the required build tools available first. The helpers do not install an engine or SDK. Close the editor during builds. Leave space for a full cook, stage and disposable test copy.
 
-The [target settings](Config/DefaultEngine.ini) keep Nanite, virtual shadow maps and software Lumen. The [Linux](Config/Linux/LinuxEngine.ini) and [Mac](Config/Mac/MacEngine.ini) overrides select standard sorted transparency. Check layered glass, posters, fabrics and HUD composition against Windows. The Windows DX12 settings remain in place. The Mac bundle ID is provisional and signing is for local execution only. Intel Macs, Linux arm64, SM5 fallbacks, Shipping and notarization are outside these checks.
+The [target settings](Config/DefaultEngine.ini) keep Nanite, virtual shadow maps and software Lumen. The [Linux](Config/Linux/LinuxEngine.ini) and [Mac](Config/Mac/MacEngine.ini) overrides select standard sorted transparency. Check layered glass, posters, fabrics and HUD composition against Windows. The Windows DX12 settings remain in place. The presets read [graphics memory](VERIFICATION.md#graphics-memory-on-each-system) differently on each system. The Mac bundle ID is provisional and signing is for local execution only. Intel Macs, Linux arm64, SM5 fallbacks, Shipping and notarization are outside these checks.
 
 ### Cook and stage on the native host
 

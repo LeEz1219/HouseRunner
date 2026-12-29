@@ -7,7 +7,7 @@ Both games produce a `HouseRunner` executable. To choose the right build instruc
 | v0.9.0 · [Unreal Engine 5.9.0](UE5/HouseRunner.uproject) | [Linux port source](#ubuntu-and-macos-with-unreal-engine) | [Play](#play-the-windows-build) · [Compile](#build-the-editor-and-the-game) · [Cook and stage](#cook-and-stage-the-apartment) · [Checks](#check-the-windows-copy) | [Mac port source](#ubuntu-and-macos-with-unreal-engine) |
 | v0.2.0 · [CMake, SDL2 and OpenGL](#build-the-game-with-cmake) | [Ubuntu](#ubuntu) | [Windows](#windows) | [Apple silicon](#apple-silicon) |
 
-The published **v0.9.0** game is a Windows x64 **Development** build. The Ubuntu and macOS port source is available for inspection and native build attempts. Neither port has a verified Unreal build, packaged launch or play test. The CMake recipes and results apply to **v0.2.0**.
+The published **v0.9.0** game is a Windows x64 **Development** build. The Ubuntu and macOS port source is available for native build attempts. Its gameplay code passes the [standalone tests](UE5/VERIFICATION.md#ubuntu-and-macos-checks) on Ubuntu x86-64 and Apple silicon. Neither port has a verified Unreal build, packaged launch or play test. The CMake recipes and results apply to **v0.2.0**.
 
 ## Play the Windows build
 
@@ -94,14 +94,20 @@ Both release checks used `-nosound`. Test the launcher, audio and prerequisites 
 
 ## Ubuntu and macOS with Unreal Engine
 
-Start with the [native build instructions](UE5/README.md#ubuntu-and-macos-builds) and [checks for both hosts](UE5/VERIFICATION.md#ubuntu-and-macos-checks). Use a checkout containing the [port source at 79c405a](https://github.com/LeEz1219/HouseRunner/tree/79c405a6155f62808412f0443951456a0e8cc3f8/UE5) or its integrated changes. The `v0.9.0` tag used in the Windows recipe predates these files. From the repository root look for [UE5/Tools/native_port.py](UE5/Tools/native_port.py). Keep the Windows stage and your local saves separate.
+Start with the [native build instructions](UE5/README.md#ubuntu-and-macos-builds) and [checks for both hosts](UE5/VERIFICATION.md#ubuntu-and-macos-checks). Use a current checkout. The `v0.9.0` tag used in the Windows recipe predates these files. From the repository root look for [UE5/Tools/native_port.py](UE5/Tools/native_port.py). Keep the Windows stage and your local saves separate.
 
 | Native host | Target | Tools for the build and graphics checks |
 |---|---|---|
 | Ubuntu x86-64 | `Linux` | UE 5.9.0 for Linux, its matching Linux toolchain and a Vulkan SM6 driver and device |
 | macOS on Apple silicon | `Mac` | UE 5.9.0 for arm64, compatible Xcode and Metal tools, and Metal SM6 graphics |
 
-Use a native filesystem and a fresh destination. Set `UE_ENGINE` to your installation's **Engine** directory. With Git LFS data present, use the [build helper](https://github.com/LeEz1219/HouseRunner/blob/79c405a6155f62808412f0443951456a0e8cc3f8/UE5/Tools/native_port.py) to check the release assets and print the proposed commands. On Apple silicon set `target=Mac` in the first line.
+Test the gameplay code first. This needs a C++20 compiler and the Git LFS data, and takes a few minutes without Unreal. The `REPLAY` line should match the [recorded one](UE5/VERIFICATION.md#one-replay-on-every-host).
+
+```sh
+python3 UE5/Tools/portable_checks.py --day
+```
+
+Use a native filesystem and a fresh destination. Set `UE_ENGINE` to your installation's **Engine** directory. With Git LFS data present, use the [build helper](UE5/Tools/native_port.py) to check the release assets and print the proposed commands. On Apple silicon set `target=Mac` in the first line.
 
 ```sh
 target=Linux
@@ -121,7 +127,7 @@ python3 UE5/Tools/native_port.py smoke "$target" --stage "$stage"
 
 On Linux check `Linux/HouseRunner.sh`, its executable bit and the accompanying libraries. On Mac check the arm64 executable, signature and `Contents/UE/HouseRunner/Content` inside `Mac/HouseRunner.app`. Keep the engine files, cooked containers, notices and loose data together. A layout check reads files. The smoke command needs a runnable client. On a graphics host add `--render` to the smoke command to include the live pawn and bed checks. Sound stays off. Check the normal launcher, input, sound, profile persistence and both modes separately.
 
-The [Apple silicon job](https://github.com/LeEz1219/HouseRunner/actions/runs/52437583632/job/162221068055) ran standalone checks. It skipped the simulation with release data. The [Unreal package job](https://github.com/LeEz1219/HouseRunner/actions/runs/52437583632/job/162221070040) was skipped too. See [development notes](DEVELOPMENT.md#ubuntu-and-macos-port-checks) for what each check can establish.
+The [Apple silicon run](https://github.com/LeEz1219/HouseRunner/actions/runs/52460915200) passed the standalone tests and the ranked day with the release data. Its Unreal package job was skipped because no Mac with UE is connected. See [development notes](DEVELOPMENT.md#ubuntu-and-macos-port-checks) for what each check can establish.
 
 ## Build the game with CMake
 

@@ -11,10 +11,12 @@ Both [Unreal project settings](Config/DefaultGame.ini) and the [in-game version]
 | Editor and game | HouseRunnerEditor and HouseRunner compiled successfully. |
 | Cook and stage | BuildCookRun cooked the Apartment map and staged the Windows package. AutomationTool returned 0. |
 | [Simulation and profile checks](Source/HouseRunner/Private/Game/RunnerChecks.cpp) | RunnerChecks passed simulation, input, menus, data banks, profiles and Survival with rendering disabled. |
-| Ranked Survival replay | RunnerDay passed 72,000 consecutive fixed steps. Solwing reached dawn with 66 HP, 55 kills and 11 scares. The 18 additional Medium and Hard starts covered 84,520 steps with 15 defeats. These figures describe specific replays. |
+| Ranked Survival replay | RunnerDay passed 72,000 consecutive fixed steps. Solwing reached dawn with 66 HP, 55 kills and 11 scares. The 18 additional Medium and Hard starts covered 84,520 steps with 15 defeats. These figures describe specific replays of the published package. [Later source](#one-replay-on-every-host) gives different totals. |
 | [Dog-bed collision](Source/HouseRunner/Private/Game/RunnerBedChecks.cpp) | The staged client ran offscreen at 1280 × 800, DX12 SM6, reduced-memory Balanced at 80% scene scale. All 20 query surfaces registered. The 72 routes and 24,954 native moves included 20 supported drops, a partial breach and repair. No front sweeps passed through, no interior placements were accepted and no assertions failed. |
 
 Both client runs reached their pass markers and completed shutdown. Both logged a toolset registration warning for the CSV profiler. Sound was disabled. These checks leave physical audio, interactive play through the launcher, other collision combinations, long-session stability, a clean-machine install, signing and Shipping builds unverified.
+
+The published ZIP predates the [portability changes](../RELEASE.md#source-changes-after-the-v090-package) to the simulation. Rebuild both Windows targets and repeat the two client runs below before packaging the current source.
 
 ## Repeat the checks
 
@@ -46,16 +48,39 @@ The [experimental Ubuntu and macOS builds](README.md#ubuntu-and-macos-builds) ta
 
 | Check | Recorded evidence | Limits |
 | --- | --- | --- |
-| Ubuntu 24.04.5 x86-64 | The profile and simulation checks passed with both Clang 20.1.2 (libc++) and GCC 13.3.0 (libstdc++). Each simulation compiled from 46 sources and exited 0. | An offline container ran the checks with read-only project files. The test supplies display queries and runs without an Unreal pawn. |
+| Ubuntu 24.04.5 x86-64 | The simulation, math checksum and ranked day passed with GCC 13.3.0, Clang 20.1.2 and Clang 18.1.3 with libc++. A separate Clang run with address and undefined behavior checks reported nothing. Each build compiles 46 sources. | The test supplies display queries and runs without an Unreal pawn. |
+| macOS 15.8.3 arm64 | The same simulation, checksum and ranked day passed [on a hosted Apple silicon Mac](https://github.com/LeEz1219/HouseRunner/actions/runs/52460915200) with Apple Clang 17. An [earlier run](https://github.com/LeEz1219/HouseRunner/actions/runs/52453076206) also matched all 5,287 authored packages and 208 loose files. | The UE job was skipped. Cooking, signing, Metal rendering, input and playability remain unverified. |
+| Linux arm64 | GCC 13 produced the same replay under QEMU. | An emulated cross-check of the simulation. There is no Linux arm64 target. |
 | Ubuntu data and tools | The asset preflight matched 5,287 authored packages and 208 loose files. All eight packaging fixtures passed. Readers checked 103 character sources and 4,838 fracture records. | The fixtures use simulated packages. The native build stopped before UnrealBuildTool because UE was absent. The host also lacked a usable Vulkan device. |
-| Additional Clang diagnostics | Explicit initialization of `Resource::bytes` fixed the missing-field warning. The extra `-Wall -Wextra -Werror` check passed for 42 of 46 sources. | Eleven unused declarations remain in unchanged `fauna_render.cpp`, `forge.cpp`, `guide.cpp` and `showcase.cpp`. These diagnostics came from the host compiler outside UnrealBuildTool. |
-| macOS 15.8.3 arm64 | GitHub cancelled the [first job](https://github.com/LeEz1219/HouseRunner/actions/runs/52437583632/job/162212352605) before checkout. The [retry at `79c405a`](https://github.com/LeEz1219/HouseRunner/actions/runs/52437583632/job/162221068055) passed eight fixtures, the profile check and a 46-source compile and link with Apple Clang 17. | The data-backed simulation and UE job were skipped. Cooking, signing, Metal rendering, controller input and playability remain unverified. |
+| Additional Clang diagnostics | Four parameters shadowed a member or the C library's `daylight`. UnrealBuildTool is expected to reject that under Clang, and MSVC accepts it. They are renamed, and the standalone checks now treat a shadowed name as an error. An earlier `-Wall -Wextra -Werror` check passed for 42 of 46 sources. | Eleven unused declarations remain in unchanged `fauna_render.cpp`, `forge.cpp`, `guide.cpp` and `showcase.cpp`. These diagnostics came from the host compiler outside UnrealBuildTool. |
+
+### One replay on every host
+
+`--day` plays the ranked day and the 18 Medium and Hard starts used by `-RunnerDay`. Every build listed above printed the same line.
+
+> Solwing reached dawn with 96 hp, 54 kills, 11 scares / 18 Medium and Hard starts, 84779 steps, 15 defeats
+
+Before the [portability changes](../RELEASE.md#source-changes-after-the-v090-package) the same seed ended with 47 HP under GCC, 35 under Clang and 56 under Clang with libc++. The published Windows package recorded 66. A Windows build of the current source should print the line above. That run has not been made yet. A later change to combat, pacing or movement can change the totals. They should still agree between hosts.
+
+### Graphics memory on each system
+
+The [detail presets](Source/HouseRunner/Private/RunnerQualitySettings.cpp) use smaller caches and scales on a GPU with less memory. Epic documents [`DedicatedVideoMemory`](https://dev.epicgames.com/documentation/unreal-engine/API/Runtime/RHI/FRHIGlobals/FGpuInfo) for D3D11 and D3D12 only, so the ports find the size another way.
+
+| System | Memory compared with the preset thresholds |
+| --- | --- |
+| Windows | Dedicated video memory from D3D, as in the published package |
+| Ubuntu | Dedicated memory reported by the Vulkan RHI. An integrated GPU or an unknown size keeps the reduced settings. |
+| macOS | Two thirds of the shared memory. A 16 GB Mac gets full Balanced and reduced High. |
+
+The selection was compiled and exercised with stand-ins for the engine calls. On hardware compare the `Graphics memory` line in the client log with the card.
+
+### Earlier Windows regression
 
 The Windows regression used a separate Development stage and test profiles. The packaged simulation and offscreen DX12 bed test passed with 72 routes, 20 supported drops, 24,954 native moves and zero failures. These runs preceded the explicit empty-vector initializer. Both Windows targets compiled again after that change. The regression left network features and physical audio untested.
 
 ### Standalone checks
 
-Run from the repository root. The first three commands work without UE or materialized LFS files. Use an installed C++20 compiler, for example with `CXX=clang++`. The Python tests use temporary fixtures, including simulated package layouts and subprocess results.
+Run from the repository root. The next three commands work without UE or materialized LFS files. Use an installed C++20 compiler, for example with `CXX=clang++`. The Python tests use temporary fixtures, including simulated package layouts and subprocess results.
 
 ```sh
 python3 UE5/Tests/test_native_port.py -v
@@ -67,10 +92,10 @@ With the release assets materialized, run the following checks. Preflight hashes
 
 ```sh
 python3 UE5/Tools/native_port.py preflight
-python3 UE5/Tools/portable_checks.py
+python3 UE5/Tools/portable_checks.py --day
 ```
 
-The [standalone executable](Tests/PortableChecks.cpp) compiles the UE project's gameplay sources, loads the real banks and calls `Session::checks(false)`. It uses no live pawn, supplies fixed display queries and checks contact CRCs without Unreal Core. It checks CPU gameplay, input, menus, profile recovery, collision data and in-memory audio. This provides no evidence of Unreal compilation, cooking, rendering, hardware audio or live Chaos contact. No balance sweep or extended day replay is included.
+The [standalone executable](Tests/PortableChecks.cpp) compiles the UE project's gameplay sources, loads the real banks and calls `Session::checks`. It first compares the [simulation math](Source/HouseRunner/Private/Game/steady.hpp) with a recorded checksum. `--day` adds the ranked day and pack starts and prints a `REPLAY` line to compare between hosts. The executable uses no live pawn, supplies fixed display queries and checks contact CRCs without Unreal Core. It checks CPU gameplay, input, menus, profile recovery, collision data and in-memory audio. This provides no evidence of Unreal compilation, cooking, rendering, hardware audio or live Chaos contact. No balance sweep is included.
 
 ### Packaged client checks
 
@@ -97,7 +122,8 @@ The [macOS workflow](../.github/workflows/ue5-macos.yml) reads repository conten
 | Isolated branch | Suite | Evidence if successful |
 | --- | --- | --- |
 | `checks/ue5-mac-link-0.9.0` | link | Hosted arm64 packaging tests, profile checks and standalone link, no LFS assets |
-| `checks/ue5-mac-standalone-0.9.0` | standalone | Hosted arm64 checks with LFS and the standalone simulation |
+| Manual dispatch only | replay | Hosted arm64 checks and the ranked day. The three data banks come from the v0.9.0 release ZIP, so the run uses no Git LFS bandwidth. |
+| `checks/ue5-mac-standalone-0.9.0` | standalone | Hosted arm64 checks and the ranked day with a full preflight. Downloads all 2.3 GB of LFS assets. |
 | `checks/ue5-mac-native-0.9.0` | native | Dedicated Mac builds and stages UE, checks the bundle and runs the packaged null-RHI test |
 | `checks/ue5-mac-native-render-0.9.0` | native-render | Dedicated Mac also runs the rendered test |
 

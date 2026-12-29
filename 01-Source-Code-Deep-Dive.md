@@ -138,6 +138,16 @@ if (g.page == Play) {
 
 The normal frame contribution is capped at 0.08333 seconds **before** multiplying by the console timescale. This prevents an arbitrarily long catch-up after a stall. The tradeoff is intentional loss of simulated time under severe stalls. Hidden and benchmark frames instead contribute 1/60 second each. At unit speed that is two gameplay steps per frame. A paused menu stops adding steps. Losing focus during play enters Pause, clears held gestures and prevents an abandoned charge firing when the user returns.
 
+### The same tick on every compiler
+
+A fixed step alone does not make a run repeatable elsewhere. The rebuild removes three choices that C++ leaves to the platform.
+
+* **Order of random draws.** In `bearing(random()) * (a + b * random())` the `*` is an overloaded operator, so the compiler picks which draw comes first. GCC on x86 and Clang differ. [Fauna](UE5/Source/HouseRunner/Private/Game/fauna.cpp), [Director](UE5/Source/HouseRunner/Private/Game/director.cpp) and [damage](UE5/Source/HouseRunner/Private/Game/damage.cpp) draw in separate statements.
+* **The last bit of a sine.** Math libraries may round the final bit differently, and a Survival run amplifies it. [steady.hpp](UE5/Source/HouseRunner/Private/Game/steady.hpp) builds `sin`, `cos`, `atan2`, `exp` and `hypot` from operations that IEEE 754 rounds exactly. Drawing, menus and sound keep the standard library.
+* **Ties.** Contacts and assemblies at the same distance or height fall back to normal or index.
+
+[One replay](UE5/VERIFICATION.md#one-replay-on-every-host) checks all three. The CMake game keeps its original code, so its results can still vary between compilers.
+
 ### Ordering inside a tick
 
 [Game::tick](src/game.cpp) rechecks the current page and calls [World::step](src/world.cpp). Read the step in the following order when tracking a one-step discrepancy.
@@ -214,7 +224,7 @@ Changing arbitrary vertex positions would violate this model. A moving door, for
 
 ### Fast local queries without replacing triangle tests
 
-`Tree::split` builds a bounding volume hierarchy by partitioning on the longest extent at the median. Entries contain an axis-aligned box and a `next` index immediately after the subtree. A failed overlap test skips the entire subtree without recursion at query time. Top-level entries cover pieces. Per-piece triangle trees are created lazily when the first probe reaches a live piece. That trades a possible first-contact spike for lower startup work.
+`Tree::split` builds a bounding volume hierarchy by partitioning on the longest extent at the median. Entries contain an axis-aligned box and a `next` index immediately after the subtree. A failed overlap test skips the entire subtree without recursion at query time. Top-level entries cover pieces. Per-piece triangle trees are created lazily when the first probe reaches a live piece. That trades a possible first-contact spike for lower startup work. In the rebuild [the split](UE5/Source/HouseRunner/Private/Game/motion.cpp) compares box centers and then piece index, and sorts each leaf. `nth_element` alone leaves the order inside each half to the standard library, which let equally distant contacts resolve differently on another platform.
 
 Short probes recur in the same small space. `nearby` hashes 6.25 cm tiles into 1,024 slots, stores the full integer coordinates to detect collisions and caches static candidates with an extra margin. Larger probes go directly to the top-level tree. The final query still checks the current mask and actual triangle. Avoid storing a cached hit without also accounting for a changed ray and a changed room.
 
