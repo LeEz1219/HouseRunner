@@ -1,0 +1,24 @@
+// The only custom render pass is the 2D atlas-based HUD.
+#include "/Engine/Public/Platform.ush"
+ByteAddressBuffer Vertices;
+Texture2D Tex0, Tex1, Tex2;
+SamplerState Samp0, Samp1, Samp2;
+float4 HRData[96];
+#define HR_size HRData[84].xy
+float2 Dimensions(Texture2D t) {uint w,h;t.GetDimensions(w,h);return float2(w,h);}
+struct FHouseInterpolants
+{
+    float4 Clip : SV_Position;
+    float2 TexCoord : TEXCOORD0;
+    float4 Ink : COLOR0;
+};
+void MainVS(uint Id:SV_VertexID,out FHouseInterpolants Out)
+{
+    uint offset = Id * 20;
+    float4 xyuv = asfloat(Vertices.Load4(offset));
+    Out.TexCoord = xyuv.zw;
+    uint c=Vertices.Load(offset+16);
+    Out.Ink=float4((c.xxxx >> uint4(0,8,16,24)) & 255u)/255.;
+    Out.Clip = float4(xyuv.xy / HR_size * 2. - 1., 0, 1);
+}
+#include "Interface.ush"

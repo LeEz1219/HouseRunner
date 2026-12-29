@@ -1,5 +1,23 @@
 # Contributing to HouseRunner
 
+## UE5 Rebuild v0.9.0 for Windows
+
+Start with the [Win64 Development build](UE5/README.md). Fetch the Git LFS assets before opening the Unreal Engine 5.9 project. Work on a separate branch and keep generated binaries, caches, logs, profiles and private credentials out of the change. Preserve the original assets before running authoring tools.
+
+Describe the symptom, hero, mode, location and steps to reproduce it. Include the Windows build, GPU, driver, detail preset and actual output size for rendering issues. Remove personal paths and account details from logs. Use a separate test profile to protect local records. Check the [player guide](UE5/PLAYER_GUIDE.md) and [verification instructions](UE5/VERIFICATION.md), and report exactly which editor or packaged checks ran and what remains untested.
+
+Update the repository Markdown and preview both documentation exports when changing player-facing behavior. GitHub Wiki pages are generated, so a direct edit there can be overwritten. Ubuntu and macOS ports are deferred.
+
+### Wiki publication
+
+Edit [the overview](README.md) for the content of **Release-overview**. [The exporter](tools/wiki_export.py) builds **Home** from its introduction and screenshots, generates **UE5-Rebuild** from [the Windows guide](UE5/README.md) and creates **_Sidebar**. Commit images under `docs/ue5/` with the source. Wiki images point to `main`. Preview with `python tools/wiki_export.py ../wiki-preview`.
+
+After merging the repository change, update a clean wiki checkout and export again from the merged `main` into it. Compare the diff with the preview, preserve hand-written pages and publish the reviewed Markdown under your own account on the wiki’s `master` branch. The [workflow](.github/workflows/wiki.yml) prepares an artifact on documentation pushes. It no longer writes to the native wiki on `gollum` events or pushes. A manual dispatch from `main` publishes the separate GitHub Pages site.
+
+## Legacy v0.2.0 contributions
+
+The following instructions cover the SDL/OpenGL game and its CMake tests.
+
 Start with [a source build](06-Build-TheGame-.md) and check that the unchanged game starts. Use a branch for each independent change. A useful pull request explains the symptom, how to reproduce it, what changed and which platforms you tested.
 
 ## Make a bug report reproducible

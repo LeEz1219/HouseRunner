@@ -24,7 +24,7 @@ GUIDES = {
     "03": ("Character art gallery", "Inspect the Blender projects, animation timing and sound banks."),
     "04": ("Game AI deep dive", "Study perception, the Director, navigation and the limits of the search algorithm."),
     "05": ("Balancing methods", "Reproduce the trials and compare difficulty across play styles."),
-    "06": ("CMake build guide", "Build and test on Ubuntu, Windows or an Apple silicon Mac."),
+    "06": ("CMake build guide", "Reproduce the older SDL/OpenGL builds and tests."),
 }
 
 
@@ -40,14 +40,19 @@ def sources():
         paths = [p for p in ROOT.rglob("*")
                  if not any(part.startswith((".", "build-")) or part in {"dist", "build", "Ubuntu", "Windows", "Apple", "check", "work"}
                             for part in p.relative_to(ROOT).parts)]
+    # Only top-level UE5 guides are pages. Exclude staged notices and
+    # historical checkpoints even when exporting a source ZIP.
     return sorted({p.relative_to(ROOT).as_posix() for p in paths
-                   if p.suffix.lower() == ".md" and p.is_file() and not p.is_symlink()})
+                   if p.suffix.lower() == ".md" and p.is_file() and not p.is_symlink()
+                   and ("UE5" not in p.relative_to(ROOT).parts or p.parent == ROOT / "UE5")})
 
 
 def slug(path):
     """Keep the six numbered pages recognizable and disambiguate READMEs."""
     if path == "README.md":
         return "Release-overview"
+    if path == "UE5/README.md":
+        return "UE5-Rebuild"
     parts = list(PurePosixPath(path).with_suffix("").parts)
     if parts[0] == "docs":
         parts.pop(0)
@@ -66,8 +71,8 @@ def link(source, target, pages):
     file = ROOT / path
     if file.is_dir() and path + "/README.md" in pages:
         path += "/README.md"
-    if path in pages or path.lower().endswith(".md"):
-        dest = f"{WIKI}/{pages.get(path) or slug(path)}"
+    if path in pages:
+        dest = f"{WIKI}/{pages[path]}"
     elif file.suffix.lower() in IMAGES:
         dest = f"{RAW}/{quote(path)}"
     else:
@@ -103,7 +108,7 @@ def mirror(source, original, pages):
 
 
 def index(pages, documents):
-    groups = {"Release": [], "Code reference": [], "Authoring tools": [],
+    groups = {"UE5 Rebuild": [], "Release": [], "Code reference": [], "Authoring tools": [],
               "Simulation studies": []}
     guides = []
     for path, name in pages.items():
@@ -114,7 +119,9 @@ def index(pages, documents):
             title, description = GUIDES[number]
             guides.append((f"[{number} · {title}]({WIKI}/{name})", description))
             continue
-        if path.startswith("docs/reference/"):
+        if path.startswith("UE5/"):
+            group = "UE5 Rebuild"
+        elif path.startswith("docs/reference/"):
             group = "Code reference"
         elif path.startswith("tools/"):
             group = "Authoring tools"
@@ -127,18 +134,46 @@ def index(pages, documents):
             group = "Release"
         groups[group].append(f"- [{label}]({WIKI}/{name})")
 
-    home = [documents["README.md"].splitlines()[0], "",
-            f"[What changed in this version]({WIKI}/RELEASE) · [Build from source]({WIKI}/06-Build-TheGame)", "",
-            "Browse [all 103 models](" + WIKI + "/Release-overview#model-gallery), start with the player guide or follow the CMake instructions in guide 06.",
-            "", f"[Repository]({REPO}) · [Source]({REPO}/tree/main) · [Builds]({REPO}/actions)",
-            "", "## Guides", "", "| Guide | What you can do |", "|---|---|"]
+    # Reuse the overview's version, platform status and actual editor images.
+    overview = documents["README.md"]
+    intro = overview.split("[Play on Windows]", 1)[0].strip()
+    home = [
+        intro, "",
+        f"[Release overview]({WIKI}/Release-overview) · [Play]({WIKI}/UE5-PLAYER-GUIDE) · "
+        f"[Windows build]({WIKI}/UE5-Rebuild) · [Release notes]({WIKI}/RELEASE) · "
+        f"[Checks and limitations]({WIKI}/UE5-VERIFICATION)", "",
+        "Fly through the apartment in Exploration or survive a hunt against 10, 25 or 40 animals. "
+        "Choose from 33 heroes in eight classes. Both modes have sudden flashes, close-ups and loud scares.", "",
+        "## Apartment gallery", "",
+        "The UE 5.9.0 editor views below show the pin-up prints and the Garnet and Pearl lingerie sets. "
+        "They were captured at 1280 × 800 with reduced settings on a 4 GB GPU. "
+        "Full High gameplay was not captured.", "",
+    ]
+    for line in overview.splitlines():
+        if "](docs/ue5/" in line:
+            if line.startswith("|"):
+                home.extend(["| Garnet | Pearl |", "|---|---|"])
+            home.extend([INLINE.sub(lambda m: link("README.md", m["url"], pages)
+                                    if m["url"] else m[0], line), ""])
+    sidebar = [f"**[HouseRunner]({WIKI}/Home)**", "", f"- [Release overview]({WIKI}/Release-overview)"]
+    for group in ("UE5 Rebuild", "Release"):
+        entries = groups.pop(group)
+        if group == "Release":
+            entries = [row for row in entries if "/Release-overview)" not in row]
+        home.extend([f"## {group}", "", *entries, ""])
+        sidebar.extend(["", f"**{group}**", "", *entries])
+    home.extend(["## Legacy CMake guides", "",
+                 "These pages, references and studies describe v0.2.0. "
+                 "Their platform tests do not cover the Windows UE5 build.", "",
+                 "| Guide | What you can do |", "|---|---|"])
     home.extend(f"| {a} | {b} |" for a, b in guides)
-    sidebar = [f"**[HouseRunner]({WIKI}/Home)**", ""]
+    sidebar.extend(["", f"**[Legacy CMake guides]({WIKI}/Home#legacy-cmake-guides)**", ""])
     sidebar.extend(f"- {label}" for label, _ in guides)
     for group, entries in groups.items():
         if entries:
             home.extend(["", f"## {group}", "", *entries])
-    sidebar.extend(["", *groups["Release"], "", f"- [Code reference]({WIKI}/Home#code-reference)",
+    home.extend(["", f"[Repository]({REPO}) · [Edit the source]({REPO}/blob/main/README.md)"])
+    sidebar.extend(["", f"- [Code reference]({WIKI}/Home#code-reference)",
                     f"- [Authoring tools]({WIKI}/Home#authoring-tools)",
                     f"- [Simulation studies]({WIKI}/Home#simulation-studies)",
                     f"- [Repository]({REPO})"])

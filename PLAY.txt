@@ -1,3 +1,33 @@
+HouseRunner v0.9.0 - UE5 Rebuild
+Windows x64 Development build, Unreal Engine 5.9.0
+Ubuntu and macOS ports are deferred.
+
+For the UE5 Windows package, extract the entire folder to a writable
+location. Run the top-level HouseRunner.exe. Keep Engine, HouseRunner
+and the loose HouseRunner/Content/RunnerData files together. Use a
+DX12 / Shader Model 6 capable system. The prerequisite installer is
+omitted. On a 4 GB GPU, choose Graphics > Detail preset > Performance
+before playing. A new profile starts on Balanced.
+
+The apartment includes lingerie and pin-up artwork. Both modes have
+sudden close-ups, flashes and loud sounds. Lower Jump scares under
+Controls & audio before playing. The visuals remain active.
+
+Pick a hero with Left/Right. Choose Exploration or Survival with
+Up/Down and press Enter. Move with WASD, look with the mouse and
+grip walls with E. Double-tap Space and hold the second press to fly.
+Add Left Ctrl to hover. Hold and release left mouse to fire. Press
+C for characters, M for the map, P to pause and F3 for performance.
+In Exploration, press T to restore the room.
+
+https://github.com/LeEz1219/HouseRunner/blob/main/UE5/PLAYER_GUIDE.md
+
+-------------------------------------------------------------------
+LEGACY GAME ONLY - CMake / SDL2 / OpenGL packages
+
+If this file came in the older CMake ZIP, follow the instructions below.
+These platform and launch details apply only to that older game.
+
 HouseRunnerV0.2.0
 
 Extract the whole ZIP first. On Ubuntu run ./HouseRunner (SDL2 and OpenGL
