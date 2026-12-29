@@ -49,12 +49,16 @@ int main(int argc, char** argv)
         VerifyRunnerProfile();
         std::cout << "PASS standalone profile checks\n";
 #else
-        if (argc!=2) throw std::runtime_error("Expected absolute RunnerData directory");
+        const bool day=argc==3 && std::filesystem::path(argv[2])=="--day";
+        if (argc!=2 && !day) throw std::runtime_error("Expected absolute RunnerData directory, then an optional --day");
         const auto root=std::filesystem::path(argv[1]).u8string();
         Runner::Session session(std::string(reinterpret_cast<const char*>(root.data()),root.size()),
                                 "", "Standalone checks", true);
-        const auto failure=session.checks(false);
+        std::string replay;
+        const auto failure=session.checks(day,&replay);
         if (!failure.empty()) throw std::runtime_error(failure);
+        // The same line on every toolchain means the simulation is portable.
+        if (day) std::cout << "REPLAY " << replay << '\n';
         std::cout << "PASS standalone 0.9.0 RunnerChecks (no Unreal engine or GPU)\n";
 #endif
         return 0;

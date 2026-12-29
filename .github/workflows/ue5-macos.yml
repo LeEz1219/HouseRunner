@@ -55,7 +55,7 @@ jobs:
         if: env.SUITE == 'standalone'
         run: |
           python3 UE5/Tools/native_port.py preflight
-          python3 UE5/Tools/portable_checks.py
+          python3 UE5/Tools/portable_checks.py --day
 
   unreal:
     if: >-
