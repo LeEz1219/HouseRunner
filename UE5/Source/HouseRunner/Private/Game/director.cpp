@@ -218,7 +218,10 @@ void Fauna::direct(float dt){
     }
     if(!d.moving||grace>0||health<=0)return;
     if(d.tread<=0&&len(p-d.previousStep)>.026f){
-        const V mark=p+bearing(random()*6.2831853f)*(.006f+random()*.009f);
+        // Draw in separate statements. Operands of an overloaded operator run
+        // in an order each compiler picks, which gave a seed several outcomes.
+        const V drift=bearing(random()*6.2831853f);
+        const V mark=p+drift*(.006f+random()*.009f);
         V step=flat(mark-d.previousStep);
         if(len(step)>.01f){
             float align=dot(unit(step),d.heading);

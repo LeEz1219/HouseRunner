@@ -82,13 +82,21 @@ struct Tree {
         for(int n=begin;n<end;++n)box.add(boxes[order[n]]);
         int id=int(nodes.size());
         nodes.push_back({box,begin,end,id+1});
-        if(end-begin<=10)return;
+        if(end-begin<=10){
+            // nth_element leaves the order inside each half to the library.
+            // Restore it, or equal contacts resolve differently per platform.
+            std::sort(order.begin()+begin,order.begin()+end);
+            return;
+        }
         V extent=box.hi-box.lo;
         int axis=extent.x>=extent.y?0:1;
         if(extent.z>extent[axis])axis=2;
         int mid=(begin+end)/2;
         std::nth_element(order.begin()+begin,order.begin()+mid,order.begin()+end,
-            [&](int a,int b){return boxes[a].center2(axis)<boxes[b].center2(axis);});
+            [&](int a,int b){
+                const float ca=boxes[a].center2(axis),cb=boxes[b].center2(axis);
+                return ca!=cb?ca<cb:a<b;
+            });
         split(boxes,begin,mid);split(boxes,mid,end);
         nodes[id].next=int(nodes.size());
         nodes[id].end=begin;
@@ -261,8 +269,8 @@ struct Motion::Collision {
         });
         return path.line.limit>0;
     }
-    bool phaseExit(V p,float radius){
-        const float r=radius-.000012f;
+    bool phaseExit(V p,float bodyRadius){
+        const float r=bodyRadius-.000012f;
         if(corridor(p,phaseEntry,r))return true;
         // Validate the actual travel pads. Try a direct path and
         // then a climb over counters using the room's open air band.
@@ -270,7 +278,7 @@ struct Motion::Collision {
         const V aboveStart{p.x,p.y,high};
         const bool canRise=corridor(p,aboveStart,r);
         for(const auto& spot:locations){
-            V q{spot.x,spot.y,spot.z+radius+.00012f},above{q.x,q.y,high};
+            V q{spot.x,spot.y,spot.z+bodyRadius+.00012f},above{q.x,q.y,high};
             if(corridor(p,q,r))return true;
             if((corridor(p,above,r)||(canRise&&corridor(aboveStart,above,r)))&&
                corridor(above,q,r))return true;
@@ -299,7 +307,11 @@ struct Motion::Collision {
             V diff=separation(p,a,b,c,n);
             if(size2(diff)<reach*reach)hits.push_back({unit(diff,n),len(diff)});
         });
-        std::sort(hits.begin(),hits.end(),[](const Contact& a,const Contact& b){return a.dist<b.dist;});
+        std::sort(hits.begin(),hits.end(),[](const Contact& a,const Contact& b){
+            if(a.dist!=b.dist)return a.dist<b.dist;
+            for(int k=0;k<3;++k)if(a.normal[k]!=b.normal[k])return a.normal[k]<b.normal[k];
+            return false;
+        });
     }
 };
 

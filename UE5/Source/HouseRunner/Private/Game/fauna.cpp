@@ -147,14 +147,14 @@ void Fauna::reset(){
     onTravel();
 }
 
-void Fauna::morning(int daylight){
+void Fauna::morning(int daySeconds){
     navigation.prepare(m.geometry);
     director.assess=director.menace=director.hold=director.relax=0;
     director.backstage=director.hasSector=director.needsScout=false;
     director.reportAge=-1;director.stage=0;director.habit=0;
     director.anchor=director.previousStep=m.pose.center;
     pace.live=true;
-    pace.morning(day,difficulty,daylight);
+    pace.morning(day,difficulty,daySeconds);
     grace=pace.relief;
     director.pulse=grace;
 }
@@ -235,7 +235,9 @@ void Fauna::enter(int i,C::State state){
     case C::Patrol:{
         float span=i==0?.072f:ambush(i)?.048f:airborne(i)?.162f:
                    (i==16||i==17||i==19||i>=38)?.26f:.138f;
-        a.goal=a.home+bearing(random()*tau)*(span*(.4f+.6f*random()));
+        // Fix the order of the two draws, here and below. See Director.
+        const V heading=bearing(random()*tau);
+        a.goal=a.home+heading*(span*(.4f+.6f*random()));
         if(airborne(i))a.goal.z+=.058f*random()-.015f;
         a.delay=2.5f+random()*3.5f;
         // Alternate local foraging and longer crossings over the open floor.
@@ -347,7 +349,8 @@ void Fauna::blast(V p,float radius,int direct,int power,uint64_t volley){
             // A death cry describes the fallen creature, never its killer.
             // Share the local radio budget so one volley cannot summon a map.
             if(pace.live&&grace<=0&&!cloaked&&director.radio<=0&&director.pressure<.66f){
-                const V cue=center(i)+bearing(random()*tau)*(.048f+.045f*random());
+                const V offset=bearing(random()*tau);
+                const V cue=center(i)+offset*(.048f+.045f*random());
                 dispatch(cue,i,1+(difficulty==2),pace.wake);
                 director.radio=4.f-difficulty;
             }
@@ -477,7 +480,8 @@ void Fauna::sense(int i,int light){
             if((i!=10&&i!=27)||dist<.18f)enter(i,C::Alert);
             if( (pace.live||director.moving)&&director.radio<=0&&director.pressure<.45f&&
                 (!pace.live||random()<pace.join*pace.wake)){
-                V hint=a.last+bearing(random()*tau)*(.08f+.067f*random());
+                const V offset=bearing(random()*tau);
+                V hint=a.last+offset*(.08f+.067f*random());
                 hint.z=std::round(hint.z/.06f)*.06f+.029f;
                 dispatch(hint,i,1+(difficulty==2),pace.live?1.2f:100.f);
                 director.radio=5.5f-difficulty;
@@ -688,7 +692,8 @@ void Fauna::think(int i,float dt,int light){
         a.sweep-=dt;
         if(a.sweep<=0&&len(flies?a.goal-a.feet:flat(a.goal-a.feet))<.016f){
             const V at=radio?a.clue:a.last;
-            a.goal=at+bearing(tau*random())*(.023f+(.046f+.017f*a.role)*random());
+            const V offset=bearing(tau*random());
+            a.goal=at+offset*(.023f+(.046f+.017f*a.role)*random());
             if(flies)a.goal.z+=.027f*random();
             a.sweep=.19f;
         }

@@ -85,7 +85,7 @@ void Damage::indexRoom(){
         ++g.left;
     }
     auto top=[this](int i){return room.pieces[i].hi.z;};
-    std::sort(tops.begin(),tops.end(),[&](int a,int b){return top(a)<top(b);});
+    std::sort(tops.begin(),tops.end(),[&](int a,int b){return top(a)!=top(b)?top(a)<top(b):a<b;});
     for(int id=0;id<int(groups.size());++id){
         auto& g=groups[id];
         if(!g.left)continue;
@@ -156,7 +156,10 @@ void Damage::indexRoom(){
     // A contact always refers to a piece from a strictly lower assembly.
     // Height order therefore propagates arbitrary stacks in a single pass.
     std::sort(baseOrder.begin(),baseOrder.end(),
-              [&](int a,int b){return groups[a].lo.z<groups[b].lo.z;});
+              [&](int a,int b){
+                  const float za=groups[a].lo.z,zb=groups[b].lo.z;
+                  return za!=zb?za<zb:a<b;
+              });
 }
 
 int Damage::durability(int piece)const{
@@ -276,7 +279,10 @@ void Damage::fracture(float radius,int directPiece,uint64_t volley,int power){
         }
         V delta=center-point;
         float impulse=std::min(1.f,radius/std::max(.001f,len(delta)));
-        V v=Z*(.24f+.52f*random())+direction()*.26f+unit(delta,normal)*(.34f+random()*.58f);
+        // Each term draws from the shared stream, so add them one at a time.
+        V v=Z*(.24f+.52f*random());
+        v=v+direction()*.26f;
+        v=v+unit(delta,normal)*(.34f+random()*.58f);
         Body b{center,half,p.color*(.68f+.32f*random()),v*impulse,direction()};
         b.speed=2.f+random()*10.f;
         if(Runner::Collision)seeds[k]=b;
@@ -485,10 +491,10 @@ struct Damage::Cast {
     }
     // A generated patch cannot originate on the far side of a solid slab.
     // Trace from its parent anchor before scheduling the delayed impact.
-    void patch(V source,V dest,float r,float delay){
-        V delta=dest-source;
+    void patch(V from,V dest,float r,float delay){
+        V delta=dest-from;
         float distance=len(delta);
-        Hit h=distance>.0003f?d.motion->ray(source,delta,distance):Hit{-1,dest,up,0};
+        Hit h=distance>.0003f?d.motion->ray(from,delta,distance):Hit{-1,dest,up,0};
         if(h.piece<0)h.normal=up;
         apply(h,r,delay,true);
     }
@@ -946,8 +952,8 @@ void Damage::attack(int model,bool secondary,const Camera& c,const Pose& p,float
         apply({-1,center,normal,0,foe},r,delay,true);
     };
     // Secondaries place their pulses around the player, not at an aimed hit.
-    auto pulse=[&](V center,V normal,float r,float delay=0.f){
-        Strike s{{-1,center,normal,0},tint,delay,r,true};
+    auto pulse=[&](V center,V facing,float r,float delay=0.f){
+        Strike s{{-1,center,facing,0},tint,delay,r,true};
         s.volley=volley;s.damage=damage;s.overdrive=surge;
         s.origin=p.center;s.sheltered=true;
         if(delay>0)pending.push_back(s);else strike(s);

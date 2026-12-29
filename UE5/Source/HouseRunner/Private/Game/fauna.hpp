@@ -148,7 +148,7 @@ struct Fauna {
     Navigation navigation;
     bool beginClimb(int i,V dest);
     void advanceClimb(int i,float dt);
-    void morning(int daylight);
+    void morning(int daySeconds);
     void heal(int points,bool trait=false);
     void updatePacing(int phase,float seconds);
     int biteDamage(int i) const;
