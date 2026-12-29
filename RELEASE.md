@@ -1,8 +1,8 @@
 # HouseRunner v0.9.0 · UE5 Rebuild release notes
 
-**Release candidate for Windows x64 · Unreal Engine 5.9.0 · Development configuration**
+**Windows x64 · Unreal Engine 5.9.0 · Development configuration**
 
-Ubuntu and macOS ports are deferred. This release candidate has no published download here.
+Ubuntu and macOS ports are deferred. For the Windows Development build and checksum, see [GitHub Releases](https://github.com/LeEz1219/HouseRunner/releases).
 
 [Overview](README.md) · [Player guide](UE5/PLAYER_GUIDE.md) · [Build and package](UE5/README.md) · [Verification and limits](UE5/VERIFICATION.md)
 
