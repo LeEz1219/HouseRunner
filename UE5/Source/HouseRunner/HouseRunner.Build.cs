@@ -10,7 +10,8 @@ public class HouseRunner : ModuleRules
         FPSemantics = FPSemanticsMode.Precise;
         IWYUSupport = IWYUSupport.None;
         if (Target.bBuildEditor) PrivateDependencyModuleNames.Add("UnrealEd");
-        PrivateDefinitions.Add("_CRT_SECURE_NO_WARNINGS=1");
+        if (Target.Platform == UnrealTargetPlatform.Win64)
+            PrivateDefinitions.Add("_CRT_SECURE_NO_WARNINGS=1");
         PrivateDependencyModuleNames.AddRange(new [] {
             "Core", "CoreUObject", "Engine", "InputCore", "Slate", "SlateCore",
             "RHI", "RenderCore", "Renderer", "AudioMixer", "ApplicationCore", "PhysicsCore", "ProceduralMeshComponent"

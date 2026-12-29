@@ -8,7 +8,7 @@
 void VerifyRunnerProfile() {
     namespace fs=std::filesystem;
     const auto nonce=std::chrono::steady_clock::now().time_since_epoch().count();
-    const auto folder=fs::temp_directory_path()/("HouseRunnerVerify-"+std::to_string(nonce));
+    const auto folder=fs::temp_directory_path()/HRFiles::fromUTF8("HouseRunner Verify-\xc3\xa9-"+std::to_string(nonce));
     if(!fs::create_directory(folder)) throw std::runtime_error("Profile test folder unavailable");
     struct Cleanup {
         fs::path dir;
@@ -50,10 +50,18 @@ void VerifyRunnerProfile() {
            check.records[1]!=389||check.records[2]!=72||check.music!=51||check.sfx!=67)
             throw std::runtime_error("Graphics preset round trip");
     }
-    // Block the staging name without interfering with the live profile.
-    if(!fs::create_directory(folder/"slots.conf.tmp")||c.save())throw std::runtime_error("Profile failed write");
+    // Windows stages to .tmp. POSIX uses mkstemp, so block the final
+    // rename to a directory instead. Both tests leave slots.conf intact.
+    if(!fs::create_directory(folder/"slots.conf.tmp"))throw std::runtime_error("Profile obstruction");
+    auto blocked=c;
+#ifndef _WIN32
+    blocked.profileFile+=".tmp";
+#endif
+    if(blocked.save())throw std::runtime_error("Profile failed write");
     fs::remove(folder/"slots.conf.tmp");
-    if(!c.load()||!c.save())throw std::runtime_error("Profile retry");
+    for(const auto& entry:fs::directory_iterator(folder))
+        if(entry.path().filename()!="slots.conf")throw std::runtime_error("Profile temporary file left behind");
+    if(!c.load()||c.records[1]!=389||!c.save())throw std::runtime_error("Profile retry");
     std::ofstream(folder/"slots.conf",std::ios::binary|std::ios::app)<<"invalid\n";
     auto d=fresh();
     if(d.load()||!d.preserve||d.records[1]!=389||!d.save()||!fs::exists(folder/"slots.conf.bak"))

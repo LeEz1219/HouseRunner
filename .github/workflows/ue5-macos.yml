@@ -1,0 +1,96 @@
+name: HouseRunner 0.9.0 macOS checks
+
+on:
+  # These exact branches allow a reviewed check before this file is on main.
+  # No pull_request, tag, release or general development branch trigger.
+  push:
+    branches:
+      - checks/ue5-mac-link-0.9.0
+      - checks/ue5-mac-standalone-0.9.0
+      - checks/ue5-mac-native-0.9.0
+      - checks/ue5-mac-native-render-0.9.0
+  workflow_dispatch:
+    inputs:
+      suite:
+        description: Select the check. All except link require the Git LFS assets.
+        type: choice
+        required: true
+        default: link
+        options:
+          - link
+          - standalone
+          - native
+          - native-render
+
+permissions:
+  contents: read
+
+jobs:
+  portable:
+    if: >-
+      inputs.suite == 'link' || inputs.suite == 'standalone' ||
+      (github.event_name == 'push' && !github.event.deleted &&
+      (github.ref_name == 'checks/ue5-mac-link-0.9.0' || github.ref_name == 'checks/ue5-mac-standalone-0.9.0'))
+    name: Apple silicon standalone checks without Unreal
+    runs-on: macos-15
+    env:
+      SUITE: ${{ inputs.suite || (github.ref_name == 'checks/ue5-mac-standalone-0.9.0' && 'standalone' || 'link') }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          lfs: ${{ env.SUITE == 'standalone' }}
+      - name: Verify host, packaging tools and isolated profiles
+        run: |
+          git rev-parse HEAD
+          test "$(uname -m)" = arm64
+          clang++ --version
+          python3 UE5/Tests/test_native_port.py -v
+          python3 UE5/Tools/portable_checks.py --profiles-only
+      - name: Link all standalone sources without loading data
+        if: env.SUITE == 'link'
+        run: python3 UE5/Tools/portable_checks.py --compile-only
+      - name: Check release data and exercise the simulation
+        if: env.SUITE == 'standalone'
+        run: |
+          python3 UE5/Tools/native_port.py preflight
+          python3 UE5/Tools/portable_checks.py
+
+  unreal:
+    if: >-
+      inputs.suite == 'native' || inputs.suite == 'native-render' ||
+      (github.event_name == 'push' && !github.event.deleted &&
+      (github.ref_name == 'checks/ue5-mac-native-0.9.0' || github.ref_name == 'checks/ue5-mac-native-render-0.9.0'))
+    name: UE 5.9.0 Mac Development package
+    # Provision a dedicated, disposable runner with this label and UE_ENGINE
+    # pointing to its installed Engine directory. Never run on pull requests.
+    runs-on: macos-ue59-arm64
+    timeout-minutes: 180
+    steps:
+      - name: Check installed toolchain
+        run: |
+          test "$(uname -s)" = Darwin
+          test "$(uname -m)" = arm64
+          test -f "${UE_ENGINE:?Set UE_ENGINE on the runner}/Build/Build.version"
+          xcodebuild -version
+          xcrun --find metal
+          git lfs version
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          lfs: true
+          clean: false
+          path: port-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Compile, cook, verify the bundle and launch a test copy
+        env:
+          SUITE: ${{ inputs.suite || (github.ref_name == 'checks/ue5-mac-native-render-0.9.0' && 'native-render' || 'native') }}
+        shell: bash
+        run: |
+          cd "port-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          git rev-parse HEAD
+          stage="$RUNNER_TEMP/HouseRunner-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          python3 UE5/Tools/native_port.py build Mac --engine "$UE_ENGINE" --stage "$stage"
+          flags=()
+          if [[ "$SUITE" == native-render ]]; then flags+=(--render); fi
+          python3 UE5/Tools/native_port.py smoke Mac --stage "$stage" "${flags[@]}"

@@ -2,7 +2,7 @@
 
 [Overview](../README.md) · [Player guide](PLAYER_GUIDE.md) · [Release notes](../RELEASE.md) · [Verification](VERIFICATION.md)
 
-Build **Win64 Development** from [HouseRunner.uproject](HouseRunner.uproject) with Unreal Engine **5.9.0**. Ubuntu and macOS ports are deferred. The root CMake project builds the older SDL/OpenGL game.
+Build **Win64 Development** from [HouseRunner.uproject](HouseRunner.uproject) with Unreal Engine **5.9.0**. For Ubuntu x86-64 and Apple silicon, use the [native port guide](NATIVE_PORTS.md) and check the [verification record](VERIFICATION.md#ubuntu-and-macos-checks) first. Both ports still need native validation. The root CMake project builds the older SDL/OpenGL game.
 
 ![The sectional below the pin-up art with Garnet on the cushion and Pearl on the chaise](../docs/ue5/living.png)
 
@@ -52,6 +52,6 @@ Start `Windows\HouseRunner.exe` or use [Play-1920x1200.cmd](Build/Windows/Play-1
 
 ## Working on the project
 
-The runtime module lives in [Source/HouseRunner](Source/HouseRunner). [HouseRunnerAuthor](Source/HouseRunnerAuthor) is editor-only. The dedicated Android file-server plugin is disabled for this Windows project. Keep generated credentials, `Saved`, `Intermediate`, `Binaries`, caches, test evidence and local checkpoints outside source control.
+The runtime module lives in [Source/HouseRunner](Source/HouseRunner). [HouseRunnerAuthor](Source/HouseRunnerAuthor) is editor-only. The dedicated Android file-server plugin is disabled. Keep generated credentials, `Saved`, `Intermediate`, `Binaries`, caches, test evidence and local checkpoints outside source control.
 
 [Materials and posters](ArtDirection.md) · [Character assets](Characters.md) · [Blender source recovery](BlendSources.md) · [Collision, fracture and repair](Physics.md)

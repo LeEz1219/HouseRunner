@@ -23,6 +23,11 @@ __pycache__/
 /UE5/LocalBuilds/
 /UE5/Verification/
 /UE5/Build/Windows/FileOpenOrder/
+/UE5/Build/Linux/FileOpenOrder/
+/UE5/Build/Mac/FileOpenOrder/
+/UE5/Build/Mac/UBTGenerated/
+/UE5/*.xcworkspace/
+/UE5/*.xcodeproj/
 /UE5/Content/Developers/
 /UE5/Content/Collections/
 /UE5/.vs/

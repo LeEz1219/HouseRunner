@@ -20,7 +20,7 @@ struct Resource
     Kind kind;
     int width=0,height=0;
     bool repeat=false,point=false,white=false;
-    std::vector<uint8_t> bytes;
+    std::vector<uint8_t> bytes{};
 };
 struct Draw
 {

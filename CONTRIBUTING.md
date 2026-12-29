@@ -1,12 +1,12 @@
 # Contributing to HouseRunner
 
-## UE5 Rebuild v0.9.0 for Windows
+## UE5 Rebuild v0.9.0
 
 Start with the [Win64 Development build](UE5/README.md). Fetch the Git LFS assets before opening the Unreal Engine 5.9 project. Work on a separate branch and keep generated binaries, caches, logs, profiles and private credentials out of the change. Preserve the original assets before running authoring tools.
 
-Describe the symptom, hero, mode, location and steps to reproduce it. Include the Windows build, GPU, driver, detail preset and actual output size for rendering issues. Remove personal paths and account details from logs. Use a separate test profile to protect local records. Check the [player guide](UE5/PLAYER_GUIDE.md) and [verification instructions](UE5/VERIFICATION.md), and report exactly which editor or packaged checks ran and what remains untested.
+Describe the symptom, hero, mode, location and steps to reproduce it. Include the OS, CPU architecture, GPU, graphics API, driver, detail preset and actual output size for rendering issues. Remove personal paths and account details from logs. Use a separate test profile to protect local records. Check the [player guide](UE5/PLAYER_GUIDE.md) and [verification instructions](UE5/VERIFICATION.md). Report standalone checks, native compilation, packaged tests and interactive play separately, with the revision and any gaps.
 
-Update the repository Markdown and preview both documentation exports when changing player-facing behavior. GitHub Wiki pages are generated, so a direct edit there can be overwritten. Ubuntu and macOS ports are deferred.
+Update the repository Markdown and preview both documentation exports when changing player-facing behavior. GitHub Wiki pages are generated, so a direct edit there can be overwritten. For experimental Ubuntu and macOS checks, follow the [native port guide](UE5/NATIVE_PORTS.md).
 
 ### Wiki publication
 

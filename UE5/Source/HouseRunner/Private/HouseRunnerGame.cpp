@@ -33,6 +33,7 @@
 #include "UnrealClient.h"
 #include "UnrealEngine.h"
 #include "HAL/FileManager.h"
+#include "HAL/PlatformProcess.h"
 #include "RHI.h"
 #include "InputKeyEventArgs.h"
 #include "Misc/CommandLine.h"
@@ -337,7 +338,16 @@ void AHouseRunnerController::BeginPlay()
         }
         else if(!bChecks&&!bTour&&!FParse::Param(FCommandLine::Get(),TEXT("RunnerTestProfile")))
         {
-            const FString Folder=FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir()/TEXT("HouseRunner"));
+            FString Saved=FPaths::ProjectSavedDir();
+#if PLATFORM_LINUX || PLATFORM_MAC
+            // A Development build can live in a read-only install or signed
+            // bundle. Respect UE's redirected Saved directory and -UserDir.
+            if(!GIsEditor && FPaths::IsSamePath(FPaths::ProjectUserDir(),FPaths::ProjectDir()))
+            {
+                Saved=FPaths::Combine(FPlatformProcess::UserSettingsDir(),TEXT("HouseRunner/Saved"));
+            }
+#endif
+            const FString Folder=FPaths::ConvertRelativePathToFull(Saved/TEXT("HouseRunner"));
             IFileManager::Get().MakeDirectory(*Folder,true);
             Profile=Folder/TEXT("demo3.conf");
         }

@@ -431,7 +431,11 @@ void GraphicsScreen::content(UI& ui,Game& g,float x,float y){
             "Show recent average FPS, time per frame, output size and preset during play.",
             "Toggle all audio. Open Controls & audio to adjust the soundtrack separately.",
             "Choose full lighting, warm theater lighting or panoramic night vision.",
+#ifdef _WIN32
             "Unreal selects the GPU at launch. Set the app preference in Windows graphics settings.",
+#else
+            "Unreal selects the GPU at launch. Restart the game after changing GPU settings.",
+#endif
             "Use white or green night vision. Both filters have the same range."
         };
         static_assert(std::size(help)==videoRows);

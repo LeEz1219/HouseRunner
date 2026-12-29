@@ -2,6 +2,8 @@
 
 ## HouseRunner v0.9.0 · UE5 Rebuild
 
+[KWLee](https://github.com/LeEz1219) is developing the [Ubuntu and macOS ports](UE5/NATIVE_PORTS.md) of HouseRunner v0.9.0.
+
 The Windows Development build uses HouseRunner gameplay, artwork and sound banks with Unreal Engine 5.9. Keep the engine and third-party notices provided in the Windows package together with the [runtime credits](UE5/Content/RunnerData/NOTICES.md).
 
 The [Barlow Condensed](UE5/Content/RunnerData/OFL-barlow-condensed.txt) and [DM Sans](UE5/Content/RunnerData/OFL-dm-sans.txt) notices cover the fonts under the SIL Open Font License. The package carries these notices in `HouseRunner/Content/RunnerData`.

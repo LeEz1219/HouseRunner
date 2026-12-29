@@ -2,7 +2,7 @@
 
 **Windows 64-bit · Unreal Engine 5.9.0 · Development build**
 
-Ubuntu and macOS ports are deferred. For the Windows Development build and checksum, see [GitHub Releases](https://github.com/LeEz1219/HouseRunner/releases).
+The [v0.9.0 release](https://github.com/LeEz1219/HouseRunner/releases/tag/v0.9.0) includes the Windows Development build and checksum. Ubuntu and macOS support is in development. Neither platform has a verified game package.
 
 [Play on Windows](#play-on-windows) · [Player guide](UE5/PLAYER_GUIDE.md) · [Build from source](UE5/README.md) · [Release notes](RELEASE.md) · [Verification](UE5/VERIFICATION.md) · [Wiki](https://github.com/LeEz1219/HouseRunner/wiki)
 
@@ -45,6 +45,8 @@ The rebuild uses a native Unreal level, a swept movement sphere, destructible su
 
 Start with [UE5/HouseRunner.uproject](UE5/HouseRunner.uproject) and **Git LFS**. The apartment, meshes and large runtime banks must be present as real files before opening Unreal. The [Windows build guide](UE5/README.md) covers compilation, cooking and staging. [Verification and hardware limits](UE5/VERIFICATION.md) distinguishes release checks from earlier measurements. High can exceed the memory budget on smaller GPUs.
 
-The root `CMakeLists.txt`, `src/`, SDL/OpenGL assets, [numbered guides](06-Build-TheGame-.md) and platform workflows belong to the [legacy v0.2.0 game](DEVELOPMENT.md). Their packages and tests do not establish v0.9.0 support on any platform.
+The [Ubuntu and macOS port guide](UE5/NATIVE_PORTS.md) covers Ubuntu x86-64 with Vulkan and Apple silicon with Metal. The Ubuntu standalone simulation passed with Clang and GCC. Both ports still need native UE builds, packaged launches and hands-on play checks. See the [verification record](UE5/VERIFICATION.md#ubuntu-and-macos-checks) for the limits of each test.
+
+The root `CMakeLists.txt`, `src/`, SDL/OpenGL assets, [numbered guides](06-Build-TheGame-.md) and [legacy platform workflow](.github/workflows/platforms.yml) belong to [v0.2.0](DEVELOPMENT.md). Their packages and tests do not establish v0.9.0 support on any platform.
 
 [Contribute](CONTRIBUTING.md) · [Credits and licenses](NOTICES.md) · [Report a problem](https://github.com/LeEz1219/HouseRunner/issues)

@@ -2,7 +2,7 @@
 
 [UE5 Rebuild v0.9.0](README.md) · Windows, Unreal Engine 5.9 · [Surface guide](ArtDirection.md) · [Verification](VERIFICATION.md)
 
-The Windows build combines fixed-step gameplay rules, Unreal collision queries and Chaos rigid bodies. The Ubuntu and macOS ports are deferred. Tests of the earlier CMake game cannot validate these native components.
+The Windows build combines fixed-step gameplay rules, Unreal collision queries and Chaos rigid bodies. The [Ubuntu and macOS test plan](NATIVE_PORTS.md) separates CPU contact checks from the rendered pawn test. Only a native client can exercise the Unreal collision bridge and Chaos on each platform.
 
 ## Movement and camera
 
@@ -13,6 +13,8 @@ The game advances at 120 Hz. The movement solver divides fast motion into steps 
 The two permanent floors, pieces 0 and 15, use continuous box collision in their static mesh assets. This matches the game's treatment of floorboards as a single support at each elevation and keeps detailed plank bevels from trapping the small pawn. Permanent floor bounds also apply after sliding. The other apartment pieces use their triangle geometry for collision.
 
 [RunnerContacts](Source/HouseRunner/Private/RunnerContacts.cpp) reads 726 remodeled pieces identified by `UsesNewShape` from the compiled fracture bank. These indexed surfaces replace the original triangles and bounds in the contact solver, damage ledger and headless tests. The grid loader validates the original room signature and checksum before excluding retired IDs. [RunnerGrid](Source/HouseRunner/Private/Game/RunnerGrid.cpp) replaces only the remodeled contributors in memory. It clips each triangle to 4 cm columns, fills between facing surfaces of the same part and identifies walkable heights at column centers. Existing walls, floors, untouched props and their grid entries retain original detail. The grid still has 4 cm resolution. Multiple IDs can share cells and lose their contributions independently on damage.
+
+The editor exporter and both readers share the [little-endian RFR1 layout](Source/HouseRunner/Private/RunnerFractureFormat.h). Each record is 32 bytes, each section 12 bytes and each vertex 76 bytes. The CPU reader uses the positions and verifies the CRC over the complete payload, including material data. The ports use the existing Windows source bank.
 
 Both the game and editor require a refreshed bank to synchronize these CPU contacts after reauthoring. The indexed list is explicit so a low-detail Nanite fallback never silently replaces every unaffected contact surface. Update the ranges in `UsesNewShape` when adding more sculpted indexed parts. A missing bank leaves the original contacts available. An invalid individual record leaves its original contacts in place. `-RunnerChecks` requires all 726 replacements and verifies the suspended glass and shelf packet heights.
 

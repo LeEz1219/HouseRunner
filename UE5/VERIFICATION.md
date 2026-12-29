@@ -1,4 +1,4 @@
-# HouseRunner v0.9.0 · Windows verification
+# HouseRunner v0.9.0 · Platform verification
 
 [Build and stage](README.md) · [Player guide](PLAYER_GUIDE.md) · [Release notes](../RELEASE.md)
 
@@ -14,7 +14,20 @@ Both [Unreal project settings](Config/DefaultGame.ini) and the [in-game version]
 | Ranked Survival replay | RunnerDay passed 72,000 consecutive fixed steps. Solwing reached dawn with 66 HP, 55 kills and 11 scares. The 18 additional Medium and Hard starts covered 84,520 steps with 15 defeats. These figures describe specific replays. |
 | [Dog-bed collision](Source/HouseRunner/Private/Game/RunnerBedChecks.cpp) | The staged client ran offscreen at 1280 × 800, DX12 SM6, reduced-memory Balanced at 80% scene scale. All 20 query surfaces registered. The 72 routes and 24,954 native moves included 20 supported drops, a partial breach and repair. No front sweeps passed through, no interior placements were accepted and no assertions failed. |
 
-Both client runs reached their pass markers and completed shutdown. Both logged a toolset registration warning for the CSV profiler. Sound was disabled. These checks leave physical audio, interactive play through the launcher, other collision combinations, long-session stability, a clean-machine install, signing and Shipping builds unverified. Ubuntu and macOS ports are deferred.
+Both client runs reached their pass markers and completed shutdown. Both logged a toolset registration warning for the CSV profiler. Sound was disabled. These checks leave physical audio, interactive play through the launcher, other collision combinations, long-session stability, a clean-machine install, signing and Shipping builds unverified.
+
+## Ubuntu and macOS checks
+
+The [experimental port sources](NATIVE_PORTS.md) target the same game and assets. The Windows results above describe the original release. Each port needs its own UE 5.9.0 editor and game builds, Apartment cook, package verification, client tests and interactive play.
+
+| Check | Recorded evidence | Limits |
+| --- | --- | --- |
+| Ubuntu 24.04.5 x86-64 | The standalone profile and simulation checks passed with Clang 20.1.2 and libc++ and with GCC 13.3.0 and libstdc++. Both compiled 46 sources and exited 0. | An offline container ran the checks with read-only project files. The test supplies display queries and runs without an Unreal pawn. |
+| Ubuntu data and tools | The asset preflight matched 5,287 authored packages and 208 loose files. All eight packaging fixtures passed. Readers checked 103 character sources and 4,838 fracture records. | The fixtures use simulated packages. The native build stopped before UnrealBuildTool because UE was absent. The host also lacked a usable Vulkan device. |
+| Additional Clang diagnostics | Explicit initialization of `Resource::bytes` fixed the missing-field warning. The extra `-Wall -Wextra -Werror` check passed 42 of 46 sources. | Eleven unused declarations remain in unchanged `fauna_render.cpp`, `forge.cpp`, `guide.cpp` and `showcase.cpp`. These diagnostics came from the host compiler outside UnrealBuildTool. |
+| Apple silicon | The [macOS workflow](../.github/workflows/ue5-macos.yml) separates hosted standalone checks from dedicated UE package tests. | A hosted link or simulation result cannot establish Metal rendering, signing, controller input or playability. |
+
+The Windows regression used a separate Development stage and test profiles. The packaged simulation and offscreen DX12 bed test passed with 72 routes, 20 supported drops, 24,954 native moves and zero failures. These runs preceded the explicit empty-vector initializer. Both Windows targets compiled again after that change. The regression left network features and physical audio untested.
 
 ## Repeat the checks
 

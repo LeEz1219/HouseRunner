@@ -3,24 +3,12 @@
 #include "Engine/StaticMesh.h"
 #include "StaticMeshResources.h"
 #include "Misc/Crc.h"
+#include "RunnerFractureFormat.h"
 
 // This bank preserves the compiled LOD 0 surfaces for cooked clients without
-// pinning the CPU copies of thousands of meshes in memory. Windows format.
+// pinning the CPU copies of thousands of meshes in memory.
 namespace RunnerFracture
 {
-constexpr uint32 Version = 0x52465231;
-constexpr int32 PieceCount = 4838;
-struct FRecord
-{
-    int64 Offset = 0;
-    int32 VertexCount = 0;
-    int32 IndexCount = 0;
-    int32 SectionCount = 0;
-    uint32 Asset = 0;
-    uint32 CRC = 0;
-    uint32 Reserved = 0;
-};
-
 struct FVertex
 {
     FVector3f P;
@@ -31,12 +19,7 @@ struct FVertex
     int32 Flip;
 };
 
-struct FSection
-{
-    int32 First, Count, Slot;
-};
-
-static_assert(sizeof(FRecord) == 32 && sizeof(FVertex) == 76 && sizeof(FSection) == 12);
+static_assert(sizeof(FVertex) == VertexBytes && offsetof(FVertex, P) == 0);
 inline FString FilePath()
 {
     return FPaths::ProjectContentDir() / TEXT("RunnerData/assets/fracture.bin");
