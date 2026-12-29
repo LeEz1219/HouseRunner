@@ -7,7 +7,7 @@ namespace {
 using C=Critter;
 constexpr V up{0,0,1};
 constexpr float airTop=2.42f; // highest search point over a breached roof
-V bearing(float angle){return {std::cos(angle),std::sin(angle),0};}
+V bearing(float angle){return {steady::cos(angle),steady::sin(angle),0};}
 V flat(V a){return {a.x,a.y,0};}
 bool fixedHunter(int i){return i==9||i==10||i==21||i==27;}
 V quantize(V p,int tier){

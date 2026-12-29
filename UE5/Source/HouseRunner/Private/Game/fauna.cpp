@@ -14,7 +14,7 @@ using C=Critter;
 constexpr V up{0,0,1};
 constexpr float tau=6.2831853f;
 V flat(V v){v.z=0;return v;}
-V bearing(float a){return {std::cos(a),std::sin(a),0};}
+V bearing(float a){return {steady::cos(a),steady::sin(a),0};}
 bool ambush(int i){return i==8||i==9||i==10||i==18||i==21||i==25||i==27||i==28;}
 bool lunges(int i){return i==5||i==7||i==8||i==13||i==17||i==22||i==26||i==29||i==31||i==32||i==34||i==37||i==39;}
 float turn(float a,float dest,float max){
@@ -36,7 +36,7 @@ float Fauna::random(){
 V Fauna::center(int i)const{
     const auto& a=actors[i];
     if(!a.climb.active)return a.feet+up*(height(i)+a.hop);
-    return a.feet+up*(height(i)*std::cos(a.climb.tilt)+a.hop)-bearing(a.yaw)*(height(i)*std::sin(a.climb.tilt));
+    return a.feet+up*(height(i)*steady::cos(a.climb.tilt)+a.hop)-bearing(a.yaw)*(height(i)*steady::sin(a.climb.tilt));
 }
 float Fauna::size(int i)const{return .32f*wildlife[i].length;}
 float Fauna::reach(int i)const{
@@ -268,7 +268,7 @@ void Fauna::enter(int i,C::State state){
             a.aim+=lead;
         }
         a.forward=unit(airborne(i)?a.aim-center(i):flat(a.aim-center(i)),bearing(a.yaw));
-        a.yaw=std::atan2(a.forward.y,a.forward.x)+(i==3?tau*.5f:0);
+        a.yaw=steady::atan2(a.forward.y,a.forward.x)+(i==3?tau*.5f:0);
         a.hits=0;a.delay=s.windup;
         a.cooldown=s.windup+(i==19?.27f:.13f)+s.recovery;
         emit(i,2);break;
@@ -297,7 +297,7 @@ Hit Fauna::trace(V origin,V dir,float limit){
     dir=unit(dir);
     for(int i=0;i<speciesCount;i++){
         const auto& a=actors[i];if(a.hp<=0)continue;
-        V body=center(i),axis=(a.climb.active?bearing(a.yaw)*std::cos(a.climb.tilt)+up*std::sin(a.climb.tilt):bearing(a.yaw))*(.236f*wildlife[i].length);
+        V body=center(i),axis=(a.climb.active?bearing(a.yaw)*steady::cos(a.climb.tilt)+up*steady::sin(a.climb.tilt):bearing(a.yaw))*(.236f*wildlife[i].length);
         float r=.76f*size(i)+.0012f;
         for(V c:{body-axis,body,body+axis}){
             V q=c-origin;
@@ -525,7 +525,7 @@ void Fauna::steer(int i,V target,float speed,float dt,bool commit){
         if(offset){
             a.course=u;a.retreat=.105f;
         }
-        a.yaw=turn(a.yaw,std::atan2(u.y,u.x),dt*(i==17?6.f:14.f));
+        a.yaw=turn(a.yaw,steady::atan2(u.y,u.x),dt*(i==17?6.f:14.f));
         a.feet=next;
         a.blocked=0;
         return;
@@ -623,7 +623,7 @@ void Fauna::think(int i,float dt,int light){
     }
     if(a.dread>0){
         a.dread=std::max(0.f,a.dread-dt);
-        a.clip=5;a.phase=.18f+.05f*std::sin(16.f*time);
+        a.clip=5;a.phase=.18f+.05f*steady::sin(16.f*time);
         if(!a.dread)enter(i,C::Return);
         return;
     }
@@ -655,13 +655,13 @@ void Fauna::think(int i,float dt,int light){
         if(flies&&crossRoom(i,dt))break;
         V dest=a.goal;
         float speed=.36f*s.speed;
-        if(i==0)dest+=side*(.007f*std::sin(t*7.8f));
-        if(i==2||i==4)dest+=side*(.011f*std::sin(t*10));
+        if(i==0)dest+=side*(.007f*steady::sin(t*7.8f));
+        if(i==2||i==4)dest+=side*(.011f*steady::sin(t*10));
         if(i==6&&std::fmod(t,.61f)>.38f)speed=0;
-        if(i==7||i==22){float arc=std::max(0.f,std::sin(10*t));a.hop=.009f*arc;speed*=arc*2.5f;}
+        if(i==7||i==22){float arc=std::max(0.f,steady::sin(10*t));a.hop=.009f*arc;speed*=arc*2.5f;}
         if(flies){
             dest+=bearing(t*(i==15?5.1f:2.7f))*(i==15?.018f:.032f);
-            dest.z+=.019f*std::sin(t*3.18f);
+            dest.z+=.019f*steady::sin(t*3.18f);
             speed=s.speed*.54f;
         }
         steer(i,dest,speed,dt);
@@ -679,9 +679,9 @@ void Fauna::think(int i,float dt,int light){
         break;
     }
     case C::Alert:
-        a.yaw=turn(a.yaw,std::atan2(heading.y,heading.x),dt*10);
+        a.yaw=turn(a.yaw,steady::atan2(heading.y,heading.x),dt*10);
         if(i==1&&!light&&dist>.024f)steer(i,a.feet-heading*.035f,s.speed*.56f,dt);
-        if(i==5&&a.age<.15f)a.hop=.001f*std::sin(20*a.age);
+        if(i==5&&a.age<.15f)a.hop=.001f*steady::sin(20*a.age);
         if(a.age>a.delay)enter(i,a.visible?C::Chase:C::Search);
         break;
     case C::Search:{
@@ -728,46 +728,46 @@ void Fauna::think(int i,float dt,int light){
         switch(i){
         case 0: speed*=noise>0?1.35f:1.f; break;
         case 1: dest+=side*(.063f*blend*std::max(0.f,1.f-a.age));break;
-        case 2: dest+=side*(.033f*std::sin(t*18)*blend);speed*=light?1.17f:.79f;break;
+        case 2: dest+=side*(.033f*steady::sin(t*18)*blend);speed*=light?1.17f:.79f;break;
         case 3: dest+=side*(.046f*blend)-flat(a.track)*(.076f*blend);break;
         case 4: speed*=clamp(.43f+2.2f*a.age,.43f,1.08f);dest+=a.track*(.24f*blend);break;
         case 5: speed*=.64f;break;
         case 6: speed*=std::fmod(a.age,.48f)<.3f?1.58f:.055f;break;
-        case 7: a.hop=.016f*std::max(0.f,std::sin(t*14))*blend;speed*=a.hop>0?1.6f:.68f;break;
+        case 7: a.hop=.016f*std::max(0.f,steady::sin(t*14))*blend;speed*=a.hop>0?1.6f:.68f;break;
         case 8: speed*=a.age<.15f?0.f:1.37f;break;
         case 9: speed*=.58f;break;
         case 10:speed*=len(a.home-a.feet)<.035f?1.62f:.84f;break;
-        case 11: dest+=up*(.047f*blend)+side*(.046f*std::sin(t*10)*blend);break;
-        case 12: dest+=up*(.031f*blend);speed*=.85f+.21f*std::sin(t*13);break;
+        case 11: dest+=up*(.047f*blend)+side*(.046f*steady::sin(t*10)*blend);break;
+        case 12: dest+=up*(.031f*blend);speed*=.85f+.21f*steady::sin(t*13);break;
         case 13: dest+=a.track*(.12f*blend);speed*=a.age<.21f?.45f:1.16f;break;
-        case 14: dest+=side*(.072f*std::sin(t*6)*blend);speed*=1+m.pose.charge*.62f;break;
-        case 15: dest+=bearing(t*13)*(.043f*blend)+up*(.014f*std::sin(t*9)*blend);break;
+        case 14: dest+=side*(.072f*steady::sin(t*6)*blend);speed*=1+m.pose.charge*.62f;break;
+        case 15: dest+=bearing(t*13)*(.043f*blend)+up*(.014f*steady::sin(t*9)*blend);break;
         case 16: dest+=side*(.103f*blend*clamp(1-a.age,0,1));break;
         case 17: dest+=flat(a.track)*(.075f*blend);speed*=clamp(.28f+a.age*1.8f,.28f,1.f);break;
         case 18: speed*=a.age<.28f?.02f:1.22f;break;
-        case 19: dest+=side*(.019f*std::sin(t*16)*blend);break;
+        case 19: dest+=side*(.019f*steady::sin(t*16)*blend);break;
         case 20:dest+=flat(a.track)*(.16f*blend)-side*(.015f*blend);speed*=a.scentTime>time-2?1.27f:1;break;
         case 21:speed*=dist<.046f?1.74f:.66f;break;
         case 22:{
-            float spring=std::max(0.f,std::sin(a.age*18.f));
+            float spring=std::max(0.f,steady::sin(a.age*18.f));
             a.hop=.013f*spring*blend;speed*=.14f+2.4f*spring;break;
         }
         case 23:dest+=side*(.023f*blend*(std::fmod(a.age,.53f)<.265f?1:-1));break;
-        case 24:dest+=side*(.034f*blend);speed*=.6f+.45f*std::abs(std::cos(13.f*t));break;
+        case 24:dest+=side*(.034f*blend);speed*=.6f+.45f*std::abs(steady::cos(13.f*t));break;
         case 25:dest+=side*(.067f*blend*(1-clamp(a.age,0,1)));speed*=.86f;break;
         case 26:dest+=flat(a.track)*(.18f*blend);speed*=1+.36f*clamp(len(a.track)*3,0,1);break;
-        case 27:dest+=side*(.027f*blend*std::cos(11*a.age));speed*=a.age<.35f?1.56f:.91f;break;
+        case 27:dest+=side*(.027f*blend*steady::cos(11*a.age));speed*=a.age<.35f?1.56f:.91f;break;
         case 28:speed*=a.age<.31f?.01f:1.33f;dest+=flat(a.track)*(.08f*blend);break;
-        case 29:dest+=side*(.014f*blend*std::sin(8.f*a.age));speed*=1.09f-.39f*std::cos(8.f*a.age);break;
-        case 30:speed*=.84f+.34f*std::sin(5.8f*t);break;
+        case 29:dest+=side*(.014f*blend*steady::sin(8.f*a.age));speed*=1.09f-.39f*steady::cos(8.f*a.age);break;
+        case 30:speed*=.84f+.34f*steady::sin(5.8f*t);break;
         case 31:speed*=std::fmod(a.age,1.15f)<.35f?.02f:1.26f;break;
         case 32:dest+=(bearing(10.f*t)*.035f+up*.039f)*blend;break;
-        case 33:dest+=(side*(.05f*std::sin(8.f*t))+up*(.025f*std::sin(16.f*t)))*blend;break;
+        case 33:dest+=(side*(.05f*steady::sin(8.f*t))+up*(.025f*steady::sin(16.f*t)))*blend;break;
         case 34:dest+=(side*.079f+up*.028f)*(blend*clamp(1.2f-a.age,0,1));break;
-        case 35:dest.z+=.012f*blend*(1+std::sin(19.f*a.age));speed*=.85f+.41f*std::cos(12.f*t);break;
+        case 35:dest.z+=.012f*blend*(1+steady::sin(19.f*a.age));speed*=.85f+.41f*steady::cos(12.f*t);break;
         case 36:dest+=up*(.038f*blend);speed*=1+.86f*m.pose.charge;break;
         case 37:dest+=a.track*(.21f*blend)+side*(.021f*blend);speed*=clamp(.32f+2.8f*a.age,.32f,1.36f);break;
-        case 38:dest+=side*(.09f*blend*std::sin(4.f*a.age));speed*=a.age<.33f?.87f:1.16f;break;
+        case 38:dest+=side*(.09f*blend*steady::sin(4.f*a.age));speed*=a.age<.33f?.87f:1.16f;break;
         case 39:speed*=a.age<.16f?.17f:a.age<.4f?.75f:1.25f;break;
         }
         steer(i,dest,speed,dt);
@@ -786,7 +786,7 @@ void Fauna::think(int i,float dt,int light){
             if(flies)end.z-=height(i);
             if(dot(end-a.feet,a.forward)>0)
                 steer(i,end,reach(i)*3.f/s.windup,dt,true);
-            if(i==7||i==8||i==22||i==26)a.hop=std::max(0.f,std::sin((f-.48f)*6.04f))*.021f;
+            if(i==7||i==8||i==22||i==26)a.hop=std::max(0.f,steady::sin((f-.48f)*6.04f))*.021f;
         }
         if(f>=1&&!a.hits){a.hop=0;strike(i);a.hits=1;}
         if(i==19&&a.age>s.windup+.155f&&a.hits==1){strike(i);a.hits=2;}

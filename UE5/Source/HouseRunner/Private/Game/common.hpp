@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cstdint>
 #include <vector>
+#include "steady.hpp"
 struct V {
  float x=0,y=0,z=0;
  float& operator[](int i){return i==0?x:i==1?y:z;}
@@ -23,7 +24,7 @@ inline float len(V a){return std::sqrt(dot(a,a));}
 inline V unit(V a,V fallback={1,0,0}){float l=len(a);return l>1e-11f?a/l:fallback;}
 inline V mix(V a,V b,float f){return a+(b-a)*f;}
 inline float clamp(float f,float a,float b){return std::clamp(f,a,b);}
-inline V rotate(V a,V u,float b){return a*std::cos(b)+cross(u,a)*std::sin(b)+u*(dot(a,u)*(1-std::cos(b)));}
+inline V rotate(V a,V u,float b){return a*steady::cos(b)+cross(u,a)*steady::sin(b)+u*(dot(a,u)*(1-steady::cos(b)));}
 struct Instance {V center,ax,ay,az,color;float coat;};
 struct Piece {
  V lo,hi,color; int group,flags,first,count; bool gone=false;

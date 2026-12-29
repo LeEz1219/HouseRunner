@@ -13,7 +13,11 @@ struct Profile {
 extern const Profile levels[3]; // Tuning table in fauna.cpp
 inline int hp(int base,int day){
     // A staircase rather than simultaneous damage breakpoints every morning.
-    return int(std::lround(base*std::pow(1.05,std::min(32,(day-1)/3))));
+    // Multiply it out. Some products land exactly halfway between two values,
+    // where the last bit of pow would decide the HP.
+    double growth=1;
+    for(int step=std::min(32,(day-1)/3);step>0;--step)growth*=1.05;
+    return int(std::lround(base*growth));
 }
 struct Pacing {
     static constexpr int dailyTraitHP=35;
