@@ -6,11 +6,13 @@ Ubuntu and macOS ports are deferred. For the Windows Development build and check
 
 [Play on Windows](#play-on-windows) · [Player guide](UE5/PLAYER_GUIDE.md) · [Build from source](UE5/README.md) · [Release notes](RELEASE.md) · [Verification](UE5/VERIFICATION.md) · [Wiki](https://github.com/LeEz1219/HouseRunner/wiki)
 
+**Legacy v0.2.0 (C++/SDL2)** · [Main menu](#main-menu-and-survival) · [Model gallery](#model-gallery) · [Ubuntu and macOS builds](#compile-with-cmake)
+
 A coffee table is a launch pad when you're only a few millimetres tall. Fly between the plant shelves, grip a wall to evade a hunter or break through a piece of furniture to open a shortcut.
 
 ![The apartment from above the table, with shelves, wall prints and the sectional](docs/ue5/apartment.png)
 
-*Apartment map in the UE 5.9.0 editor. All four views on this page are 1280 × 800 editor captures with reduced rendering settings. Full High gameplay was not captured on the 4 GB GPU.*
+*Apartment map in the UE 5.9.0 editor. All four UE5 views on this page are 1280 × 800 editor captures with reduced rendering settings. Full High gameplay was not captured on the 4 GB GPU.*
 
 ## Play on Windows
 
@@ -46,5 +48,123 @@ The rebuild uses a native Unreal level, a swept movement sphere, destructible su
 Start with [UE5/HouseRunner.uproject](UE5/HouseRunner.uproject) and **Git LFS**. The apartment, meshes and large runtime banks must be present as real files before opening Unreal. The [Windows build guide](UE5/README.md) covers compilation, cooking and staging. [Verification and hardware limits](UE5/VERIFICATION.md) distinguishes release checks from earlier measurements. High can exceed the memory budget on smaller GPUs.
 
 The root `CMakeLists.txt`, `src/`, SDL/OpenGL assets, [numbered guides](06-Build-TheGame-.md) and platform workflows belong to the [legacy v0.2.0 game](DEVELOPMENT.md). Their packages and tests do not establish v0.9.0 support on any platform.
+
+## Legacy v0.2.0 · C++/SDL2 and OpenGL
+
+### Main menu and Survival
+
+These five images appeared in the v0.2.0 README. The main menu, hero roster and wildlife sheet still show **v0.1.0**. Select any image to see it at full size.
+
+| Main menu | Survival with the Director overlay |
+|---|---|
+| [![Cindercrest hovering in the apartment on the HouseRunner title screen](docs/Title.jpg)](docs/Title.jpg) | [![A hunt at floor level with the Director overlay showing the pack’s orders](docs/Director.jpg)](docs/Director.jpg) |
+
+Choose a hero with **Left / Right** and press **Enter** on **Exploration** to try out their attacks. In **Survival**, press **F2**, type `director on`, then press **Enter** and **Esc** to [watch the hunters coordinate](02-Game-Guide.md#how-to-lose-a-hunter).
+
+### Model gallery
+
+**103 designs** · [33 playable heroes](#33-heroes) · [40 wildlife opponents](#40-wildlife-opponents) · [30 jump-scare creatures](#30-jump-scare-creatures)
+
+The portraits use different scales to show detail. The [art workshop](03-Character-Art-Gallery.md) includes animation breakdowns, sound samples and export steps.
+
+#### 33 heroes
+
+Every hero and class skill is unlocked from your first run. Pick a character for their three attacks and a class for its shared trait. Switch with **C** during play.
+
+[![All 33 hero models, grouped by eight classes with names and attacks](docs/Roster.jpg)](docs/Roster.jpg)
+
+| Pick a class | Try this first |
+|---|---|
+| Kaiju | Use **Titan surge** before Cindercrest’s shockwave to reach a wider group. |
+| Cthulhu Creature | Wait for several hunters to come into view, then use **Dread call** to daze them and recover health. |
+| Robot | Spend your jet fuel and ultimate, then use **Overclock** to get them back faster. |
+| Fantasy Creature | Trigger **Second sun** and fly out of trouble without spending fuel. |
+| War Marine | Use **Bulwark** just before a lunge. It absorbs hits for five seconds. |
+| Aliens | Activate **Veil**, turn a corner and hold your fire to stay hidden. |
+| Ghost | Use **Phase walk** to cross an interior wall. Find open space before it ends. |
+| House Pet | Try Biscuit’s bouncing ball, then use **Zoomies** to sprint clear of a slow. |
+
+[All hero attacks](02-Game-Guide.md#all-33-heroes) · [Hero workshop](03-Character-Art-Gallery.md#hero-workshop) · [Players.blend](tools/heroes/Players.blend)
+
+#### 40 wildlife opponents
+
+That blur over the table might be a housefly. The shape under it might be a black widow. In the **Field guide**, select a species and watch its six animation clips. Learn the moment a warning turns into a strike.
+
+[![All 40 wildlife models, from the carpenter ant to the dwarf hamster](docs/HouseRunner-Fauna.jpg)](docs/HouseRunner-Fauna.jpg)
+
+[Monster counterplay](02-Game-Guide.md#all-40-monsters) · [Wildlife workshop](03-Character-Art-Gallery.md#wildlife-workshop) · [Fauna.blend](tools/fauna/Fauna.blend)
+
+#### 30 jump-scare creatures
+
+**Horror imagery below.** These close-ups can block your view, but they deal no damage. Open the **Field guide**, press **Tab** and choose a performance to preview its motion and sound while the game is paused.
+
+[![All 30 in-game apparitions in three families of specters, undead and supernatural beasts](tools/horror/JumpScares.jpg)](tools/horror/JumpScares.jpg)
+
+[Scare controls](02-Game-Guide.md#jump-scares) · [Animation and audio](03-Character-Art-Gallery.md#apparitions) · [JumpScares.blend](tools/horror/JumpScares.blend)
+
+### Compile with CMake
+
+**These steps build the legacy v0.2.0 C++17 game with SDL2 and desktop OpenGL.** Ubuntu and macOS ports of the [v0.9.0 UE5 rebuild](#build-status) remain deferred.
+
+[Ubuntu](#ubuntu) · [macOS on Apple silicon](#apple-silicon) · [Tests and packaging](#tests-and-packaging)
+
+Download and extract the [v0.2.0 source ZIP at `63967d6`](https://github.com/LeEz1219/HouseRunner/archive/63967d6ba851093dbf852bfa38d20bf91465636b.zip). Use this snapshot in place of the `main` downloads in the older guides. To get the same snapshot with Git, start in a writable folder and create a new checkout.
+
+```sh
+git init HouseRunner-v0.2.0
+cd HouseRunner-v0.2.0
+git fetch --depth 1 https://github.com/LeEz1219/HouseRunner.git 63967d6ba851093dbf852bfa38d20bf91465636b
+git checkout --detach FETCH_HEAD
+```
+
+Open a terminal in the folder containing [`CMakeLists.txt`](https://github.com/LeEz1219/HouseRunner/blob/63967d6ba851093dbf852bfa38d20bf91465636b/CMakeLists.txt), [`Build/`](https://github.com/LeEz1219/HouseRunner/tree/63967d6ba851093dbf852bfa38d20bf91465636b/Build), `src/` and `assets/`. Run all remaining commands there.
+
+Allow a few gigabytes of free space. Use **CMake 3.20+** and **Python 3.8+**. The first build extracts `room.d3` from `assets/room.zip` and verifies its checksum. The snapshot includes the game data and Blender projects. You can build without Blender, Unreal Engine or Git LFS.
+
+#### Ubuntu
+
+Use a 64-bit Intel or AMD PC (`uname -m` should print `x86_64`) with OpenGL 3.3 core. In the [v0.2.0 source folder](#compile-with-cmake), install the build tools and runtime libraries, then configure, compile, test and launch.
+
+```sh
+sudo apt update
+sudo apt install build-essential cmake python3 libsdl2-2.0-0 libgl1
+cmake -S . -B Build/Ubuntu -DCMAKE_BUILD_TYPE=Release
+cmake --build Build/Ubuntu --parallel 4
+ctest --test-dir Build/Ubuntu -R smoke --output-on-failure
+./Build/Ubuntu/HouseRunner
+```
+
+For later launches, `sh Build/run.sh` rebuilds changed files and starts the game. Try `sh Build/run.sh --windowed --size 960x540` for a smaller window. Keep the source folder in place because the build links to its assets, fonts and shaders. [Package a ZIP](#tests-and-packaging) to move the game.
+
+#### Apple silicon
+
+Use a Mac with an M-series chip and OpenGL 4.1 core. In a native Terminal, `uname -m` should print `arm64`. If it prints `x86_64`, reopen Terminal with Rosetta disabled. Run `xcode-select --install` if you need Apple’s Command Line Tools and wait for installation to finish.
+
+Check `clang++ --version`, `python3 --version` and `cmake --version`. With Homebrew, use `brew install cmake python` if needed. If you installed CMake.app in Applications, run `export PATH="/Applications/CMake.app/Contents/bin:$PATH"`.
+
+From the [v0.2.0 source folder](#compile-with-cmake), target macOS 12.0 on ARM64. Stay online the first time you run CMake so it can download and verify SDL 2.32.10.
+
+```sh
+cmake -S . -B Build/Apple -G "Unix Makefiles" -DCMAKE_BUILD_TYPE=Release \
+  -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET=12.0
+cmake --build Build/Apple --parallel 4
+ctest --test-dir Build/Apple -R smoke --output-on-failure
+open Build/Apple/HouseRunner.app
+```
+
+The shortcut `bash Build/build-mac.sh` also configures and builds the app. CMake bundles the resources, signs the app locally and verifies the signature and ARM64 architecture. You can move the finished app to Applications.
+
+#### Tests and packaging
+
+The **smoke** test runs two simulations. Look for `100% tests passed`. To check graphics, start Exploration, switch heroes, fly to a landmark and return to the title. Close the game before running the optional hidden graphics test or packaging a copy from the source folder.
+
+| Platform | Hidden graphics test | Create a portable ZIP |
+|---|---|---|
+| Ubuntu | `./Build/Ubuntu/HouseRunner --test --size 640x360` | `python3 Build/package_game.py Ubuntu-x86_64` |
+| Apple silicon | `Build/Apple/HouseRunner.app/Contents/MacOS/HouseRunner --test --size 640x360` | `python3 Build/package_game.py macOS-arm64` |
+
+Find the ZIP in `Build/dist/`. After editing code, repeat the build and test commands. If memory runs low, use `--parallel 2`. See the v0.2.0 guide for [troubleshooting](https://github.com/LeEz1219/HouseRunner/blob/63967d6ba851093dbf852bfa38d20bf91465636b/06-Build-TheGame-.md#troubleshooting) and the [full Ubuntu test suite](https://github.com/LeEz1219/HouseRunner/blob/63967d6ba851093dbf852bfa38d20bf91465636b/06-Build-TheGame-.md#checks-for-maintainers).
+
+---
 
 [Contribute](CONTRIBUTING.md) · [Credits and licenses](NOTICES.md) · [Report a problem](https://github.com/LeEz1219/HouseRunner/issues)
