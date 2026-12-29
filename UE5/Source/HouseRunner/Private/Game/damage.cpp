@@ -64,7 +64,7 @@ float Damage::random(){
 }
 V Damage::direction(){
     float a=6.2831853f*random(), z=random()*2.f-1.f, r=std::sqrt(1.f-z*z);
-    return {r*std::cos(a),r*std::sin(a),z};
+    return {r*steady::cos(a),r*steady::sin(a),z};
 }
 
 void Damage::indexRoom(){
@@ -85,7 +85,7 @@ void Damage::indexRoom(){
         ++g.left;
     }
     auto top=[this](int i){return room.pieces[i].hi.z;};
-    std::sort(tops.begin(),tops.end(),[&](int a,int b){return top(a)<top(b);});
+    std::sort(tops.begin(),tops.end(),[&](int a,int b){return top(a)!=top(b)?top(a)<top(b):a<b;});
     for(int id=0;id<int(groups.size());++id){
         auto& g=groups[id];
         if(!g.left)continue;
@@ -156,7 +156,10 @@ void Damage::indexRoom(){
     // A contact always refers to a piece from a strictly lower assembly.
     // Height order therefore propagates arbitrary stacks in a single pass.
     std::sort(baseOrder.begin(),baseOrder.end(),
-              [&](int a,int b){return groups[a].lo.z<groups[b].lo.z;});
+              [&](int a,int b){
+                  const float za=groups[a].lo.z,zb=groups[b].lo.z;
+                  return za!=zb?za<zb:a<b;
+              });
 }
 
 int Damage::durability(int piece)const{
@@ -276,7 +279,10 @@ void Damage::fracture(float radius,int directPiece,uint64_t volley,int power){
         }
         V delta=center-point;
         float impulse=std::min(1.f,radius/std::max(.001f,len(delta)));
-        V v=Z*(.24f+.52f*random())+direction()*.26f+unit(delta,normal)*(.34f+random()*.58f);
+        // Each term draws from the shared stream, so add them one at a time.
+        V v=Z*(.24f+.52f*random());
+        v=v+direction()*.26f;
+        v=v+unit(delta,normal)*(.34f+random()*.58f);
         Body b{center,half,p.color*(.68f+.32f*random()),v*impulse,direction()};
         b.speed=2.f+random()*10.f;
         if(Runner::Collision)seeds[k]=b;
@@ -412,7 +418,7 @@ void Damage::drawParts(){
         V prev=c+a*r;
         for(int i=1;i<=40;i++){
             float angle=6.2831853f*float(i)/40.f;
-            V next=c+(a*std::cos(angle)+b*std::sin(angle))*r;
+            V next=c+(a*steady::cos(angle)+b*steady::sin(angle))*r;
             streak(parts,prev,next,.0012f*fade,{.14f,.89f,.81f},1.2f+2.5f*fade);
             prev=next;
         }
@@ -485,10 +491,10 @@ struct Damage::Cast {
     }
     // A generated patch cannot originate on the far side of a solid slab.
     // Trace from its parent anchor before scheduling the delayed impact.
-    void patch(V source,V dest,float r,float delay){
-        V delta=dest-source;
+    void patch(V from,V dest,float r,float delay){
+        V delta=dest-from;
         float distance=len(delta);
-        Hit h=distance>.0003f?d.motion->ray(source,delta,distance):Hit{-1,dest,up,0};
+        Hit h=distance>.0003f?d.motion->ray(from,delta,distance):Hit{-1,dest,up,0};
         if(h.piece<0)h.normal=up;
         apply(h,r,delay,true);
     }
@@ -794,7 +800,7 @@ struct Damage::Cast {
         case 18:
             for(int j=0;j<10;j++)for(int i:{-1,1}){
                 float a=j*.023f;
-                auto lash=[&](float f){return ground(f*.027f,i*.047f*std::sin((f-3)*.61f));};
+                auto lash=[&](float f){return ground(f*.027f,i*.047f*steady::sin((f-3)*.61f));};
                 fx(Shard,lash(j),lash(j+1),.00285f,.22f,a);
                 if(j%2)zone(lash(j),.049f,a);
             }
@@ -836,10 +842,10 @@ struct Damage::Cast {
         case 23:
             for(int j=0;j<6;j++){
                 float k=turn*j/6;
-                V offset=c.right*std::cos(k)+c.up*std::sin(k);
+                V offset=c.right*steady::cos(k)+c.up*steady::sin(k);
                 V p=gun+offset*.011f;
                 fx(Ray,gun,p,.001f,.17f);
-                Hit h=ray(.171f*std::cos(k),.171f*std::sin(k),1.45f);
+                Hit h=ray(.171f*steady::cos(k),.171f*steady::sin(k),1.45f);
                 bolt(p,h,Ray,.0011f,.079f,.051f,.06f);
             }
             break;
@@ -946,8 +952,8 @@ void Damage::attack(int model,bool secondary,const Camera& c,const Pose& p,float
         apply({-1,center,normal,0,foe},r,delay,true);
     };
     // Secondaries place their pulses around the player, not at an aimed hit.
-    auto pulse=[&](V center,V normal,float r,float delay=0.f){
-        Strike s{{-1,center,normal,0},tint,delay,r,true};
+    auto pulse=[&](V center,V facing,float r,float delay=0.f){
+        Strike s{{-1,center,facing,0},tint,delay,r,true};
         s.volley=volley;s.damage=damage;s.overdrive=surge;
         s.origin=p.center;s.sheltered=true;
         if(delay>0)pending.push_back(s);else strike(s);
@@ -1441,7 +1447,7 @@ void Damage::drawAttacks(){
         V a=e.a,b=e.b,n=unit(b-a,Z);
         if(e.shape==Wave || e.shape==Sigil)n=e.axis;
         V u=unit(cross(std::abs(n.z)<.95f?Z:V{1,0,0},n)), v=cross(n,u);
-        auto circle=[&](float angle){return u*std::cos(angle)+v*std::sin(angle);};
+        auto circle=[&](float angle){return u*steady::cos(angle)+v*steady::sin(angle);};
         auto trace=[&](V x,V y,float w,float white=0.f){
             streak(parts,x,y,w,mix(e.tint,{1,1,1},white),1.4f+3.7f*fade);
         };
@@ -1489,7 +1495,7 @@ void Damage::drawAttacks(){
         case Pulse: {
             V axis=unit(e.axis,Z);
             V U=unit(cross(std::abs(axis.z)<.95f?Z:V{1,0,0},axis)),W=cross(axis,U);
-            auto polar=[&](float q){return U*std::cos(q*turn)+W*std::sin(q*turn);};
+            auto polar=[&](float q){return U*steady::cos(q*turn)+W*steady::sin(q*turn);};
             float R=e.radius*(.24f+.76f*(1-fade*fade));
             float thick=std::min(.0012f,.05f*e.radius)*std::sqrt(fade);
             if(e.shape==Paw){
@@ -1503,8 +1509,8 @@ void Damage::drawAttacks(){
             int edges=e.shape==Hex?6:e.shape==Bloom?40:20;
             auto at=[&](float q){
                 float r=R;
-                if(e.shape==Bloom)r*=.71f+.29f*std::sin(5*turn*q);
-                if(e.shape==Pulse)r*=.8f+.2f*std::cos(10*turn*q);
+                if(e.shape==Bloom)r*=.71f+.29f*steady::sin(5*turn*q);
+                if(e.shape==Pulse)r*=.8f+.2f*steady::cos(10*turn*q);
                 return a+polar(q+t*.2f)*r;
             };
             for(int j=0;j<edges;j++){
@@ -1535,7 +1541,7 @@ void Damage::drawAttacks(){
         case Wave:
         case Sigil: {
             bool seal=e.shape==Sigil;
-            float r=e.radius*(seal?.90f+.10f*std::cos(4*turn*t):1-.96f*fade*fade);
+            float r=e.radius*(seal?.90f+.10f*steady::cos(4*turn*t):1-.96f*fade*fade);
             int segments=seal?6:32;
             float start=seal?t*turn*.3f:0.f;
             for(int k=0;k<segments;++k){

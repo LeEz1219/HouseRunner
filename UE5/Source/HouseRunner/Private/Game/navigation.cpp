@@ -290,7 +290,7 @@ bool Navigation::overhead(const Room& room,V at){
     if(!grid)return false;
     for(int c:grid->breaches){
         const V p=center(c);
-        if(at.z>roofline||std::hypot(p.x-at.x,p.y-at.y)<.35f)return true;
+        if(at.z>roofline||steady::hypot(p.x-at.x,p.y-at.y)<.35f)return true;
     }
     return false;
 }

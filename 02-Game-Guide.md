@@ -407,7 +407,7 @@ Esc, backquote, F11, camera arrows, keypad travel, wheel zoom and the two main m
 | Balanced | Adds indirect light and reflections. Smaller cards get reduced settings. | 100% / 80% |
 | High | Adds finer lighting and front-layer reflections on glass. The full setting draws above target resolution. | 125% / 100% |
 
-The [scale](UE5/Source/HouseRunner/Private/RunnerQualitySettings.cpp) applies to each target dimension. For instance, 80% of 1280 × 800 is 1024 × 640 when the target and output agree. The **3–4, 8 and 12–16 GB** figures in Graphics are memory targets. Balanced and High can still exceed the available memory. [Earlier tests](UE5/VERIFICATION.md#earlier-performance-measurements) include a GPU fault on unrestricted High.
+The [scale](UE5/Source/HouseRunner/Private/RunnerQualitySettings.cpp) applies to each target dimension. For instance, 80% of 1280 × 800 is 1024 × 640 when the target and output agree. The **3–4, 8 and 12–16 GB** figures in Graphics are memory targets. Balanced and High can still exceed the available memory. The Ubuntu and macOS ports [measure that memory differently](UE5/VERIFICATION.md#graphics-memory-on-each-system). [Earlier tests](UE5/VERIFICATION.md#earlier-performance-measurements) include a GPU fault on unrestricted High.
 
 ### SDL2 and OpenGL graphics in v0.2.0
 

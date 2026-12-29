@@ -136,7 +136,7 @@ bool Fauna::beginClimb(int i,V dest){
         c.end[j]=c.hop?c.duration*j/c.count:
             c.end[j-1]+std::max(.0001f,len(c.point[j]-c.point[j-1])/speed);
     c.duration=c.end[c.count];c.active=true;c.revision=m.geometry.revision;
-    a.climb=c;a.yaw=std::atan2(dest.y-start.y,dest.x-start.x);
+    a.climb=c;a.yaw=steady::atan2(dest.y-start.y,dest.x-start.x);
     a.hop=a.drop=a.retreat=0;
     a.clip=1;
     return true;
@@ -177,7 +177,7 @@ void Fauna::advanceClimb(int i,float dt){
     float t=(c.elapsed-c.end[k-1])/(c.end[k]-c.end[k-1]);
     a.feet=mix(c.point[k-1],c.point[k],t);
     const V delta=c.point[k]-c.point[k-1];
-    float pitch=std::atan2(delta.z,len(horizontal(delta)));
+    float pitch=steady::atan2(delta.z,len(horizontal(delta)));
     if(c.hop)pitch=clamp(pitch,-.68f,.68f);
     const float edge=std::min(c.elapsed,c.duration-c.elapsed);
     float goal=pitch*std::min(1.f,edge/.042f);

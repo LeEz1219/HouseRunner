@@ -692,14 +692,14 @@ struct Checks {
                 nearest=best;
                 if(best<1.5f){
                     const auto f=g.m.camera.forward;
-                    const float yaw=std::atan2(f.y*target.x-f.x*target.y,f.x*target.x+f.y*target.y);
-                    const float pitch=std::atan2(target.z,std::hypot(target.x,target.y));
+                    const float yaw=steady::atan2(f.y*target.x-f.x*target.y,f.x*target.x+f.y*target.y);
+                    const float pitch=steady::atan2(target.z,steady::hypot(target.x,target.y));
                     const float scale=.00242f*g.prefs.sensitivity*.01f;
                     Event aim{};
                     aim.type=EventType::Motion;
                     aim.motion.buttons=Mouse::bit(Mouse::Middle);
                     aim.motion.dx=int(std::lround(yaw/scale));
-                    aim.motion.dy=int(std::lround((std::atan2(f.z,std::hypot(f.x,f.y))-pitch)/scale));
+                    aim.motion.dy=int(std::lround((steady::atan2(f.z,steady::hypot(f.x,f.y))-pitch)/scale));
                     inject(aim);
                 }
             }

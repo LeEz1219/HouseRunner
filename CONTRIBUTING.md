@@ -8,6 +8,8 @@ Describe the symptom, hero, mode, location and steps to reproduce it. Include th
 
 Update the repository Markdown and preview both documentation exports when changing player-facing behavior. GitHub Wiki pages are generated, so a direct edit there can be overwritten. For experimental Ubuntu and macOS checks, use the [build instructions](UE5/README.md#ubuntu-and-macos-builds) and [platform checks](UE5/VERIFICATION.md#ubuntu-and-macos-checks).
 
+Keep a seed's outcome the same on every system. In UE5 simulation code use the math in [steady.hpp](UE5/Source/HouseRunner/Private/Game/steady.hpp), make each random draw in its own statement and break sorting ties. Run `python3 UE5/Tools/portable_checks.py --day` and compare the `REPLAY` line with the [recorded one](UE5/VERIFICATION.md#one-replay-on-every-host). If a gameplay change alters the totals, update the record and say so.
+
 ### Wiki publication
 
 Update the [six guides](README.md#six-guides) in place. Keep their order, galleries and working examples. Identify the game version, engine and platform where the steps differ. [The exporter](tools/wiki_export.py) builds **Home**, **_Sidebar** and **Release-overview** from the repository. Keep images with the source. The wiki displays images from `main`.

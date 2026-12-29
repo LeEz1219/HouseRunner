@@ -82,13 +82,21 @@ struct Tree {
         for(int n=begin;n<end;++n)box.add(boxes[order[n]]);
         int id=int(nodes.size());
         nodes.push_back({box,begin,end,id+1});
-        if(end-begin<=10)return;
+        if(end-begin<=10){
+            // nth_element leaves the order inside each half to the library.
+            // Restore it, or equal contacts resolve differently per platform.
+            std::sort(order.begin()+begin,order.begin()+end);
+            return;
+        }
         V extent=box.hi-box.lo;
         int axis=extent.x>=extent.y?0:1;
         if(extent.z>extent[axis])axis=2;
         int mid=(begin+end)/2;
         std::nth_element(order.begin()+begin,order.begin()+mid,order.begin()+end,
-            [&](int a,int b){return boxes[a].center2(axis)<boxes[b].center2(axis);});
+            [&](int a,int b){
+                const float ca=boxes[a].center2(axis),cb=boxes[b].center2(axis);
+                return ca!=cb?ca<cb:a<b;
+            });
         split(boxes,begin,mid);split(boxes,mid,end);
         nodes[id].next=int(nodes.size());
         nodes[id].end=begin;
@@ -261,8 +269,8 @@ struct Motion::Collision {
         });
         return path.line.limit>0;
     }
-    bool phaseExit(V p,float radius){
-        const float r=radius-.000012f;
+    bool phaseExit(V p,float bodyRadius){
+        const float r=bodyRadius-.000012f;
         if(corridor(p,phaseEntry,r))return true;
         // Validate the actual travel pads. Try a direct path and
         // then a climb over counters using the room's open air band.
@@ -270,7 +278,7 @@ struct Motion::Collision {
         const V aboveStart{p.x,p.y,high};
         const bool canRise=corridor(p,aboveStart,r);
         for(const auto& spot:locations){
-            V q{spot.x,spot.y,spot.z+radius+.00012f},above{q.x,q.y,high};
+            V q{spot.x,spot.y,spot.z+bodyRadius+.00012f},above{q.x,q.y,high};
             if(corridor(p,q,r))return true;
             if((corridor(p,above,r)||(canRise&&corridor(aboveStart,above,r)))&&
                corridor(above,q,r))return true;
@@ -299,7 +307,11 @@ struct Motion::Collision {
             V diff=separation(p,a,b,c,n);
             if(size2(diff)<reach*reach)hits.push_back({unit(diff,n),len(diff)});
         });
-        std::sort(hits.begin(),hits.end(),[](const Contact& a,const Contact& b){return a.dist<b.dist;});
+        std::sort(hits.begin(),hits.end(),[](const Contact& a,const Contact& b){
+            if(a.dist!=b.dist)return a.dist<b.dist;
+            for(int k=0;k<3;++k)if(a.normal[k]!=b.normal[k])return a.normal[k]<b.normal[k];
+            return false;
+        });
     }
 };
 
@@ -377,7 +389,7 @@ void Motion::travel(int index){
     if(index<0||index>=9)return;
     location=index;
     auto s=locations[index];
-    horizontal={std::sin(s.yaw),std::cos(s.yaw),0};
+    horizontal={steady::sin(s.yaw),steady::cos(s.yaw),0};
     pitch=s.pitch;
     teleport({s.x,s.y,s.z+radius+.00012f});
 }
@@ -603,8 +615,8 @@ void Motion::step(float dt,float forward,float strafe,bool sprint,bool jump,bool
     if(!moving&&pose.grounded&&pose.up.z>.99999f)heading=horizontal;
     if(moving||pose.charge>0){
         V target=pose.charge>0?flat(camera.forward,pose.up):delta;
-        float angle=std::atan2(dot(pose.up,cross(pose.facing,target)),dot(pose.facing,target));
-        pose.facing=unit(rotate(pose.facing,pose.up,angle*(1.f-std::exp(-22.f*dt))));
+        float angle=steady::atan2(dot(pose.up,cross(pose.facing,target)),dot(pose.facing,target));
+        pose.facing=unit(rotate(pose.facing,pose.up,angle*(1.f-steady::exp(-22.f*dt))));
     }
     const float speed=flying?(sprint?1.22f:.58f):(sprint?.345f:.127f)*(zoomies?2.f:1.f);
     V desired=delta*(speed/std::max(1.f,strength));
@@ -620,15 +632,15 @@ void Motion::step(float dt,float forward,float strafe,bool sprint,bool jump,bool
             Hit roof=ray(pose.center,Z,headroom+up*brake);
             if(roof.piece>=0)up=std::min(up,std::max(0.f,(roof.distance-headroom)/brake));
         }
-        velocity=mix(velocity,desired,1.f-std::exp(-(moving?15.f:31.f)*dt));
+        velocity=mix(velocity,desired,1.f-steady::exp(-(moving?15.f:31.f)*dt));
         velocity.z=up;
     }else if(phasing){
-        velocity=mix(velocity,desired,1.f-std::exp(-26.f*dt));
+        velocity=mix(velocity,desired,1.f-steady::exp(-26.f*dt));
         velocity.z=0;
-    }else if(pose.grounded)velocity=mix(flat(velocity,pose.up),desired,1.f-std::exp(-(moving?24.f:38.f)*dt));
+    }else if(pose.grounded)velocity=mix(flat(velocity,pose.up),desired,1.f-steady::exp(-(moving?24.f:38.f)*dt));
     else{
         float down=std::max(-1.35f,velocity.z-(ballistic?1.08f*size:6.35f)*dt);
-        velocity=mix(velocity,desired,1.f-std::exp(-4.f*dt));velocity.z=down;
+        velocity=mix(velocity,desired,1.f-steady::exp(-4.f*dt));velocity.z=down;
     }
     // Limit displacement to 38% of body radius, even during a long fall.
     const int parts=std::max(1,int(std::ceil(len(velocity)*dt/(.38f*radius))));
@@ -643,13 +655,13 @@ void Motion::step(float dt,float forward,float strafe,bool sprint,bool jump,bool
         if(canMaterialize())safePhase=pose.center;
     }
     if(pose.grounded)airJumpAvailable=false;
-    pose.speed+=(std::min(.43f,len(pose.center-previous)/dt)-pose.speed)*(1.f-std::exp(-22.f*dt));
+    pose.speed+=(std::min(.43f,len(pose.center-previous)/dt)-pose.speed)*(1.f-steady::exp(-22.f*dt));
     if(ballistic&&!pose.grounded&&z>=takeoff){
         // A normal jump holds the camera's vertical anchor at takeoff height.
         lift=0;
     }else{
         ballistic=false;
-        float gap=pivot-z,w=lift+38.f*gap,decay=std::exp(-38.f*dt);
+        float gap=pivot-z,w=lift+38.f*gap,decay=steady::exp(-38.f*dt);
         float offset=(gap+w*dt)*decay;
         lift=(lift-38.f*w*dt)*decay;
         float bounded=std::clamp(offset,-arm*.31f*size,arm*.125f*size);
@@ -662,7 +674,7 @@ void Motion::aim(float dt){
     // The view basis is completely independent from the surface normal.
     V p=pose.center;
     camera.right=unit(cross(horizontal,Z));
-    camera.forward=horizontal*std::cos(pitch)+Z*std::sin(pitch);
+    camera.forward=horizontal*steady::cos(pitch)+Z*steady::sin(pitch);
     camera.up=cross(camera.right,camera.forward);
     V target=V{p.x,p.y,pivot}+(camera.up*.262f-camera.forward)*(arm*size);
     float dz=target.z-p.z,sign=dz<0?-1.f:1.f;
@@ -683,7 +695,7 @@ void Motion::aim(float dt){
     // Limit the boom to the continuous sweep while preserving source ease.
     const float sweep=nativeClearance(p,target,.0016f*size);
     allowed=std::min(allowed,std::max(.001f*size/length,sweep));
-    boom=std::min(allowed,1.f-(1.f-boom)*std::exp(-11.f*dt));
+    boom=std::min(allowed,1.f-(1.f-boom)*steady::exp(-11.f*dt));
     camera.eye=p+path*boom;
     camera.show=length*boom>(camera.show?.009f:.011f)*size;
 }

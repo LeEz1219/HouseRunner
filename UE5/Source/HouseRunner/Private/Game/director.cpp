@@ -7,7 +7,7 @@ namespace {
 using C=Critter;
 constexpr V up{0,0,1};
 constexpr float airTop=2.42f; // highest search point over a breached roof
-V bearing(float angle){return {std::cos(angle),std::sin(angle),0};}
+V bearing(float angle){return {steady::cos(angle),steady::sin(angle),0};}
 V flat(V a){return {a.x,a.y,0};}
 bool fixedHunter(int i){return i==9||i==10||i==21||i==27;}
 V quantize(V p,int tier){
@@ -218,7 +218,10 @@ void Fauna::direct(float dt){
     }
     if(!d.moving||grace>0||health<=0)return;
     if(d.tread<=0&&len(p-d.previousStep)>.026f){
-        const V mark=p+bearing(random()*6.2831853f)*(.006f+random()*.009f);
+        // Draw in separate statements. Operands of an overloaded operator run
+        // in an order each compiler picks, which gave a seed several outcomes.
+        const V drift=bearing(random()*6.2831853f);
+        const V mark=p+drift*(.006f+random()*.009f);
         V step=flat(mark-d.previousStep);
         if(len(step)>.01f){
             float align=dot(unit(step),d.heading);

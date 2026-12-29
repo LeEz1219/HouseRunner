@@ -122,6 +122,8 @@ At runtime the procedural rig builds its pose first. The Blender bank then appli
 | Balanced | 100% | 7,680 MiB | 80% | 3,072 / 1,536 |
 | High | 125% | 11,264 MiB | 100% | 6,144 / 2,560 |
 
+`GraphicsMemory` supplies the size compared here. Windows reads D3D's dedicated memory, Ubuntu asks the Vulkan RHI and macOS budgets two thirds of the shared memory. See [graphics memory on each system](UE5/VERIFICATION.md#graphics-memory-on-each-system).
+
 These are selection thresholds and requested values. In the [offscreen bed check](UE5/VERIFICATION.md#current-windows-build) the 1280 × 800 run used reduced Balanced at 80%. The [editor images](UE5/VERIFICATION.md#screenshot-provenance) use a separate inspection setup. Keep earlier scripted performance samples, current collision checks and new measurements in separate rows.
 
 **Portrait.** When a defeat portrait looks inverted, inspect [the studio target](UE5/Source/HouseRunner/Private/RunnerCharacters.cpp) before [Interface.ush](UE5/Shaders/Interface.ush). The shader flips the vertical coordinate, averages four HDR samples, recovers coverage from inverse alpha and then maps the colour. A correct model in the apartment can still be misframed on the studio stage.
@@ -193,6 +195,8 @@ The following implementation notes describe the SDL2 controls and CMake fixtures
 
 For Windows keep the log from [RunnerDay](05-Balancing-Methods.md#the-windows-replays). The Easy script stops with a qualifying survivor. The other 18 starts span two tiers and nine initial locations and stop after 45 seconds or defeat. Record failures and time limits separately. Keep the daylight schedule, hero and starting location with the seed. The older CSV studies use a different input policy.
 
+Without Unreal, `python3 UE5/Tools/portable_checks.py --day` plays the same script and prints one `REPLAY` line. Compare it with the [recorded line](UE5/VERIFICATION.md#one-replay-on-every-host) after any change to the simulation. In simulation code take math functions from [steady.hpp](UE5/Source/HouseRunner/Private/Game/steady.hpp), make each random draw in its own statement and give every sort a tie-breaker.
+
 ### Replay tools for v0.2.0
 
 Open [the paired comparison](docs/Director-study.html) locally. Rebuild it without editing the saved runs using `python3 -B tools/encounter_study.py --current docs/encounters --html Build/Ubuntu/study.html`. To rerun the two Medium cases after compiling, use `./tools/director_trace.sh`. It also accepts zero-based indices in the range 0–98. For a fresh 297-run study use `python3 -B tools/encounter_study.py --current Build/Ubuntu/repeat --simulate 99 --jobs 4 --html Build/Ubuntu/repeat.html`.
@@ -247,17 +251,17 @@ The [audio workflow](tools/audio/README.md) describes the 160 mono wildlife cues
 ### Win64 Development
 
 1. Confirm `ProjectVersion` in [DefaultGame.ini](UE5/Config/DefaultGame.ini) and `HR_VERSION` in [game.hpp](UE5/Source/HouseRunner/Private/Game/game.hpp). Build both targets, cook Apartment and [stage into a new folder](06-Build-TheGame-.md#cook-and-stage-the-apartment). Keep the 208 loose files with the cooked containers.
-2. Use [the two staged invocations](UE5/VERIFICATION.md#repeat-the-checks) on a copy. For `-RunnerChecks -RunnerDay -nullrhi` check both pass lines and the day totals. The release log reports 72,000 steps to dawn, 66 HP, 55 kills and 11 scares for Solwing. The 18 additional starts covered 84,520 steps and 15 defeats.
+2. Use [the two staged invocations](UE5/VERIFICATION.md#repeat-the-checks) on a copy. For `-RunnerChecks -RunnerDay -nullrhi` check both pass lines and the day totals. The release log reports 72,000 steps to dawn, 66 HP, 55 kills and 11 scares for Solwing. The 18 additional starts covered 84,520 steps and 15 defeats. A build of the current source should instead match the [recorded replay](UE5/VERIFICATION.md#one-replay-on-every-host).
 3. For `-RunnerTour -RunnerBedTest` keep a graphics device available. Compare the [bed surface count](UE5/Source/HouseRunner/Private/RunnerBed.cpp) and [route report](UE5/Source/HouseRunner/Private/Game/RunnerBedChecks.cpp). The recorded run registered 20 surfaces and made 24,954 native moves on 72 routes, including 20 supported drops. It reported zero failures. Check for the final pass marker and a clean shutdown.
 4. Record any warnings. Both release logs include a CSV profiler toolset registration warning. Keep launcher use, physical sound, manual play, clean-machine installation and longer sessions as separate checks. The Windows Development results do not validate Shipping or a UE build on another platform.
 
 ### Ubuntu and macOS port checks
 
-Follow the [native build procedure](UE5/README.md#ubuntu-and-macos-builds). Keep the revision with the result. The [port helper](https://github.com/LeEz1219/HouseRunner/blob/79c405a6155f62808412f0443951456a0e8cc3f8/UE5/Tools/native_port.py) checks the source inventory, plans or runs native targets and inspects staged layouts. The [standalone fixture](https://github.com/LeEz1219/HouseRunner/blob/79c405a6155f62808412f0443951456a0e8cc3f8/UE5/Tests/PortableChecks.cpp) can test a profile alone. With real data its simulation path calls `session.checks(false)`. It omits `RunnerDay` and has no Unreal pawn.
+Follow the [native build procedure](UE5/README.md#ubuntu-and-macos-builds). Keep the revision with the result. The [port helper](UE5/Tools/native_port.py) checks the source inventory, plans or runs native targets and inspects staged layouts. The [standalone fixture](UE5/Tests/PortableChecks.cpp) can test a profile alone. With real data it runs the simulation checks, and `--day` adds the `RunnerDay` replays. It has no Unreal pawn.
 
-On Ubuntu 24.04.5 x86-64 the [port checks](UE5/VERIFICATION.md#ubuntu-and-macos-checks) record successful standalone profile and simulation runs with Clang 20.1.2 and GCC 13.3.0. A separate Clang run with warnings treated as errors passed 42 of 46 files. Eleven unused declarations remain in the other four. The native build attempt stopped before UnrealBuildTool.
+On Ubuntu 24.04.5 x86-64 the [port checks](UE5/VERIFICATION.md#ubuntu-and-macos-checks) record successful profile, simulation and ranked day runs with Clang and GCC. Clang builds reject shadowed names. An earlier Clang run with warnings treated as errors passed 42 of 46 files. Eleven unused declarations remain in the other four. The native build attempt stopped before UnrealBuildTool.
 
-At `79c405a` the [hosted arm64 job](https://github.com/LeEz1219/HouseRunner/actions/runs/52437583632/job/162221068055) passed eight Python fixtures, the isolated profile checks and the compile and link of 46 standalone sources with Apple Clang 17. The release data step and native Unreal job were skipped. On both platforms record compilation, cooking, package inspection, a silent client check, a rendered run and hands-on play as separate results. Native Unreal builds and gameplay remain unverified for Ubuntu and macOS. See [Build the game](06-Build-TheGame-.md#ubuntu-and-macos-with-unreal-engine) for the host-specific targets.
+On macOS 15.8.3 the [hosted arm64 run](https://github.com/LeEz1219/HouseRunner/actions/runs/52460915200) passed the eight Python fixtures, the profile checks, the simulation and the ranked day with Apple Clang 17. Its replay matches Ubuntu. The `replay` suite of the [macOS workflow](.github/workflows/ue5-macos.yml) takes its data from the release ZIP and uses no Git LFS bandwidth. The native Unreal job was skipped. On both platforms record compilation, cooking, package inspection, a silent client check, a rendered run and hands-on play as separate results. Native Unreal builds and gameplay remain unverified for Ubuntu and macOS. See [Build the game](06-Build-TheGame-.md#ubuntu-and-macos-with-unreal-engine) for the host-specific targets.
 
 ### CMake checks on Ubuntu for v0.2.0
 

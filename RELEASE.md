@@ -2,7 +2,7 @@
 
 **Windows x64 · Unreal Engine 5.9.0 · Development configuration**
 
-The [published v0.9.0 release](https://github.com/LeEz1219/HouseRunner/releases/tag/v0.9.0) provides the Windows Development build and checksum. The [Ubuntu and macOS port work](UE5/README.md#ubuntu-and-macos-builds) is experimental and separate from the published release. Neither platform has a verified playable build.
+The [published v0.9.0 release](https://github.com/LeEz1219/HouseRunner/releases/tag/v0.9.0) provides the Windows Development build and checksum. The [Ubuntu and macOS port work](UE5/README.md#ubuntu-and-macos-builds) is experimental and separate from the published release. Its gameplay code passes the [standalone tests](UE5/VERIFICATION.md#ubuntu-and-macos-checks) on Ubuntu x86-64 and Apple silicon. Neither platform has a verified playable build.
 
 [Overview](README.md) · [Player guide](UE5/PLAYER_GUIDE.md) · [Build and package](UE5/README.md) · [Verification and limits](UE5/VERIFICATION.md)
 
@@ -23,6 +23,17 @@ Choose from 33 heroes in eight classes. Exploration gives you unlimited flight a
 Use a DX12 / Shader Model 6 capable system. Extract the complete package and start the top-level `HouseRunner.exe`. The game needs the loose `HouseRunner/Content/RunnerData` files alongside the cooked content. The UE prerequisite installer is omitted.
 
 Fresh profiles select Balanced. Choose **Performance** on a 4 GB GPU. Higher presets can exceed the available video memory and sustained frame rates vary with hunter count. The [verification report](UE5/VERIFICATION.md) separates current checks from earlier hardware measurements.
+
+## Source changes after the v0.9.0 package
+
+These changes are in the source only. The published Windows ZIP does not contain them.
+
+* **One seed, one run.** Hunters, debris and contacts now follow the same course under every compiler and system tested so far. The simulation has its own [sine, cosine, arctangent, exponential and hypotenuse](UE5/Source/HouseRunner/Private/Game/steady.hpp), draws random numbers in a fixed order and breaks ties by index. Results for a given seed differ from the published package. Damage, speeds, hunter HP and timers are unchanged.
+* **Clang builds.** Four parameters that shadowed other names are renamed.
+* **Presets on Ubuntu and macOS.** The game reads graphics memory from Vulkan, or budgets two thirds of the shared memory on Apple silicon. Before this, every card would have used the reduced settings. Windows is unchanged.
+* **Checks.** The [standalone tests](UE5/VERIFICATION.md#standalone-checks) reject shadowed names, compare the simulation math with a checksum and can replay the ranked day.
+
+Ubuntu and Apple silicon gave [the same replay](UE5/VERIFICATION.md#one-replay-on-every-host). The changed source has not been compiled in Unreal on any system yet.
 
 ---
 

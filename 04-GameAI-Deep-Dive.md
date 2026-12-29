@@ -34,7 +34,7 @@ This ordering matters. A Director call counted as `unsensed` sees the last store
 
 ### Spawn and patrol
 
-`Fauna::random` applies 32-bit xorshift operations with shifts 13, 17 and 5 and returns the high 24 bits divided by $2^{24}$. A zero seed passed to `Fauna::start` becomes 1833. The session and bot have independent random streams. A different decision can consume a different number of random draws, so matching seeds pairs initial conditions without locking trajectories.
+`Fauna::random` applies 32-bit xorshift operations with shifts 13, 17 and 5 and returns the high 24 bits divided by $2^{24}$. A zero seed passed to `Fauna::start` becomes 1833. The session and bot have independent random streams. A different decision can consume a different number of random draws, so matching seeds pairs initial conditions without locking trajectories. In the rebuild each draw has its own statement, because C++ does not fix the order of two draws inside one overloaded expression. See [the same tick on every compiler](01-Source-Code-Deep-Dive.md#the-same-tick-on-every-compiler).
 
 An incremental shuffle visits all 40 IDs. Select a living-room flyer first, then cover each of the other eight travel regions, then fill the wing quota of at least one fifth of the population and the remaining tier slots. Spawned animals start at authored homes. A downward ray corrects an unsupported ground nest after furniture damage. There is one active slot per selected species. Spawns reset the whole actor, including path state.
 
