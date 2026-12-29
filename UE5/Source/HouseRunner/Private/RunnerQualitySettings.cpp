@@ -1,17 +1,48 @@
 #include "RunnerQualitySettings.h"
 #include "RunnerQuality.h"
+#include "DynamicRHI.h"
 #include "Engine/Scene.h"
 #include "HAL/IConsoleManager.h"
+#include "HAL/PlatformMemory.h"
 #include "RHIGlobals.h"
+#include "RHIStats.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogRunnerQuality,Log,All);
+
+namespace
+{
+// GpuInfo.DedicatedVideoMemory is only filled in by D3D11 and D3D12. Vulkan
+// and Metal leave it at zero, which would put every card on the reduced tables.
+uint64 GraphicsMemory()
+{
+#if PLATFORM_MAC
+    // Apple silicon has one shared pool. Metal recommends a working set of
+    // roughly two thirds of it on the smaller machines, so budget for that.
+    static const uint64 Bytes=FPlatformMemory::GetConstants().TotalPhysical/3*2;
+    return Bytes;
+#elif PLATFORM_LINUX
+    // An integrated GPU lists system RAM as its own. Stay on the reduced
+    // tables there, and when the driver does not report a size (-1).
+    static const uint64 Bytes=[]() -> uint64
+    {
+        if(GRHIGlobals.DeviceIsIntegrated)return 0;
+        FTextureMemoryStats Stats;
+        RHIGetTextureMemoryStats(Stats);
+        return uint64(FMath::Max<int64>(Stats.DedicatedVideoMemory,0));
+    }();
+    return Bytes;
+#else
+    return GRHIGlobals.GpuInfo.DedicatedVideoMemory;
+#endif
+}
+}
 
 bool Runner::ReducedMemory(int Tier)
 {
     // Dedicated memory can be reported slightly below the card label.
     // Never count shared RAM or change settings in response to fluctuating use.
     constexpr uint64 ThresholdMiB[]={3584,7680,11264};
-    return GRHIGlobals.GpuInfo.DedicatedVideoMemory < ThresholdMiB[Tier]*1024*1024;
+    return GraphicsMemory() < ThresholdMiB[Tier]*1024*1024;
 }
 
 int Runner::ScenePercent(int Tier)
@@ -99,8 +130,8 @@ void FRunnerQualitySettings::Apply(int32 Tier,float TargetRatio)
     if(Tier!=LastTier)
     {
         const bool Reduced=Runner::ReducedMemory(Tier);
-        UE_LOG(LogRunnerQuality,Display,TEXT("Dedicated %llu MiB, reduced memory %d"),
-            GRHIGlobals.GpuInfo.DedicatedVideoMemory/1048576, int(Reduced));
+        UE_LOG(LogRunnerQuality,Display,TEXT("Graphics memory %llu MiB, reduced memory %d"),
+            GraphicsMemory()/1048576, int(Reduced));
         for(auto& Option:Options)Set(Option.Name,Reduced?Option.SmallerGPU[Tier]:Option.Values[Tier]);
         if(!GIsEditor)Set(TEXT("r.SecondaryScreenPercentage.GameViewport"),100.f);
     }
